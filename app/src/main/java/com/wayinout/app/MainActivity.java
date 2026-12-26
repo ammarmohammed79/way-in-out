@@ -2,13 +2,24 @@ package com.wayinout.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Matrix;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.speech.tts.TextToSpeech;
+import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -20,16 +31,31 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.util.Locale;
 
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements SensorEventListener {
 
     private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
+    private static final int CAMERA_CAPTURE_REQUEST_CODE = 1002;
+    private static final String CAPTURE_FILENAME = "wayinout_snap.jpg";
 
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private TextToSpeech textToSpeech;
     private boolean ttsReady = false;
+
+    // Native Quick Camera state
+    private String pendingCameraSlot = "step";
+
+    // Native Zero-Permission Accelerometer Step Counter (Pedometer)
+    private SensorManager sensorManager;
+    private Sensor accelerometer;
+    private boolean pedometerActive = false;
+    private float filteredMag = 9.81f;
+    private boolean wasAboveThreshold = false;
+    private long lastStepTimeMs = 0L;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -123,6 +149,12 @@ public class MainActivity extends Activity {
             }
         });
 
+        // Accelerometer for offline zero-permission step counter
+        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        if (sensorManager != null) {
+            accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        }
+
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         webView.loadUrl("file:///android_asset/www/index.html");
     }
@@ -132,8 +164,174 @@ public class MainActivity extends Activity {
         return uiMode == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    private void launchQuickCamera(String slot) {
+        pendingCameraSlot = (slot != null && !slot.isEmpty()) ? slot : "step";
+        try {
+            File outFile = CameraFileProvider.getCaptureFile(this, CAPTURE_FILENAME);
+            if (outFile.exists()) {
+                outFile.delete();
+            }
+            Uri photoUri = CameraFileProvider.getCaptureUri(CAPTURE_FILENAME);
+            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, photoUri);
+            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
+                intent.setClipData(ClipData.newRawUri("photo", photoUri));
+            }
+            startActivityForResult(intent, CAMERA_CAPTURE_REQUEST_CODE);
+        } catch (Exception e) {
+            deliverPhotoResult(pendingCameraSlot, "");
+        }
+    }
+
+    private void handleCapturedPhoto(Intent data) {
+        Bitmap bmp = null;
+        try {
+            File outFile = CameraFileProvider.getCaptureFile(this, CAPTURE_FILENAME);
+            if (outFile.exists() && outFile.length() > 0) {
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeFile(outFile.getAbsolutePath(), bounds);
+
+                int sample = 1;
+                int maxDim = Math.max(bounds.outWidth, bounds.outHeight);
+                while (maxDim / sample > 1280) {
+                    sample *= 2;
+                }
+                BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+                decodeOpts.inSampleSize = sample;
+                bmp = BitmapFactory.decodeFile(outFile.getAbsolutePath(), decodeOpts);
+
+                if (bmp != null) {
+                    bmp = applyExifOrientation(bmp, outFile.getAbsolutePath());
+                }
+                outFile.delete();
+            } else if (data != null && data.getExtras() != null) {
+                Object extra = data.getExtras().get("data");
+                if (extra instanceof Bitmap) {
+                    bmp = (Bitmap) extra;
+                }
+            }
+
+            if (bmp != null) {
+                int maxW = 640;
+                if (bmp.getWidth() > maxW) {
+                    int newH = Math.max(1, Math.round((float) bmp.getHeight() * maxW / bmp.getWidth()));
+                    Bitmap scaled = Bitmap.createScaledBitmap(bmp, maxW, newH, true);
+                    if (scaled != bmp) {
+                        bmp.recycle();
+                        bmp = scaled;
+                    }
+                }
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                bmp.compress(Bitmap.CompressFormat.JPEG, 76, baos);
+                bmp.recycle();
+                String dataUri = "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+                deliverPhotoResult(pendingCameraSlot, dataUri);
+                return;
+            }
+        } catch (Exception ignored) {
+        }
+        deliverPhotoResult(pendingCameraSlot, "");
+    }
+
+    private Bitmap applyExifOrientation(Bitmap bmp, String path) {
+        try {
+            ExifInterface exif = new ExifInterface(path);
+            int orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            int degrees = 0;
+            if (orientation == ExifInterface.ORIENTATION_ROTATE_90) degrees = 90;
+            else if (orientation == ExifInterface.ORIENTATION_ROTATE_180) degrees = 180;
+            else if (orientation == ExifInterface.ORIENTATION_ROTATE_270) degrees = 270;
+            if (degrees != 0) {
+                Matrix m = new Matrix();
+                m.postRotate(degrees);
+                Bitmap rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
+                if (rotated != bmp) {
+                    bmp.recycle();
+                    return rotated;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return bmp;
+    }
+
+    private void deliverPhotoResult(final String slot, final String dataUri) {
+        final String safeSlot = slot.replace("'", "");
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (webView != null) {
+                    webView.evaluateJavascript(
+                            "window.onNativePhotoCaptured && window.onNativePhotoCaptured('" + safeSlot + "', '" + dataUri + "');",
+                            null
+                    );
+                }
+            }
+        });
+    }
+
+    // Accelerometer peak-detection step counter
+    private void setPedometerEnabled(boolean enabled) {
+        if (sensorManager == null || accelerometer == null) return;
+        if (enabled && !pedometerActive) {
+            filteredMag = 9.81f;
+            wasAboveThreshold = false;
+            sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME);
+            pedometerActive = true;
+        } else if (!enabled && pedometerActive) {
+            sensorManager.unregisterListener(this);
+            pedometerActive = false;
+        }
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        if (!pedometerActive || event.sensor.getType() != Sensor.TYPE_ACCELEROMETER) return;
+        float x = event.values[0];
+        float y = event.values[1];
+        float z = event.values[2];
+        float mag = (float) Math.sqrt(x * x + y * y + z * z);
+
+        // Low-pass filter baseline gravity
+        filteredMag = 0.85f * filteredMag + 0.15f * mag;
+        float delta = mag - filteredMag;
+
+        long now = System.currentTimeMillis();
+        if (delta > 1.65f && !wasAboveThreshold) {
+            wasAboveThreshold = true;
+            if (now - lastStepTimeMs > 320L) {
+                lastStepTimeMs = now;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (webView != null) {
+                            webView.evaluateJavascript("window.onNativeStep && window.onNativeStep(1);", null);
+                        }
+                    }
+                });
+            }
+        } else if (delta < 0.6f) {
+            wasAboveThreshold = false;
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        // Not needed
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == CAMERA_CAPTURE_REQUEST_CODE) {
+            if (resultCode == RESULT_OK) {
+                handleCapturedPhoto(data);
+            } else {
+                deliverPhotoResult(pendingCameraSlot, "");
+            }
+            return;
+        }
         if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
             if (filePathCallback != null) {
                 Uri[] results = null;
@@ -152,6 +350,22 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        if (pedometerActive && sensorManager != null) {
+            sensorManager.unregisterListener(this);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (pedometerActive && sensorManager != null && accelerometer != null) {
+            sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME);
+        }
+    }
+
+    @Override
     public void onBackPressed() {
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
@@ -162,6 +376,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        setPedometerEnabled(false);
         if (textToSpeech != null) {
             textToSpeech.stop();
             textToSpeech.shutdown();
@@ -173,6 +388,41 @@ public class MainActivity extends Activity {
     }
 
     private class AndroidBridge {
+        @JavascriptInterface
+        public void takePhoto(final String slot) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    launchQuickCamera(slot);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void startPedometer() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    setPedometerEnabled(true);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopPedometer() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    setPedometerEnabled(false);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean hasAccelerometer() {
+            return accelerometer != null;
+        }
+
         @JavascriptInterface
         public void speak(final String text) {
             if (textToSpeech != null && ttsReady && text != null) {

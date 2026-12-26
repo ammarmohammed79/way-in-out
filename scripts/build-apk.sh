@@ -41,7 +41,7 @@ javac -source 11 -target 11 \
   -classpath "${PLATFORM_JAR}" \
   -d "${OBJ_DIR}" \
   "${GEN_DIR}/com/wayinout/app/R.java" \
-  "${ROOT_DIR}/app/src/main/java/com/wayinout/app/MainActivity.java"
+  $(find "${ROOT_DIR}/app/src/main/java" -name '*.java')
 
 echo "==> 4. Converting bytecode to DEX with d8..."
 "${BUILD_TOOLS}/d8" \

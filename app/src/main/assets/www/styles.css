@@ -842,31 +842,33 @@ img, svg { display: block; }
   flex-shrink: 0;
 }
 
-/* Clean 3x3 Walking Action Pad */
+/* Clean 3x5 Walking Action Pad (15 actions) */
 .pad-card {
-  padding: 16px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 .pad-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 .pad-tile {
-  height: 82px;
-  padding: 10px 6px;
-  border-radius: var(--radius-lg);
+  height: 70px;
+  padding: 8px 4px;
+  border-radius: var(--radius-md);
   background: var(--surface-tonal);
   color: var(--text);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 5px;
   font-size: 12px;
   font-weight: 600;
+  text-align: center;
+  line-height: 1.15;
   transition: transform 0.1s ease, background 0.15s ease;
 }
 .pad-tile:hover { background: var(--surface-high); }
@@ -874,6 +876,107 @@ img, svg { display: block; }
 .pad-tile.accent-vertical { background: var(--warn-soft); color: var(--warn-on-soft); }
 .pad-tile.accent-turn { background: var(--primary-soft); color: var(--primary-on-soft); }
 .pad-tile.accent-mark { background: var(--go-soft); color: var(--go-on-soft); }
+
+/* Live Pedometer Strip */
+.pedometer-strip {
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pedometer-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.pedometer-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--go-soft);
+  color: var(--go-on-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pedometer-icon.is-live {
+  background: var(--ok-soft);
+  color: var(--ok-on-soft);
+}
+.pedometer-num {
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.pedometer-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.pedometer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Building Photo Picker Card */
+.building-photo-box {
+  border-radius: var(--radius-md);
+  background: var(--surface-tonal);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.building-photo-preview {
+  width: 100%;
+  height: 120px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  border: 1px solid var(--outline);
+}
+.building-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--outline);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+/* Quick Camera Web Modal */
+.camera-video {
+  width: 100%;
+  max-height: 55vh;
+  border-radius: var(--radius-lg);
+  background: #000;
+  object-fit: cover;
+}
+.shutter-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 99px;
+  background: var(--primary);
+  border: 4px solid var(--surface);
+  box-shadow: 0 0 0 3px var(--primary);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-fg);
+}
+.shutter-btn:active { transform: scale(0.94); }
 
 .rec-footer-bar {
   display: flex;

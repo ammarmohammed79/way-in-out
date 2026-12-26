@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Way In Out — Indoor Building Navigator</title>
-  <meta name="description" content="Offline multi-story indoor building navigator with automatic reversed exit paths, interactive floor maps, and saved routes." />
+  <meta name="description" content="Offline multi-story indoor building navigator with quick camera, automatic step counter, reversed exit paths, and interactive floor maps." />
   <link rel="icon" type="image/jpeg" href="icon.jpg" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -35,7 +35,7 @@
         </button>
       </nav>
 
-      <!-- Clean Minimal Top Actions -->
+      <!-- Minimal Top Actions -->
       <div class="topbar-actions">
         <button id="btn-theme-toggle" type="button" class="icon-btn" title="Switch light or dark theme" aria-label="Switch theme">
           <svg id="theme-icon-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
@@ -53,7 +53,6 @@
          VIEW 1: GUIDE (TURN-BY-TURN EXIT & INBOUND)
          =========================================================== -->
     <section id="view-guide">
-      <!-- Empty State -->
       <div id="guide-empty" class="card empty-state hidden">
         <div class="empty-icon">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
@@ -67,16 +66,16 @@
         </button>
       </div>
 
-      <!-- Active Guide Workspace -->
       <div id="guide-workspace" class="guide-layout">
         <!-- Route Selector & Exit/Go Mode Bar -->
         <div class="card route-header-card">
           <div class="route-header-top">
+            <img id="guide-building-thumb" alt="Building photo" class="building-thumb hidden" />
             <button id="btn-open-route-picker" type="button" class="route-title-btn">
               <span class="route-building-sub">
                 <span id="guide-building-name" class="truncate">Building</span>
                 <span aria-hidden="true">·</span>
-                <span id="guide-floor-span">G → F3</span>
+                <span id="guide-floor-span" style="white-space:nowrap;flex-shrink:0;">G → F3</span>
               </span>
               <span class="route-dest-title">
                 <span id="guide-dest-name" class="truncate">Destination</span>
@@ -88,7 +87,6 @@
             </button>
           </div>
 
-          <!-- Exit vs Go Segmented Control -->
           <div class="segmented" role="tablist" aria-label="Direction mode">
             <button id="btn-mode-exit" type="button" role="tab" class="seg-btn">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -101,7 +99,6 @@
           </div>
         </div>
 
-        <!-- Desktop 2-Column / Mobile Stacked -->
         <div class="guide-desktop-grid">
           <!-- Left / Primary Column -->
           <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
@@ -111,7 +108,13 @@
               <div class="hero-accent-bar"></div>
               <div class="hero-top-row">
                 <span id="guide-progress-text" class="step-counter">Step 1 of 10</span>
-                <span id="guide-floor-chip" class="chip">Ground Floor</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button id="btn-guide-pedometer" type="button" class="chip" title="Toggle live walking step counter">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/></svg>
+                    <span id="guide-live-steps">0 steps</span>
+                  </button>
+                  <span id="guide-floor-chip" class="chip">Ground Floor</span>
+                </div>
               </div>
               <div class="progress-track">
                 <div id="guide-progress-fill" class="progress-fill" style="width:0%;"></div>
@@ -123,6 +126,7 @@
                   <div class="hero-badges">
                     <span id="hero-badge" class="chip chip-primary">Turn Left</span>
                     <span id="hero-mirror-chip" class="chip hidden">Mirrored</span>
+                    <span id="hero-steps-chip" class="chip hidden">25 steps</span>
                   </div>
                   <h2 id="hero-title" class="hero-title">Turn left</h2>
                   <p id="hero-detail" class="hero-detail"></p>
@@ -130,7 +134,6 @@
                 <img id="hero-photo" alt="Landmark photo" class="hero-photo hidden" />
               </div>
 
-              <!-- One-Handed Turn-by-Turn Controls -->
               <div class="hero-controls">
                 <button id="btn-prev-step" type="button" class="icon-btn tonal" style="width:48px;height:48px;" title="Previous step" aria-label="Previous step">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -145,7 +148,7 @@
               </div>
             </div>
 
-            <!-- Mobile Sub-View Switcher (Steps | Floor Map | Floors) -->
+            <!-- Mobile Sub-View Switcher -->
             <div class="segmented mobile-only-tabs" role="tablist" aria-label="Route view">
               <button type="button" data-subview="steps" class="seg-btn guide-sub-btn">Steps</button>
               <button type="button" data-subview="map2d" class="seg-btn guide-sub-btn">Floor Map</button>
@@ -162,7 +165,7 @@
             </div>
           </div>
 
-          <!-- Right / Map Column (Sticky on desktop, tab-switched on mobile) -->
+          <!-- Right / Map Column -->
           <div id="guide-pane-map" class="card subpanel-card desktop-sticky desktop-split-pane hidden" style="min-width:0;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
               <h3 style="font-size:14px;font-weight:700;">Indoor Map</h3>
@@ -187,21 +190,43 @@
     </section>
 
     <!-- ===========================================================
-         VIEW 2: RECORD (CLEAN 2-PHASE WALKING FLOW)
+         VIEW 2: RECORD (2-PHASE WALKING FLOW + PEDOMETER + CAMERA)
          =========================================================== -->
     <section id="view-record" class="hidden">
 
-      <!-- Phase 1: Quick Start Card -->
+      <!-- Phase 1: Start a Building Route -->
       <div id="record-phase-setup" class="card record-setup-card">
         <div class="setup-header">
           <h2 id="setup-heading" class="setup-title">Start a Building Route</h2>
-          <p class="setup-sub">Enter the building name and starting floor, then log turns &amp; stairs with one tap as you walk.</p>
+          <p class="setup-sub">Snap the building entrance, choose your starting floor, and tap turns as you walk.</p>
         </div>
 
         <div class="field">
           <label for="rec-building" class="field-label">Building Name</label>
           <input id="rec-building" list="existing-buildings-list" type="text" class="input" placeholder="e.g. City General Hospital, Central Mall" />
           <datalist id="existing-buildings-list"></datalist>
+        </div>
+
+        <!-- Building Photo Capture -->
+        <div class="field">
+          <span class="field-label">Building Photo (optional)</span>
+          <div id="building-photo-empty" class="building-photo-box">
+            <button id="btn-building-camera" type="button" class="btn btn-soft-primary btn-sm" style="flex:1;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span>Take Building Photo</span>
+            </button>
+            <button id="btn-building-gallery" type="button" class="icon-btn tonal" title="Pick from gallery" aria-label="Pick building photo from gallery">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </button>
+          </div>
+          <div id="building-photo-filled" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+            <img id="building-photo-img" alt="Building preview" class="building-photo-preview" />
+            <div style="display:flex;gap:8px;">
+              <button id="btn-building-retake" type="button" class="btn btn-tonal btn-sm" style="flex:1;">Retake Photo</button>
+              <button id="btn-building-remove" type="button" class="btn btn-outline btn-sm" style="color:var(--danger);">Remove</button>
+            </div>
+          </div>
+          <input id="building-photo-input" type="file" accept="image/*" capture="environment" class="hidden" />
         </div>
 
         <div class="field">
@@ -220,7 +245,7 @@
         </button>
       </div>
 
-      <!-- Phase 2: Distraction-Free Active Walking Recorder -->
+      <!-- Phase 2: Active Walking Recorder -->
       <div id="record-phase-active" class="record-active-layout hidden">
         <!-- Live Recording Pill Bar -->
         <div class="card rec-status-bar">
@@ -231,7 +256,7 @@
               <div style="font-size:12px;color:var(--text-muted);" id="rec-active-meta">0 steps logged</div>
             </div>
           </div>
-          <span id="rec-current-floor-chip" class="chip chip-primary">Ground Floor</span>
+          <span id="rec-current-floor-chip" class="chip chip-primary">Floor G</span>
           <button id="btn-rec-undo" type="button" class="icon-btn tonal" title="Undo last step" aria-label="Undo last step">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
           </button>
@@ -240,8 +265,28 @@
           </button>
         </div>
 
+        <!-- Live Step Counter (Pedometer) Strip -->
+        <div class="pedometer-strip">
+          <div class="pedometer-left">
+            <div id="pedometer-icon" class="pedometer-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/></svg>
+            </div>
+            <div>
+              <div class="pedometer-num"><span id="ped-segment">0</span> <span style="font-size:12px;font-weight:600;color:var(--text-muted);">steps</span></div>
+              <div class="pedometer-sub">Total: <span id="ped-total">0</span> · <span id="ped-status-text">Auto sensor</span></div>
+            </div>
+          </div>
+          <div class="pedometer-actions">
+            <button id="btn-ped-plus" type="button" class="btn btn-tonal btn-sm" style="height:34px;padding:0 12px;" title="Add 1 step manually">+1</button>
+            <button id="btn-ped-toggle" type="button" class="btn btn-soft-go btn-sm" style="height:34px;padding:0 12px;">Pause</button>
+            <button id="btn-ped-reset" type="button" class="icon-btn" style="width:34px;height:34px;" title="Reset segment steps" aria-label="Reset steps">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+          </div>
+        </div>
+
         <div class="record-desktop-grid">
-          <!-- Left: 3x3 Walking Action Pad + Finish CTA -->
+          <!-- Left: 15-Tile Walking Action Pad + Finish CTA -->
           <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
             <div class="card pad-card">
               <div style="display:flex;align-items:center;justify-content:space-between;">
@@ -250,42 +295,73 @@
               </div>
 
               <div class="pad-grid">
+                <!-- Row 1: Core Moves -->
                 <button type="button" data-action="straight" class="pad-tile">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
                   <span>Straight</span>
                 </button>
                 <button type="button" data-action="turn_left" class="pad-tile accent-turn">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>
                   <span>Turn Left</span>
                 </button>
                 <button type="button" data-action="turn_right" class="pad-tile accent-turn">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg>
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg>
                   <span>Turn Right</span>
                 </button>
 
+                <!-- Row 2: Vertical Transitions -->
                 <button type="button" data-action="elevator" class="pad-tile accent-vertical">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 11l3-3 3 3"/><path d="M9 15l3 3 3-3"/></svg>
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 11l3-3 3 3"/><path d="M9 15l3 3 3-3"/></svg>
                   <span>Elevator</span>
                 </button>
                 <button type="button" data-action="stairs" class="pad-tile accent-vertical">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4v-4h4v-4h4V8h4V4"/></svg>
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4v-4h4v-4h4V8h4V4"/></svg>
                   <span>Stairs</span>
                 </button>
                 <button type="button" data-action="escalator" class="pad-tile accent-vertical">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h4l8-10h4"/><circle cx="11" cy="7" r="1.5"/></svg>
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h4l8-10h4"/><circle cx="11" cy="7" r="1.5"/></svg>
                   <span>Escalator</span>
                 </button>
 
+                <!-- Row 3: Passages & Ramps -->
                 <button type="button" data-action="door" class="pad-tile accent-mark">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>
                   <span>Door</span>
                 </button>
+                <button type="button" data-action="bridge" class="pad-tile accent-mark">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15h20"/><path d="M4 15v4"/><path d="M20 15v4"/><path d="M4 15c2-5 14-5 16 0"/><path d="M12 11v4"/></svg>
+                  <span>Bridge / Hall</span>
+                </button>
+                <button type="button" data-action="ramp" class="pad-tile accent-vertical">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18L21 7 3 19Z"/></svg>
+                  <span>Ramp</span>
+                </button>
+
+                <!-- Row 4: Checkpoints & Junctions -->
+                <button type="button" data-action="intersection" class="pad-tile accent-turn">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/><polyline points="3 6 6 3 9 6"/></svg>
+                  <span>Junction</span>
+                </button>
+                <button type="button" data-action="security" class="pad-tile accent-mark">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                  <span>Security</span>
+                </button>
+                <button type="button" data-action="lobby" class="pad-tile">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 20v-6h6v6"/></svg>
+                  <span>Lobby / Hall</span>
+                </button>
+
+                <!-- Row 5: Markers & Special -->
                 <button type="button" data-action="landmark" class="pad-tile accent-mark">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                   <span>Landmark</span>
                 </button>
+                <button type="button" data-action="parking" class="pad-tile">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>
+                  <span>Parking / Zone</span>
+                </button>
                 <button type="button" data-action="uturn" class="pad-tile">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
                   <span>U-Turn</span>
                 </button>
               </div>
@@ -308,7 +384,7 @@
 
             <div id="rec-pane-steps">
               <div id="rec-steps-empty" style="padding:28px 12px;text-align:center;font-size:13px;color:var(--text-muted);">
-                Tap any button above to log your first turn, stair, or door.
+                Tap any button above to log your first turn, stair, or checkpoint.
               </div>
               <ol id="rec-steps-list" style="display:flex;flex-direction:column;gap:6px;"></ol>
             </div>
@@ -328,7 +404,7 @@
       <div class="library-toolbar">
         <div class="search-wrap">
           <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="library-search" type="search" class="search-input" placeholder="Search buildings, rooms, or landmarks..." />
+          <input id="library-search" type="search" class="search-input" placeholder="Search buildings, rooms, zones, or landmarks..." />
         </div>
         <button id="btn-library-menu" type="button" class="icon-btn tonal" style="width:46px;height:46px;" title="Backup &amp; Import" aria-label="Library options">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
@@ -365,7 +441,7 @@
   </nav>
 
   <!-- ===========================================================
-       BOTTOM SHEET 1: ADD STEP COMPOSER
+       BOTTOM SHEET 1: ADD STEP COMPOSER (WITH QUICK CAMERA & STEPS)
        =========================================================== -->
   <div id="sheet-composer" class="sheet-backdrop hidden">
     <div class="sheet" role="dialog" aria-modal="true">
@@ -377,15 +453,15 @@
         </button>
       </div>
 
-      <!-- Floor Picker (Elevator / Stairs / Escalator) -->
+      <!-- Floor Picker (Elevator / Stairs / Escalator / Ramp) -->
       <div id="comp-floor-section" class="field hidden">
         <span class="field-label">Destination Floor</span>
         <div id="comp-floor-grid" class="floor-picker-grid"></div>
       </div>
 
-      <!-- Distance Picker (Straight) -->
+      <!-- Distance Picker (Straight / Bridge) -->
       <div id="comp-dist-section" class="field hidden">
-        <span class="field-label">Approximate Corridor Length</span>
+        <span class="field-label">Approximate Length</span>
         <div class="choice-row-3">
           <button type="button" data-dist="short" class="choice-chip dist-choice">Short</button>
           <button type="button" data-dist="medium" class="choice-chip dist-choice">Medium</button>
@@ -393,9 +469,9 @@
         </div>
       </div>
 
-      <!-- Landmark Side Picker -->
+      <!-- Branch / Side Picker (Landmark / Intersection) -->
       <div id="comp-side-section" class="field hidden">
-        <span class="field-label">Position (auto-mirrored on exit)</span>
+        <span id="comp-side-label" class="field-label">Position (auto-mirrored on exit)</span>
         <div class="choice-row-3">
           <button type="button" data-side="left" class="choice-chip side-choice">Left</button>
           <button type="button" data-side="front" class="choice-chip side-choice">Ahead</button>
@@ -403,20 +479,32 @@
         </div>
       </div>
 
-      <!-- Note + Photo -->
-      <div class="field">
-        <label for="comp-note" class="field-label">Short Note or Sign (optional)</label>
-        <input id="comp-note" type="text" class="input" placeholder="e.g. Glass double door, near security desk..." />
+      <!-- Note + Auto-Filled Steps Walked -->
+      <div style="display:grid;grid-template-columns:1fr 98px;gap:10px;">
+        <div class="field">
+          <label for="comp-note" class="field-label">Short Note or Sign</label>
+          <input id="comp-note" type="text" class="input" placeholder="e.g. Glass door, Zone B..." />
+        </div>
+        <div class="field">
+          <label for="comp-steps" class="field-label">Steps</label>
+          <input id="comp-steps" type="number" min="0" max="9999" class="input" placeholder="0" style="text-align:center;font-weight:700;" />
+        </div>
       </div>
 
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-        <label for="comp-photo-input" class="btn btn-tonal btn-sm" style="cursor:pointer;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          <span id="comp-photo-label">Attach Photo</span>
-        </label>
-        <input id="comp-photo-input" type="file" accept="image/*" capture="environment" class="hidden" />
+      <!-- Quick Camera + Gallery Fallback -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btn-comp-camera" type="button" class="btn btn-soft-primary btn-sm">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span id="comp-photo-label">Quick Camera</span>
+          </button>
+          <button id="btn-comp-gallery" type="button" class="icon-btn tonal" style="width:36px;height:36px;" title="Pick from gallery" aria-label="Pick from gallery">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </button>
+          <input id="comp-photo-input" type="file" accept="image/*" capture="environment" class="hidden" />
+        </div>
         <div id="comp-photo-preview-wrap" class="hidden" style="display:flex;align-items:center;gap:8px;">
-          <img id="comp-photo-preview" alt="Preview" style="width:38px;height:38px;border-radius:10px;object-fit:cover;border:1px solid var(--outline);" />
+          <img id="comp-photo-preview" alt="Preview" style="width:40px;height:40px;border-radius:10px;object-fit:cover;border:1px solid var(--outline);" />
           <button id="btn-clear-comp-photo" type="button" style="font-size:12px;font-weight:600;color:var(--danger);">Remove</button>
         </div>
       </div>
@@ -428,7 +516,26 @@
   </div>
 
   <!-- ===========================================================
-       BOTTOM SHEET 2: FINISH & NAME DESTINATION
+       BOTTOM SHEET 2: WEB QUICK CAMERA VIEWFINDER (FALLBACK ON BROWSER)
+       =========================================================== -->
+  <div id="sheet-camera" class="sheet-backdrop hidden">
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title">Quick Camera</h3>
+        <button id="btn-close-camera" type="button" class="icon-btn" aria-label="Close camera">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <video id="camera-video" class="camera-video" autoplay playsinline muted></video>
+      <button id="btn-camera-snap" type="button" class="shutter-btn" aria-label="Capture photo">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===========================================================
+       BOTTOM SHEET 3: FINISH & NAME DESTINATION
        =========================================================== -->
   <div id="sheet-finish" class="sheet-backdrop hidden">
     <div class="sheet" role="dialog" aria-modal="true">
@@ -440,7 +547,7 @@
         </button>
       </div>
       <p style="font-size:13px;color:var(--text-muted);">
-        Name this destination so you can find your reversed exit path right now and return easily next time.
+        Name this destination so you can follow the reversed exit path now and return easily next time.
       </p>
       <div class="field">
         <label for="finish-dest-input" class="field-label">Destination Name *</label>
@@ -453,7 +560,7 @@
   </div>
 
   <!-- ===========================================================
-       BOTTOM SHEET 3: SWITCH ROUTE PICKER
+       BOTTOM SHEET 4: SWITCH ROUTE PICKER
        =========================================================== -->
   <div id="sheet-routes" class="sheet-backdrop hidden">
     <div class="sheet" role="dialog" aria-modal="true">
@@ -469,7 +576,7 @@
   </div>
 
   <!-- ===========================================================
-       BOTTOM SHEET 4: CONTEXT ACTION MENU
+       BOTTOM SHEET 5: CONTEXT ACTION MENU
        =========================================================== -->
   <div id="sheet-actions" class="sheet-backdrop hidden">
     <div class="sheet" role="dialog" aria-modal="true">
@@ -485,7 +592,7 @@
   </div>
 
   <!-- ===========================================================
-       BOTTOM SHEET 5: CONFIRM DIALOG
+       BOTTOM SHEET 6: CONFIRM DIALOG
        =========================================================== -->
   <div id="sheet-confirm" class="sheet-backdrop hidden">
     <div class="sheet" role="dialog" aria-modal="true" style="max-width:400px;">
@@ -503,7 +610,7 @@
   <div id="photo-modal" class="sheet-backdrop hidden" style="align-items:center;padding:16px;">
     <div class="card" style="max-width:500px;width:100%;padding:14px;display:flex;flex-direction:column;gap:12px;">
       <div class="sheet-header">
-        <span id="photo-modal-caption" style="font-size:14px;font-weight:700;">Landmark Photo</span>
+        <span id="photo-modal-caption" style="font-size:14px;font-weight:700;">Photo</span>
         <button id="btn-close-photo" type="button" class="btn btn-tonal btn-sm">Close</button>
       </div>
       <img id="photo-modal-img" alt="Expanded photo" style="width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:var(--bg);" />
@@ -552,6 +659,11 @@
         if (side === 'left') return 'on your left';
         return 'straight ahead';
       }
+      function branchLabel(side) {
+        if (side === 'right') return 'right branch';
+        if (side === 'left') return 'left branch';
+        return 'center path';
+      }
       function mirrorSide(side) {
         if (side === 'right') return 'left';
         if (side === 'left') return 'right';
@@ -579,18 +691,19 @@
           building: 'City General Medical Center',
           destination: 'Ophthalmology Clinic — Room 304',
           entrance: 'Main Entrance (East Lobby)',
+          buildingPhoto: null,
           startFloor: 0,
           updatedAt: '2026-12-20T09:30:00Z',
           steps: [
-            { id: 's1', type: 'straight', floor: 0, dist: 'medium', note: 'Walk straight across the main atrium' },
-            { id: 's2', type: 'landmark', floor: 0, side: 'right', note: 'Reception Desk & Outpatient Pharmacy' },
-            { id: 's3', type: 'turn_right', floor: 0, note: 'At the green overhead directory sign' },
-            { id: 's4', type: 'door', floor: 0, note: 'Double glass doors into Elevator Hall' },
+            { id: 's1', type: 'straight', floor: 0, dist: 'medium', stepsCount: 25, note: 'Walk straight across the main atrium' },
+            { id: 's2', type: 'landmark', floor: 0, side: 'right', stepsCount: 10, note: 'Reception Desk & Outpatient Pharmacy' },
+            { id: 's3', type: 'turn_right', floor: 0, stepsCount: 8, note: 'At the green overhead directory sign' },
+            { id: 's4', type: 'door', floor: 0, stepsCount: 12, note: 'Double glass doors into Elevator Hall' },
             { id: 's5', type: 'elevator', floor: 0, fromFloor: 0, toFloor: 3, note: 'Elevator Bank B (Clinics)' },
-            { id: 's6', type: 'turn_left', floor: 3, note: 'Immediately after stepping out of the elevator' },
-            { id: 's7', type: 'straight', floor: 3, dist: 'long', note: 'Blue Wing main corridor' },
-            { id: 's8', type: 'landmark', floor: 3, side: 'left', note: 'Coffee kiosk & waiting lounge' },
-            { id: 's9', type: 'door', floor: 3, note: 'Room 304 — Eye Clinic Check-in' }
+            { id: 's6', type: 'turn_left', floor: 3, stepsCount: 6, note: 'Immediately after stepping out of the elevator' },
+            { id: 's7', type: 'straight', floor: 3, dist: 'long', stepsCount: 45, note: 'Blue Wing main corridor' },
+            { id: 's8', type: 'landmark', floor: 3, side: 'left', stepsCount: 14, note: 'Coffee kiosk & waiting lounge' },
+            { id: 's9', type: 'door', floor: 3, stepsCount: 10, note: 'Room 304 — Eye Clinic Check-in' }
           ]
         },
         {
@@ -599,17 +712,18 @@
           building: 'Metro Civic Services Complex',
           destination: 'Passport Renewal Desk — Window 12',
           entrance: 'South Visitor Gate',
+          buildingPhoto: null,
           startFloor: 0,
           updatedAt: '2026-12-22T11:15:00Z',
           steps: [
-            { id: 'p1', type: 'door', floor: 0, note: 'Security screening turnstiles' },
-            { id: 'p2', type: 'turn_left', floor: 0, note: 'Head toward West Wing signage' },
-            { id: 'p3', type: 'landmark', floor: 0, side: 'left', note: 'Document copy & photo booth' },
-            { id: 'p4', type: 'stairs', floor: 0, fromFloor: 0, toFloor: 1, note: 'Wide marble staircase' },
-            { id: 'p5', type: 'straight', floor: 1, dist: 'medium', note: 'Cross the glass skybridge connecting wings' },
-            { id: 'p6', type: 'stairs', floor: 1, fromFloor: 1, toFloor: 2, note: 'Side stairwell next to water fountain' },
-            { id: 'p7', type: 'turn_right', floor: 2, note: 'Follow arrows to Public Services Hall' },
-            { id: 'p8', type: 'door', floor: 2, note: 'Passport Hall entrance — Window 12' }
+            { id: 'p1', type: 'security', floor: 0, stepsCount: 10, note: 'Security screening turnstiles' },
+            { id: 'p2', type: 'turn_left', floor: 0, stepsCount: 12, note: 'Head toward West Wing signage' },
+            { id: 'p3', type: 'landmark', floor: 0, side: 'left', stepsCount: 14, note: 'Document copy & photo booth' },
+            { id: 'p4', type: 'stairs', floor: 0, fromFloor: 0, toFloor: 1, stepsCount: 22, note: 'Wide marble staircase' },
+            { id: 'p5', type: 'bridge', floor: 1, dist: 'medium', stepsCount: 30, note: 'Glass skybridge connecting wings' },
+            { id: 'p6', type: 'stairs', floor: 1, fromFloor: 1, toFloor: 2, stepsCount: 20, note: 'Side stairwell next to water fountain' },
+            { id: 'p7', type: 'turn_right', floor: 2, stepsCount: 10, note: 'Follow arrows to Public Services Hall' },
+            { id: 'p8', type: 'door', floor: 2, stepsCount: 12, note: 'Passport Hall entrance — Window 12' }
           ]
         }
       ];
@@ -621,36 +735,213 @@
         selectedRouteId: null,
         guideMode: 'exit',
         guideStepIdx: 0,
-        guideSubView: 'steps', // mobile: 'steps' | 'map2d' | 'stack'
-        desktopMapView: 'map2d', // desktop right pane: 'map2d' | 'stack'
+        guideSubView: 'steps',
+        desktopMapView: 'map2d',
         selectedMapFloor: null,
         voiceEnabled: false,
         // Recorder
         editingRouteId: null,
         draftActive: false,
-        recSubTab: 'steps', // 'steps' | 'map'
-        draft: { building: '', destination: '', entrance: 'Main Entrance', startFloor: 0, steps: [] },
-        composer: { type: null, toFloor: 1, dist: 'medium', side: 'right', photo: null }
+        recSubTab: 'steps',
+        draft: { building: '', destination: '', entrance: 'Main Entrance', buildingPhoto: null, startFloor: 0, steps: [] },
+        composer: { type: null, toFloor: 1, dist: 'medium', side: 'right', photo: null },
+        // Pedometer (works in Record & Guide!)
+        ped: {
+          running: false,
+          recSegment: 0,
+          recTotal: 0,
+          guideSteps: 0,
+          guideRunning: false
+        }
       };
 
       if (state.routes.length > 0) state.selectedRouteId = state.routes[0].id;
 
       // ==========================================================
-      // CORE ROUTE & SMART REVERSAL LOGIC
+      // PEDOMETER ENGINE (NATIVE ANDROID SENSOR + WEB FALLBACK)
       // ==========================================================
+      let webMotionActive = false;
+      let webFilteredMag = 9.81;
+      let webAbove = false;
+      let webLastStepMs = 0;
+
+      function syncHardwarePedometer() {
+        const shouldRun = (state.activeTab === 'record' && state.draftActive && state.ped.running) ||
+                          (state.activeTab === 'guide' && state.ped.guideRunning);
+        if (window.AndroidBridge && typeof window.AndroidBridge.startPedometer === 'function') {
+          try {
+            if (shouldRun) window.AndroidBridge.startPedometer();
+            else window.AndroidBridge.stopPedometer();
+          } catch (e) {}
+          return;
+        }
+        if (shouldRun && !webMotionActive && 'DeviceMotionEvent' in window) {
+          window.addEventListener('devicemotion', onWebMotion);
+          webMotionActive = true;
+        } else if (!shouldRun && webMotionActive) {
+          window.removeEventListener('devicemotion', onWebMotion);
+          webMotionActive = false;
+        }
+      }
+
+      function onWebMotion(e) {
+        const a = e.accelerationIncludingGravity;
+        if (!a || a.x == null) return;
+        const mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+        webFilteredMag = 0.85 * webFilteredMag + 0.15 * mag;
+        const delta = mag - webFilteredMag;
+        const now = Date.now();
+        if (delta > 1.7 && !webAbove) {
+          webAbove = true;
+          if (now - webLastStepMs > 320) {
+            webLastStepMs = now;
+            recordStepDelta(1);
+          }
+        } else if (delta < 0.6) {
+          webAbove = false;
+        }
+      }
+
+      function recordStepDelta(delta) {
+        const d = Number(delta) || 1;
+        if (state.activeTab === 'record' && state.draftActive && state.ped.running) {
+          state.ped.recSegment += d;
+          state.ped.recTotal += d;
+          updatePedometerUI();
+        } else if (state.activeTab === 'guide' && state.ped.guideRunning) {
+          state.ped.guideSteps += d;
+          updatePedometerUI();
+        }
+      }
+
+      window.onNativeStep = function (delta) {
+        recordStepDelta(delta);
+      };
+
+      function updatePedometerUI() {
+        const segEl = document.getElementById('ped-segment');
+        const totEl = document.getElementById('ped-total');
+        const stEl = document.getElementById('ped-status-text');
+        const togEl = document.getElementById('btn-ped-toggle');
+        const iconEl = document.getElementById('pedometer-icon');
+        if (segEl) segEl.textContent = state.ped.recSegment;
+        if (totEl) totEl.textContent = state.ped.recTotal;
+        if (stEl) stEl.textContent = state.ped.running ? 'Counting live' : 'Paused';
+        if (togEl) togEl.textContent = state.ped.running ? 'Pause' : 'Resume';
+        if (iconEl) iconEl.classList.toggle('is-live', state.ped.running);
+
+        const gStepsEl = document.getElementById('guide-live-steps');
+        const gBtn = document.getElementById('btn-guide-pedometer');
+        if (gStepsEl) gStepsEl.textContent = state.ped.guideSteps + ' steps';
+        if (gBtn) {
+          gBtn.className = 'chip' + (state.ped.guideRunning ? ' chip-ok' : '');
+        }
+      }
+
+      // ==========================================================
+      // QUICK CAMERA ENGINE (ANDROID NATIVE + WEB VIEWFINDER)
+      // ==========================================================
+      let activeCameraSlot = 'step';
+      let webCameraStream = null;
+
+      window.onNativePhotoCaptured = function (slot, dataUri) {
+        if (!dataUri) return;
+        applyCapturedPhoto(slot, dataUri);
+      };
+
+      function applyCapturedPhoto(slot, dataUri) {
+        if (slot === 'building') {
+          state.draft.buildingPhoto = dataUri;
+          renderRecorder();
+          showToast('Building photo saved');
+        } else {
+          state.composer.photo = dataUri;
+          renderComposerSheet();
+          showToast('Photo attached');
+        }
+      }
+
+      function compressFileToDataUri(file, cb) {
+        const r = new FileReader();
+        r.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 640;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            cb(c.toDataURL('image/jpeg', 0.76));
+          };
+          img.src = ev.target.result;
+        };
+        r.readAsDataURL(file);
+      }
+
+      function stopWebCamera() {
+        if (webCameraStream) {
+          webCameraStream.getTracks().forEach(t => t.stop());
+          webCameraStream = null;
+        }
+        const vid = document.getElementById('camera-video');
+        if (vid) vid.srcObject = null;
+        document.getElementById('sheet-camera').classList.add('hidden');
+      }
+
+      function openQuickCamera(slot) {
+        activeCameraSlot = slot;
+        // 1. Inside Android APK: launch native rear camera immediately!
+        if (window.AndroidBridge && typeof window.AndroidBridge.takePhoto === 'function') {
+          try {
+            window.AndroidBridge.takePhoto(slot);
+            return;
+          } catch (e) {}
+        }
+        // 2. On Web / Desktop: open instant live camera viewfinder if supported
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+            .then(stream => {
+              webCameraStream = stream;
+              const vid = document.getElementById('camera-video');
+              vid.srcObject = stream;
+              document.getElementById('sheet-camera').classList.remove('hidden');
+            })
+            .catch(() => {
+              // Fallback to native file/camera input
+              triggerGalleryInput(slot);
+            });
+          return;
+        }
+        triggerGalleryInput(slot);
+      }
+
+      function triggerGalleryInput(slot) {
+        const input = document.getElementById(slot === 'building' ? 'building-photo-input' : 'comp-photo-input');
+        if (input) { input.value = ''; input.click(); }
+      }
+
+      // ==========================================================
+      // CORE ROUTE & SMART REVERSAL LOGIC (ALL 15 ACTIONS!)
+      // ==========================================================
+      const VERTICAL_TYPES = new Set(['elevator', 'stairs', 'escalator', 'ramp']);
+
       function getCurrentDraftFloor() {
         let f = Number(state.draft.startFloor) || 0;
         for (const s of state.draft.steps) {
-          if (s.type === 'elevator' || s.type === 'stairs' || s.type === 'escalator') f = Number(s.toFloor);
+          if (VERTICAL_TYPES.has(s.type) && s.toFloor !== undefined) f = Number(s.toFloor);
         }
         return f;
       }
       function getRouteEndFloor(route) {
         let f = Number(route.startFloor) || 0;
         for (const s of route.steps) {
-          if (s.type === 'elevator' || s.type === 'stairs' || s.type === 'escalator') f = Number(s.toFloor);
+          if (VERTICAL_TYPES.has(s.type) && s.toFloor !== undefined) f = Number(s.toFloor);
         }
         return f;
+      }
+      function getRouteTotalSteps(route) {
+        return route.steps.reduce((sum, s) => sum + (Number(s.stepsCount) || 0), 0);
       }
 
       function buildGuidedSteps(route, mode) {
@@ -662,15 +953,15 @@
         if (mode === 'go') {
           steps.push({
             id: 'start', sourceStepIndex: -1, type: 'start', floor: startF,
-            badge: 'Start', tone: 'go',
+            badge: 'Start', tone: 'go', stepsCount: 0,
             title: 'Start at ' + (route.entrance || 'Main Entrance'),
             detail: formatFloor(startF) + ' · Heading to ' + route.destination,
-            mirrorChip: null, photo: null
+            mirrorChip: null, photo: route.buildingPhoto || null
           });
           route.steps.forEach((s, idx) => steps.push(formatInboundStep(s, idx)));
           steps.push({
             id: 'finish', sourceStepIndex: route.steps.length, type: 'finish', floor: endF,
-            badge: 'Arrived', tone: 'ok',
+            badge: 'Arrived', tone: 'ok', stepsCount: 0,
             title: 'Arrived at ' + route.destination,
             detail: formatFloor(endF) + ' · Switch to Exit Path whenever you are ready to leave.',
             mirrorChip: null, photo: null
@@ -678,9 +969,9 @@
         } else {
           steps.push({
             id: 'exit-start', sourceStepIndex: route.steps.length, type: 'start', floor: endF,
-            badge: 'Exit Start', tone: 'primary',
+            badge: 'Exit Start', tone: 'primary', stepsCount: 0,
             title: 'Turn around to exit ' + route.destination,
-            detail: formatFloor(endF) + ' · All turns, floors, and landmarks are mirrored back to ' + (route.entrance || 'Main Entrance') + '.',
+            detail: formatFloor(endF) + ' · All turns, floors, junctions, and landmarks are mirrored back to ' + (route.entrance || 'Main Entrance') + '.',
             mirrorChip: 'Auto-reversed', photo: null
           });
           for (let i = route.steps.length - 1; i >= 0; i--) {
@@ -688,20 +979,21 @@
           }
           steps.push({
             id: 'exit-finish', sourceStepIndex: -1, type: 'finish', floor: startF,
-            badge: 'Exit Reached', tone: 'ok',
+            badge: 'Exit Reached', tone: 'ok', stepsCount: 0,
             title: 'Reached ' + (route.entrance || 'Main Entrance'),
             detail: 'Back on ' + formatFloor(startF) + ' — you made it out!',
-            mirrorChip: null, photo: null
+            mirrorChip: null, photo: route.buildingPhoto || null
           });
         }
         return steps;
       }
 
       function formatInboundStep(s, idx) {
-        const base = { id: s.id, sourceStepIndex: idx, type: s.type, floor: Number(s.floor), mirrorChip: null, photo: s.photo || null };
+        const sc = Number(s.stepsCount) || 0;
+        const base = { id: s.id, sourceStepIndex: idx, type: s.type, floor: Number(s.floor), stepsCount: sc, mirrorChip: null, photo: s.photo || null };
         switch (s.type) {
           case 'straight':
-            return { ...base, badge: 'Straight', tone: 'neutral', title: 'Walk straight ahead', detail: (s.note ? s.note + ' · ' : '') + distLabel(s.dist) };
+            return { ...base, badge: 'Straight', tone: 'neutral', title: 'Walk straight ahead', detail: (s.note ? s.note + ' · ' : '') + (sc ? `${sc} steps` : distLabel(s.dist)) };
           case 'turn_right':
             return { ...base, badge: 'Turn Right', tone: 'go', title: 'Turn right', detail: s.note || 'Take the corridor on your right' };
           case 'turn_left':
@@ -720,8 +1012,22 @@
             const up = Number(s.toFloor) > Number(s.fromFloor);
             return { ...base, floor: Number(s.fromFloor), badge: 'Escalator', tone: 'warn', title: 'Escalator ' + (up ? 'up' : 'down') + ' to ' + formatFloor(s.toFloor), detail: (s.note ? s.note + ' · ' : '') + formatFloorShort(s.fromFloor) + ' → ' + formatFloorShort(s.toFloor) };
           }
+          case 'ramp': {
+            const up = Number(s.toFloor) > Number(s.fromFloor);
+            return { ...base, floor: Number(s.fromFloor), badge: up ? 'Ramp Up' : 'Ramp Down', tone: 'warn', title: 'Follow ramp ' + (up ? 'up' : 'down') + ' to ' + formatFloor(s.toFloor), detail: (s.note ? s.note + ' · ' : '') + formatFloorShort(s.fromFloor) + ' → ' + formatFloorShort(s.toFloor) };
+          }
           case 'door':
             return { ...base, badge: 'Door', tone: 'neutral', title: 'Go through ' + (s.note || 'door ahead'), detail: formatFloor(s.floor) };
+          case 'bridge':
+            return { ...base, badge: 'Bridge / Hall', tone: 'go', title: 'Cross ' + (s.note || 'connecting corridor'), detail: sc ? `${sc} steps` : distLabel(s.dist) };
+          case 'intersection':
+            return { ...base, badge: 'Junction', tone: 'go', title: 'Take the ' + branchLabel(s.side), detail: s.note || 'At the corridor intersection' };
+          case 'security':
+            return { ...base, badge: 'Security', tone: 'neutral', title: 'Pass ' + (s.note || 'security / reception desk'), detail: formatFloor(s.floor) };
+          case 'lobby':
+            return { ...base, badge: 'Lobby', tone: 'neutral', title: 'Cross ' + (s.note || 'lobby / waiting hall'), detail: formatFloor(s.floor) };
+          case 'parking':
+            return { ...base, badge: 'Parking / Zone', tone: 'ok', title: s.note || 'Parking zone / pillar', detail: formatFloor(s.floor) };
           case 'landmark':
             return { ...base, badge: 'Landmark', tone: 'ok', title: s.note || 'Visual landmark', detail: 'Confirm this landmark is ' + sideLabel(s.side), mirrorChip: 'On ' + s.side };
           default:
@@ -730,10 +1036,11 @@
       }
 
       function formatReversedExitStep(s, idx) {
-        const base = { id: s.id + '-rev', sourceStepIndex: idx, type: s.type, floor: Number(s.floor), mirrorChip: null, photo: s.photo || null };
+        const sc = Number(s.stepsCount) || 0;
+        const base = { id: s.id + '-rev', sourceStepIndex: idx, type: s.type, floor: Number(s.floor), stepsCount: sc, mirrorChip: null, photo: s.photo || null };
         switch (s.type) {
           case 'straight':
-            return { ...base, badge: 'Straight Back', tone: 'neutral', title: 'Walk straight back', detail: (s.note ? s.note + ' · ' : '') + distLabel(s.dist) };
+            return { ...base, badge: 'Straight Back', tone: 'neutral', title: 'Walk straight back', detail: (s.note ? s.note + ' · ' : '') + (sc ? `${sc} steps` : distLabel(s.dist)) };
           case 'turn_right':
             return { ...base, type: 'turn_left', badge: 'Turn Left', tone: 'primary', title: 'Turn left', detail: s.note || 'Turn left to retrace your path', mirrorChip: 'Mirrored from Right' };
           case 'turn_left':
@@ -752,8 +1059,24 @@
             const fromF = Number(s.toFloor), toF = Number(s.fromFloor), up = toF > fromF;
             return { ...base, floor: fromF, badge: 'Escalator', tone: 'warn', title: 'Escalator ' + (up ? 'up' : 'down') + ' to ' + formatFloor(toF), detail: (s.note ? s.note + ' · ' : '') + formatFloorShort(fromF) + ' → ' + formatFloorShort(toF), mirrorChip: 'Reversed' };
           }
+          case 'ramp': {
+            const fromF = Number(s.toFloor), toF = Number(s.fromFloor), up = toF > fromF;
+            return { ...base, floor: fromF, badge: up ? 'Ramp Up' : 'Ramp Down', tone: 'warn', title: 'Follow ramp ' + (up ? 'up' : 'down') + ' to ' + formatFloor(toF), detail: (s.note ? s.note + ' · ' : '') + formatFloorShort(fromF) + ' → ' + formatFloorShort(toF), mirrorChip: 'Reversed' };
+          }
           case 'door':
             return { ...base, badge: 'Exit Door', tone: 'neutral', title: 'Exit through ' + (s.note || 'door'), detail: 'Pass back through on ' + formatFloor(s.floor) };
+          case 'bridge':
+            return { ...base, badge: 'Bridge / Hall', tone: 'primary', title: 'Cross back over ' + (s.note || 'connecting corridor'), detail: sc ? `${sc} steps` : distLabel(s.dist) };
+          case 'intersection': {
+            const rev = mirrorSide(s.side);
+            return { ...base, badge: 'Junction', tone: 'primary', title: 'Take the ' + branchLabel(rev), detail: s.note || 'At the corridor intersection', mirrorChip: s.side !== 'front' ? 'Mirrored from ' + s.side : null };
+          }
+          case 'security':
+            return { ...base, badge: 'Security', tone: 'neutral', title: 'Exit past ' + (s.note || 'security / reception'), detail: formatFloor(s.floor) };
+          case 'lobby':
+            return { ...base, badge: 'Lobby', tone: 'neutral', title: 'Cross back through ' + (s.note || 'lobby / hall'), detail: formatFloor(s.floor) };
+          case 'parking':
+            return { ...base, badge: 'Parking / Zone', tone: 'ok', title: 'Return to ' + (s.note || 'parking zone'), detail: formatFloor(s.floor) };
           case 'landmark': {
             const rev = mirrorSide(s.side);
             return { ...base, badge: 'Landmark', tone: 'ok', title: 'Pass ' + (s.note || 'saved landmark'), detail: 'Now appears ' + sideLabel(rev) + ' on your way out', mirrorChip: s.side !== 'front' ? 'Now on ' + rev : null };
@@ -764,7 +1087,7 @@
       }
 
       // ==========================================================
-      // SVG ICONS
+      // SVG ICONS FOR ALL 15 ACTIONS
       // ==========================================================
       function stepIconSVG(type, size = 28) {
         const s = size;
@@ -776,7 +1099,13 @@
           case 'elevator': return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 11l3-3 3 3"/><path d="M9 15l3 3 3-3"/></svg>`;
           case 'stairs': return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4v-4h4v-4h4V8h4V4"/></svg>`;
           case 'escalator': return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h4l8-10h4"/><circle cx="11" cy="7" r="1.5"/></svg>`;
+          case 'ramp': return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18L21 7 3 19Z"/></svg>`;
           case 'door': return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>`;
+          case 'bridge': return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15h20"/><path d="M4 15v4"/><path d="M20 15v4"/><path d="M4 15c2-5 14-5 16 0"/><path d="M12 11v4"/></svg>`;
+          case 'intersection': return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/><polyline points="3 6 6 3 9 6"/></svg>`;
+          case 'security': return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`;
+          case 'lobby': return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 20v-6h6v6"/></svg>`;
+          case 'parking': return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>`;
           case 'landmark': return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`;
           case 'start': return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>`;
           case 'finish': return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
@@ -801,9 +1130,9 @@
         route.steps.forEach((s, idx) => {
           const fObj = ensureFloor(curF);
           const px = x, py = y;
-          if (s.type === 'elevator' || s.type === 'stairs' || s.type === 'escalator') {
+          if (VERTICAL_TYPES.has(s.type) && s.toFloor !== undefined) {
             x += DX[dir] * 52; y += DY[dir] * 52;
-            const lbl = s.type === 'elevator' ? 'Elevator' : (s.type === 'stairs' ? 'Stairs' : 'Escalator');
+            const lbl = s.type === 'elevator' ? 'Elevator' : (s.type === 'stairs' ? 'Stairs' : (s.type === 'ramp' ? 'Ramp' : 'Escalator'));
             const arr = Number(s.toFloor) > curF ? '↑' : '↓';
             fObj.segments.push({ x1: px, y1: py, x2: x, y2: y, sourceStepIndex: idx });
             fObj.nodes.push({ x, y, sourceStepIndex: idx, kind: 'portal-out', label: lbl + ' ' + arr + ' ' + formatFloorShort(s.toFloor) });
@@ -812,11 +1141,11 @@
             if (nextF.nodes.length > 0) { x = nextF.nodes[nextF.nodes.length - 1].x + 70; y = nextF.nodes[nextF.nodes.length - 1].y; }
             else { x = 0; y = 0; }
             nextF.nodes.push({ x, y, sourceStepIndex: idx, kind: 'portal-in', label: lbl + ' from ' + formatFloorShort(fromF) });
-          } else if (s.type === 'turn_right') {
+          } else if (s.type === 'turn_right' || (s.type === 'intersection' && s.side === 'right')) {
             dir = (dir + 1) % 4; x += DX[dir] * 68; y += DY[dir] * 68;
             fObj.segments.push({ x1: px, y1: py, x2: x, y2: y, sourceStepIndex: idx });
             fObj.nodes.push({ x, y, sourceStepIndex: idx, kind: 'turn', label: '' });
-          } else if (s.type === 'turn_left') {
+          } else if (s.type === 'turn_left' || (s.type === 'intersection' && s.side === 'left')) {
             dir = (dir + 3) % 4; x += DX[dir] * 68; y += DY[dir] * 68;
             fObj.segments.push({ x1: px, y1: py, x2: x, y2: y, sourceStepIndex: idx });
             fObj.nodes.push({ x, y, sourceStepIndex: idx, kind: 'turn', label: '' });
@@ -826,15 +1155,16 @@
             fObj.segments.push({ x1: px, y1: py, x2: mx, y2: my, sourceStepIndex: idx });
             fObj.segments.push({ x1: mx, y1: my, x2: x, y2: y, sourceStepIndex: idx });
             fObj.nodes.push({ x, y, sourceStepIndex: idx, kind: 'turn', label: 'U-Turn' });
-          } else if (s.type === 'straight') {
+          } else if (s.type === 'straight' || s.type === 'bridge' || s.type === 'intersection') {
             const len = s.dist === 'short' ? 56 : (s.dist === 'long' ? 115 : 82);
             x += DX[dir] * len; y += DY[dir] * len;
             fObj.segments.push({ x1: px, y1: py, x2: x, y2: y, sourceStepIndex: idx });
-            fObj.nodes.push({ x, y, sourceStepIndex: idx, kind: 'point', label: '' });
-          } else if (s.type === 'door') {
+            fObj.nodes.push({ x, y, sourceStepIndex: idx, kind: s.type === 'bridge' ? 'door' : 'point', label: s.type === 'bridge' ? truncate(s.note || 'Bridge', 15) : '' });
+          } else if (s.type === 'door' || s.type === 'security' || s.type === 'lobby' || s.type === 'parking') {
             x += DX[dir] * 56; y += DY[dir] * 56;
             fObj.segments.push({ x1: px, y1: py, x2: x, y2: y, sourceStepIndex: idx });
-            fObj.nodes.push({ x, y, sourceStepIndex: idx, kind: 'door', label: truncate(s.note || 'Door', 16) });
+            const def = s.type === 'security' ? 'Security' : (s.type === 'lobby' ? 'Lobby' : (s.type === 'parking' ? 'Parking' : 'Door'));
+            fObj.nodes.push({ x, y, sourceStepIndex: idx, kind: 'door', label: truncate(s.note || def, 16) });
           } else if (s.type === 'landmark') {
             x += DX[dir] * 48; y += DY[dir] * 48;
             fObj.segments.push({ x1: px, y1: py, x2: x, y2: y, sourceStepIndex: idx });
@@ -925,7 +1255,7 @@
                 <span class="chip ${cur ? 'chip-primary' : ''}" style="min-width:36px;justify-content:center;">${escapeHtml(formatFloorShort(f))}</span>
                 <div>
                   <div style="font-size:14px;font-weight:700;">${escapeHtml(formatFloor(f))}${cur ? ' · Here' : ''}</div>
-                  <div style="font-size:12px;color:var(--text-muted);">${cnt} ${cnt === 1 ? 'step' : 'steps'}</div>
+                  <div style="font-size:12px;color:var(--text-muted);">${cnt} ${cnt === 1 ? 'action' : 'actions'}</div>
                 </div>
               </div>
               <div style="display:flex;gap:4px;">${tags.map(t => `<span class="chip">${t}</span>`).join('')}</div>
@@ -936,7 +1266,7 @@
       }
 
       // ==========================================================
-      // VOICE & SHARE (ANDROID BRIDGE + WEB FALLBACK)
+      // VOICE & SHARE
       // ==========================================================
       function speakText(text) {
         if (window.AndroidBridge && typeof window.AndroidBridge.speak === 'function') {
@@ -965,9 +1295,7 @@
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard')).catch(() => fallbackCopy(text));
-        } else {
-          fallbackCopy(text);
-        }
+        } else fallbackCopy(text);
       }
       function fallbackCopy(text) {
         const ta = document.createElement('textarea');
@@ -978,7 +1306,7 @@
       }
 
       // ==========================================================
-      // TOAST & SHEETS HELPERS
+      // TOAST, PHOTO MODAL & SHEETS
       // ==========================================================
       let toastTimer = null;
       function showToast(msg) {
@@ -986,7 +1314,12 @@
         el.textContent = msg;
         el.classList.remove('hidden');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2500);
+      }
+      function openLightbox(src, caption) {
+        document.getElementById('photo-modal-img').src = src;
+        document.getElementById('photo-modal-caption').textContent = caption || 'Photo';
+        document.getElementById('photo-modal').classList.remove('hidden');
       }
 
       let confirmCb = null;
@@ -996,7 +1329,6 @@
         confirmCb = onOk;
         document.getElementById('sheet-confirm').classList.remove('hidden');
       }
-
       function openActionSheet(title, items) {
         document.getElementById('sheet-actions-title').textContent = title;
         const list = document.getElementById('sheet-actions-list');
@@ -1006,10 +1338,7 @@
           btn.type = 'button';
           btn.className = 'sheet-list-btn' + (item.danger ? ' danger' : '');
           btn.innerHTML = `<span>${escapeHtml(item.label)}</span>`;
-          btn.onclick = () => {
-            document.getElementById('sheet-actions').classList.add('hidden');
-            item.onClick();
-          };
+          btn.onclick = () => { document.getElementById('sheet-actions').classList.add('hidden'); item.onClick(); };
           list.appendChild(btn);
         });
         document.getElementById('sheet-actions').classList.remove('hidden');
@@ -1036,9 +1365,8 @@
         document.getElementById('view-guide').classList.toggle('hidden', tab !== 'guide');
         document.getElementById('view-record').classList.toggle('hidden', tab !== 'record');
         document.getElementById('view-library').classList.toggle('hidden', tab !== 'library');
-        document.querySelectorAll('[data-tab]').forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.tab === tab);
-        });
+        document.querySelectorAll('[data-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+        syncHardwarePedometer();
         renderAll();
       }
 
@@ -1059,14 +1387,24 @@
         document.getElementById('guide-empty').classList.add('hidden');
         document.getElementById('guide-workspace').classList.remove('hidden');
 
+        const bThumb = document.getElementById('guide-building-thumb');
+        if (route.buildingPhoto) {
+          bThumb.src = route.buildingPhoto;
+          bThumb.classList.remove('hidden');
+          bThumb.onclick = () => openLightbox(route.buildingPhoto, route.building);
+        } else {
+          bThumb.classList.add('hidden');
+        }
+
         const endF = getRouteEndFloor(route);
+        const totalSteps = getRouteTotalSteps(route);
         document.getElementById('guide-building-name').textContent = route.building;
         document.getElementById('guide-dest-name').textContent = route.destination;
-        document.getElementById('guide-floor-span').textContent = state.guideMode === 'exit'
+        const floorSpan = state.guideMode === 'exit'
           ? `${formatFloorShort(endF)} → ${formatFloorShort(route.startFloor)}`
           : `${formatFloorShort(route.startFloor)} → ${formatFloorShort(endF)}`;
+        document.getElementById('guide-floor-span').textContent = floorSpan + (totalSteps ? ` · ~${totalSteps} steps` : '');
 
-        // Mode toggle styling
         document.getElementById('btn-mode-exit').className = 'seg-btn' + (state.guideMode === 'exit' ? ' active-exit' : '');
         document.getElementById('btn-mode-go').className = 'seg-btn' + (state.guideMode === 'go' ? ' active-go' : '');
 
@@ -1076,9 +1414,7 @@
         const cur = guided[state.guideStepIdx];
         const total = guided.length;
 
-        const heroCard = document.getElementById('hero-step-card');
-        heroCard.classList.toggle('mode-go', state.guideMode === 'go');
-
+        document.getElementById('hero-step-card').classList.toggle('mode-go', state.guideMode === 'go');
         document.getElementById('guide-progress-text').textContent = `Step ${state.guideStepIdx + 1} of ${total}`;
         document.getElementById('guide-floor-chip').textContent = formatFloor(cur.floor);
         document.getElementById('guide-progress-fill').style.width = (total > 1 ? Math.round((state.guideStepIdx / (total - 1)) * 100) : 100) + '%';
@@ -1095,6 +1431,10 @@
         if (cur.mirrorChip) { mirrorChip.textContent = cur.mirrorChip; mirrorChip.classList.remove('hidden'); }
         else mirrorChip.classList.add('hidden');
 
+        const stepsChip = document.getElementById('hero-steps-chip');
+        if (cur.stepsCount > 0) { stepsChip.textContent = `~${cur.stepsCount} steps`; stepsChip.classList.remove('hidden'); }
+        else stepsChip.classList.add('hidden');
+
         document.getElementById('hero-title').textContent = cur.title;
         document.getElementById('hero-detail').textContent = cur.detail;
 
@@ -1102,26 +1442,19 @@
         if (cur.photo) {
           photoEl.src = cur.photo;
           photoEl.classList.remove('hidden');
-          photoEl.onclick = () => {
-            document.getElementById('photo-modal-img').src = cur.photo;
-            document.getElementById('photo-modal-caption').textContent = cur.title;
-            document.getElementById('photo-modal').classList.remove('hidden');
-          };
-        } else {
-          photoEl.classList.add('hidden');
-        }
+          photoEl.onclick = () => openLightbox(cur.photo, cur.title);
+        } else photoEl.classList.add('hidden');
 
-        // Controls
         document.getElementById('btn-prev-step').disabled = state.guideStepIdx === 0;
         document.getElementById('btn-voice-toggle').classList.toggle('active-voice', state.voiceEnabled);
-        const nextBtn = document.getElementById('btn-next-step');
-        nextBtn.className = 'btn btn-next ' + (state.guideMode === 'go' ? 'btn-go' : 'btn-primary');
+        document.getElementById('btn-next-step').className = 'btn btn-next ' + (state.guideMode === 'go' ? 'btn-go' : 'btn-primary');
         const isLast = state.guideStepIdx === total - 1;
         document.getElementById('btn-next-label').textContent = isLast
           ? (state.guideMode === 'go' ? 'Arrived · Start Exit' : 'Done')
           : 'Next Step';
 
-        // Mobile sub-view buttons
+        updatePedometerUI();
+
         document.querySelectorAll('.guide-sub-btn').forEach(b => b.classList.toggle('active', b.dataset.subview === state.guideSubView));
         const isDesktop = window.innerWidth >= 1024;
         const paneSteps = document.getElementById('guide-pane-steps');
@@ -1134,7 +1467,6 @@
           paneMap.classList.remove('hidden');
         }
 
-        // Steps timeline
         const listEl = document.getElementById('guide-steps-list');
         listEl.className = 'timeline' + (state.guideMode === 'go' ? ' mode-go-list' : '');
         listEl.innerHTML = guided.map((st, idx) => {
@@ -1145,7 +1477,7 @@
                 <span class="timeline-dot">${isDone ? '✓' : idx + 1}</span>
                 <div class="timeline-content">
                   <div class="timeline-title truncate">${escapeHtml(st.title)}</div>
-                  <div class="timeline-sub truncate">${escapeHtml(st.detail)}</div>
+                  <div class="timeline-sub truncate">${escapeHtml(st.detail)}${st.stepsCount ? ' · ~' + st.stepsCount + ' steps' : ''}</div>
                 </div>
                 <span class="timeline-floor">${escapeHtml(formatFloorShort(st.floor))}</span>
               </button>
@@ -1153,7 +1485,6 @@
           `;
         }).join('');
 
-        // Map View
         const mapMode = isDesktop ? state.desktopMapView : (state.guideSubView === 'stack' ? 'stack' : 'map2d');
         document.getElementById('btn-desktop-map2d').classList.toggle('active', state.desktopMapView === 'map2d');
         document.getElementById('btn-desktop-stack').classList.toggle('active', state.desktopMapView === 'stack');
@@ -1193,6 +1524,12 @@
           document.getElementById('setup-heading').textContent = state.editingRouteId ? 'Edit Route Info' : 'Start a Building Route';
           document.getElementById('rec-building').value = state.draft.building;
           document.getElementById('rec-entrance').value = state.draft.entrance;
+
+          const hasPhoto = Boolean(state.draft.buildingPhoto);
+          document.getElementById('building-photo-empty').classList.toggle('hidden', hasPhoto);
+          document.getElementById('building-photo-filled').classList.toggle('hidden', !hasPhoto);
+          if (hasPhoto) document.getElementById('building-photo-img').src = state.draft.buildingPhoto;
+
           const pills = [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
           document.getElementById('setup-floor-pills').innerHTML = pills.map(f =>
             `<button type="button" data-start-floor="${f}" class="floor-chip ${Number(state.draft.startFloor) === f ? 'active' : ''}">${escapeHtml(formatFloorShort(f))}</button>`
@@ -1203,10 +1540,12 @@
         const curF = getCurrentDraftFloor();
         const cnt = state.draft.steps.length;
         document.getElementById('rec-active-building').textContent = state.draft.building || 'New Building';
-        document.getElementById('rec-active-meta').textContent = `${cnt} ${cnt === 1 ? 'step' : 'steps'} logged`;
+        document.getElementById('rec-active-meta').textContent = `${cnt} ${cnt === 1 ? 'action' : 'actions'} logged`;
         document.getElementById('rec-current-floor-chip').textContent = 'Floor ' + formatFloorShort(curF);
         document.getElementById('btn-rec-undo').disabled = cnt === 0;
         document.getElementById('btn-finish-label').textContent = state.editingRouteId ? 'Save Changes' : 'Arrived — Save & Build Exit Path';
+
+        updatePedometerUI();
 
         document.getElementById('btn-rec-tab-steps').classList.toggle('active', state.recSubTab === 'steps');
         document.getElementById('btn-rec-tab-map').classList.toggle('active', state.recSubTab === 'map');
@@ -1221,7 +1560,7 @@
               <span class="timeline-dot">${idx + 1}</span>
               <div style="min-width:0;flex:1;">
                 <div style="font-size:13px;font-weight:700;" class="truncate">${escapeHtml(info.title)}</div>
-                <div style="font-size:12px;color:var(--text-muted);" class="truncate">${escapeHtml(formatFloorShort(info.floor))}${info.detail ? ' · ' + escapeHtml(info.detail) : ''}</div>
+                <div style="font-size:12px;color:var(--text-muted);" class="truncate">${escapeHtml(formatFloorShort(info.floor))}${info.stepsCount ? ' · ' + info.stepsCount + ' steps' : ''}${info.detail ? ' · ' + escapeHtml(info.detail) : ''}</div>
               </div>
               <button type="button" data-del-draft="${idx}" class="icon-btn" style="width:32px;height:32px;" aria-label="Remove step">✕</button>
             </li>
@@ -1247,6 +1586,7 @@
           photo: null
         };
         document.getElementById('comp-note').value = '';
+        document.getElementById('comp-steps').value = state.ped.recSegment > 0 ? String(state.ped.recSegment) : '';
         document.getElementById('comp-photo-input').value = '';
         renderComposerSheet();
         document.getElementById('sheet-composer').classList.remove('hidden');
@@ -1257,13 +1597,22 @@
         const titles = {
           straight: 'Walk Straight', turn_left: 'Turn Left', turn_right: 'Turn Right',
           elevator: 'Take Elevator', stairs: 'Take Stairs', escalator: 'Take Escalator',
-          door: 'Pass Through Door', landmark: 'Visual Landmark', uturn: 'Make a U-Turn'
+          ramp: 'Follow Ramp', door: 'Pass Through Door', bridge: 'Cross Bridge / Corridor',
+          intersection: 'Corridor Junction', security: 'Security / Reception',
+          lobby: 'Lobby / Waiting Hall', landmark: 'Visual Landmark',
+          parking: 'Parking Zone / Pillar', uturn: 'Make a U-Turn'
         };
         document.getElementById('comp-title').textContent = titles[t] || 'Add Step';
-        const isVert = t === 'elevator' || t === 'stairs' || t === 'escalator';
+        const isVert = VERTICAL_TYPES.has(t);
         document.getElementById('comp-floor-section').classList.toggle('hidden', !isVert);
-        document.getElementById('comp-dist-section').classList.toggle('hidden', t !== 'straight');
-        document.getElementById('comp-side-section').classList.toggle('hidden', t !== 'landmark');
+        document.getElementById('comp-dist-section').classList.toggle('hidden', t !== 'straight' && t !== 'bridge');
+        const hasSide = t === 'landmark' || t === 'intersection';
+        document.getElementById('comp-side-section').classList.toggle('hidden', !hasSide);
+        if (hasSide) {
+          document.getElementById('comp-side-label').textContent = t === 'intersection'
+            ? 'Branch Taken (auto-mirrored on exit)'
+            : 'Landmark Side (auto-mirrored on exit)';
+        }
 
         if (isVert) {
           const curF = getCurrentDraftFloor();
@@ -1278,10 +1627,10 @@
         const pWrap = document.getElementById('comp-photo-preview-wrap');
         if (state.composer.photo) {
           document.getElementById('comp-photo-preview').src = state.composer.photo;
-          document.getElementById('comp-photo-label').textContent = 'Change Photo';
+          document.getElementById('comp-photo-label').textContent = 'Retake';
           pWrap.classList.remove('hidden');
         } else {
-          document.getElementById('comp-photo-label').textContent = 'Attach Photo';
+          document.getElementById('comp-photo-label').textContent = 'Quick Camera';
           pWrap.classList.add('hidden');
         }
       }
@@ -1308,11 +1657,14 @@
         });
         let html = '';
         grouped.forEach((routes, bName) => {
+          const bPhoto = routes.find(r => r.buildingPhoto)?.buildingPhoto || null;
           html += `
             <div class="building-group">
               <div class="building-group-header">
                 <span class="building-group-title">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/></svg>
+                  ${bPhoto
+                    ? `<img src="${bPhoto}" alt="${escapeHtml(bName)}" data-view-bphoto="${escapeHtml(bName)}" style="width:28px;height:28px;border-radius:8px;object-fit:cover;cursor:pointer;border:1px solid var(--outline);" />`
+                    : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/></svg>`}
                   <span>${escapeHtml(bName)}</span>
                 </span>
                 <span class="chip">${routes.length}</span>
@@ -1320,6 +1672,7 @@
               <div class="routes-grid">
                 ${routes.map(r => {
                   const endF = getRouteEndFloor(r);
+                  const totSt = getRouteTotalSteps(r);
                   return `
                     <div class="card route-card">
                       <div class="route-card-top">
@@ -1327,7 +1680,7 @@
                           <h4 class="route-card-title">${escapeHtml(r.destination)}</h4>
                           <div class="route-card-meta" style="margin-top:4px;">
                             <span>${escapeHtml(formatFloorShort(r.startFloor))} → ${escapeHtml(formatFloorShort(endF))}</span>
-                            <span>· ${r.steps.length} steps</span>
+                            ${totSt ? `<span>· ~${totSt} steps</span>` : `<span>· ${r.steps.length} actions</span>`}
                             <span>· ${escapeHtml(r.entrance || 'Main Entrance')}</span>
                           </div>
                         </div>
@@ -1363,7 +1716,7 @@
         return [
           `Way In Out: ${route.building} — ${route.destination}`,
           `${heading}:`,
-          ...steps.map((s, i) => `${i + 1}. [${formatFloor(s.floor)}] ${s.title}${s.detail ? ' — ' + s.detail : ''}`)
+          ...steps.map((s, i) => `${i + 1}. [${formatFloor(s.floor)}] ${s.title}${s.stepsCount ? ' (~' + s.stepsCount + ' steps)' : ''}${s.detail ? ' — ' + s.detail : ''}`)
         ].join('\n');
       }
 
@@ -1375,11 +1728,15 @@
           building: r.building,
           destination: r.destination,
           entrance: r.entrance || 'Main Entrance',
+          buildingPhoto: r.buildingPhoto || null,
           startFloor: Number(r.startFloor) || 0,
           steps: JSON.parse(JSON.stringify(r.steps))
         };
         state.draftActive = true;
         state.recSubTab = 'steps';
+        state.ped.running = true;
+        state.ped.recSegment = 0;
+        state.ped.recTotal = getRouteTotalSteps(r);
         switchTab('record');
       }
 
@@ -1401,7 +1758,11 @@
       function resetDraft() {
         state.editingRouteId = null;
         state.draftActive = false;
-        state.draft = { building: '', destination: '', entrance: 'Main Entrance', startFloor: 0, steps: [] };
+        state.ped.running = false;
+        state.ped.recSegment = 0;
+        state.ped.recTotal = 0;
+        state.draft = { building: '', destination: '', entrance: 'Main Entrance', buildingPhoto: null, startFloor: 0, steps: [] };
+        syncHardwarePedometer();
       }
 
       // ==========================================================
@@ -1411,7 +1772,6 @@
       document.getElementById('btn-empty-record').addEventListener('click', () => { resetDraft(); switchTab('record'); });
       document.getElementById('btn-quick-new').addEventListener('click', () => { resetDraft(); switchTab('record'); });
 
-      // Theme toggle
       document.getElementById('btn-theme-toggle').addEventListener('click', () => {
         const cur = document.documentElement.getAttribute('data-theme');
         const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -1436,31 +1796,34 @@
         document.getElementById('sheet-routes').classList.remove('hidden');
       });
       document.getElementById('sheet-routes-list').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-pick-route]');
-        if (!b) return;
+        const b = e.target.closest('[data-pick-route]'); if (!b) return;
         state.selectedRouteId = b.dataset.pickRoute;
-        state.guideStepIdx = 0;
-        state.selectedMapFloor = null;
+        state.guideStepIdx = 0; state.selectedMapFloor = null; state.ped.guideSteps = 0;
         document.getElementById('sheet-routes').classList.add('hidden');
         renderGuide();
       });
       document.getElementById('btn-close-routes').addEventListener('click', () => document.getElementById('sheet-routes').classList.add('hidden'));
 
-      // Guide: Options Menu
       document.getElementById('btn-guide-menu').addEventListener('click', () => {
-        const route = getSelectedRoute();
-        if (!route) return;
+        const route = getSelectedRoute(); if (!route) return;
         openActionSheet(route.destination, [
-          { label: 'Restart from Step 1', onClick: () => { state.guideStepIdx = 0; state.selectedMapFloor = null; renderGuide(); } },
+          { label: 'Restart from Step 1', onClick: () => { state.guideStepIdx = 0; state.selectedMapFloor = null; state.ped.guideSteps = 0; renderGuide(); } },
+          { label: 'Reset Live Step Counter', onClick: () => { state.ped.guideSteps = 0; updatePedometerUI(); showToast('Step counter reset'); } },
           { label: 'Share / Copy Directions', onClick: () => shareOrCopyText(route.destination, buildDirectionsText(route, state.guideMode)) },
           { label: 'Edit This Route', onClick: () => editRouteById(route.id) },
           { label: 'Delete Route', danger: true, onClick: () => deleteRouteById(route.id) }
         ]);
       });
 
-      // Guide: Mode, Steps, Voice, Subviews
-      document.getElementById('btn-mode-exit').addEventListener('click', () => { state.guideMode = 'exit'; state.guideStepIdx = 0; state.selectedMapFloor = null; renderGuide(); });
-      document.getElementById('btn-mode-go').addEventListener('click', () => { state.guideMode = 'go'; state.guideStepIdx = 0; state.selectedMapFloor = null; renderGuide(); });
+      document.getElementById('btn-mode-exit').addEventListener('click', () => { state.guideMode = 'exit'; state.guideStepIdx = 0; state.selectedMapFloor = null; state.ped.guideSteps = 0; renderGuide(); });
+      document.getElementById('btn-mode-go').addEventListener('click', () => { state.guideMode = 'go'; state.guideStepIdx = 0; state.selectedMapFloor = null; state.ped.guideSteps = 0; renderGuide(); });
+
+      document.getElementById('btn-guide-pedometer').addEventListener('click', () => {
+        state.ped.guideRunning = !state.ped.guideRunning;
+        syncHardwarePedometer();
+        updatePedometerUI();
+        showToast(state.ped.guideRunning ? 'Step counter active' : 'Step counter paused');
+      });
 
       document.getElementById('btn-prev-step').addEventListener('click', () => {
         if (state.guideStepIdx > 0) {
@@ -1497,33 +1860,36 @@
         }
       });
 
-      document.querySelectorAll('.guide-sub-btn').forEach(btn => {
-        btn.addEventListener('click', () => { state.guideSubView = btn.dataset.subview; renderGuide(); });
-      });
+      document.querySelectorAll('.guide-sub-btn').forEach(btn => btn.addEventListener('click', () => { state.guideSubView = btn.dataset.subview; renderGuide(); }));
       document.getElementById('btn-desktop-map2d').addEventListener('click', () => { state.desktopMapView = 'map2d'; renderGuide(); });
       document.getElementById('btn-desktop-stack').addEventListener('click', () => { state.desktopMapView = 'stack'; renderGuide(); });
 
       document.getElementById('guide-steps-list').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-guide-step]');
-        if (!b) return;
+        const b = e.target.closest('[data-guide-step]'); if (!b) return;
         state.guideStepIdx = Number(b.dataset.guideStep); state.selectedMapFloor = null; renderGuide();
       });
       document.getElementById('guide-map-floors').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-map-floor]');
-        if (!b) return;
+        const b = e.target.closest('[data-map-floor]'); if (!b) return;
         state.selectedMapFloor = Number(b.dataset.mapFloor); renderGuide();
       });
       document.getElementById('guide-map-viewport').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-jump-floor]');
-        if (!b) return;
+        const b = e.target.closest('[data-jump-floor]'); if (!b) return;
         state.selectedMapFloor = Number(b.dataset.jumpFloor);
         state.guideSubView = 'map2d'; state.desktopMapView = 'map2d'; renderGuide();
       });
 
-      // Recorder: Setup & Walking Pad
+      // Recorder: Building Photo + Setup
+      document.getElementById('btn-building-camera').addEventListener('click', () => openQuickCamera('building'));
+      document.getElementById('btn-building-retake').addEventListener('click', () => openQuickCamera('building'));
+      document.getElementById('btn-building-gallery').addEventListener('click', () => triggerGalleryInput('building'));
+      document.getElementById('btn-building-remove').addEventListener('click', () => { state.draft.buildingPhoto = null; renderRecorder(); });
+      document.getElementById('building-photo-input').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        compressFileToDataUri(f, uri => applyCapturedPhoto('building', uri));
+      });
+
       document.getElementById('setup-floor-pills').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-start-floor]');
-        if (!b) return;
+        const b = e.target.closest('[data-start-floor]'); if (!b) return;
         state.draft.startFloor = Number(b.dataset.startFloor); renderRecorder();
       });
       document.getElementById('btn-start-walking').addEventListener('click', () => {
@@ -1532,13 +1898,15 @@
         state.draft.building = bName;
         state.draft.entrance = document.getElementById('rec-entrance').value.trim() || 'Main Entrance';
         state.draftActive = true;
+        state.ped.running = true;
+        syncHardwarePedometer();
         renderRecorder();
       });
       document.getElementById('btn-edit-setup-info').addEventListener('click', () => {
-        state.draftActive = false; renderRecorder();
+        state.draftActive = false; syncHardwarePedometer(); renderRecorder();
       });
       document.getElementById('btn-rec-undo').addEventListener('click', () => {
-        if (state.draft.steps.length) { state.draft.steps.pop(); renderRecorder(); showToast('Last step undone'); }
+        if (state.draft.steps.length) { state.draft.steps.pop(); renderRecorder(); showToast('Last action undone'); }
       });
       document.getElementById('btn-rec-cancel').addEventListener('click', () => {
         openConfirm('Discard Route', 'Discard this draft and clear logged steps?', () => {
@@ -1546,9 +1914,25 @@
         });
       });
 
-      document.querySelectorAll('[data-action]').forEach(btn => {
-        btn.addEventListener('click', () => openComposerSheet(btn.dataset.action));
+      // Pedometer manual controls
+      document.getElementById('btn-ped-plus').addEventListener('click', () => {
+        state.ped.recSegment += 1;
+        state.ped.recTotal += 1;
+        updatePedometerUI();
       });
+      document.getElementById('btn-ped-toggle').addEventListener('click', () => {
+        state.ped.running = !state.ped.running;
+        syncHardwarePedometer();
+        updatePedometerUI();
+      });
+      document.getElementById('btn-ped-reset').addEventListener('click', () => {
+        state.ped.recSegment = 0;
+        updatePedometerUI();
+        showToast('Segment steps reset');
+      });
+
+      // Walking Pad + Step Composer + Quick Camera
+      document.querySelectorAll('[data-action]').forEach(btn => btn.addEventListener('click', () => openComposerSheet(btn.dataset.action)));
       document.getElementById('btn-close-composer').addEventListener('click', () => document.getElementById('sheet-composer').classList.add('hidden'));
       document.getElementById('comp-floor-grid').addEventListener('click', (e) => {
         const b = e.target.closest('[data-comp-floor]'); if (!b) return;
@@ -1557,36 +1941,53 @@
       document.querySelectorAll('.dist-choice').forEach(b => b.addEventListener('click', () => { state.composer.dist = b.dataset.dist; renderComposerSheet(); }));
       document.querySelectorAll('.side-choice').forEach(b => b.addEventListener('click', () => { state.composer.side = b.dataset.side; renderComposerSheet(); }));
 
+      document.getElementById('btn-comp-camera').addEventListener('click', () => openQuickCamera('step'));
+      document.getElementById('btn-comp-gallery').addEventListener('click', () => triggerGalleryInput('step'));
       document.getElementById('comp-photo-input').addEventListener('change', (e) => {
         const f = e.target.files && e.target.files[0]; if (!f) return;
-        const r = new FileReader();
-        r.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const scale = img.width > 480 ? 480 / img.width : 1;
-            const c = document.createElement('canvas');
-            c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-            state.composer.photo = c.toDataURL('image/jpeg', 0.72);
-            renderComposerSheet();
-          };
-          img.src = ev.target.result;
-        };
-        r.readAsDataURL(f);
+        compressFileToDataUri(f, uri => applyCapturedPhoto('step', uri));
       });
       document.getElementById('btn-clear-comp-photo').addEventListener('click', () => {
         state.composer.photo = null; document.getElementById('comp-photo-input').value = ''; renderComposerSheet();
       });
 
+      // Web Quick Camera shutter
+      document.getElementById('btn-close-camera').addEventListener('click', stopWebCamera);
+      document.getElementById('btn-camera-snap').addEventListener('click', () => {
+        const vid = document.getElementById('camera-video');
+        if (!vid || !vid.videoWidth) { stopWebCamera(); return; }
+        const maxW = 640;
+        const scale = vid.videoWidth > maxW ? maxW / vid.videoWidth : 1;
+        const c = document.createElement('canvas');
+        c.width = Math.round(vid.videoWidth * scale);
+        c.height = Math.round(vid.videoHeight * scale);
+        c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+        const uri = c.toDataURL('image/jpeg', 0.78);
+        stopWebCamera();
+        applyCapturedPhoto(activeCameraSlot, uri);
+      });
+
       document.getElementById('btn-confirm-step').addEventListener('click', () => {
         const t = state.composer.type; if (!t) return;
         const curF = getCurrentDraftFloor();
-        const step = { id: 'st-' + Date.now() + '-' + Math.floor(Math.random() * 999), type: t, floor: curF, note: document.getElementById('comp-note').value.trim(), photo: state.composer.photo || null };
-        if (t === 'elevator' || t === 'stairs' || t === 'escalator') {
+        const stepsCount = Math.max(0, parseInt(document.getElementById('comp-steps').value, 10) || 0);
+        const step = {
+          id: 'st-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+          type: t,
+          floor: curF,
+          stepsCount,
+          note: document.getElementById('comp-note').value.trim(),
+          photo: state.composer.photo || null
+        };
+        if (VERTICAL_TYPES.has(t)) {
           step.fromFloor = curF; step.toFloor = Number(state.composer.toFloor);
-        } else if (t === 'straight') step.dist = state.composer.dist;
-        else if (t === 'landmark') step.side = state.composer.side;
+        } else if (t === 'straight' || t === 'bridge') {
+          step.dist = state.composer.dist;
+        } else if (t === 'landmark' || t === 'intersection') {
+          step.side = state.composer.side;
+        }
         state.draft.steps.push(step);
+        state.ped.recSegment = 0; // Reset segment counter for next leg!
         document.getElementById('sheet-composer').classList.add('hidden');
         renderRecorder();
         showToast('Step added');
@@ -1604,7 +2005,7 @@
 
       // Finish Route Sheet
       document.getElementById('btn-finish-route').addEventListener('click', () => {
-        if (!state.draft.steps.length) { showToast('Log at least one step first'); return; }
+        if (!state.draft.steps.length) { showToast('Log at least one action first'); return; }
         document.getElementById('finish-dest-input').value = state.draft.destination || '';
         document.getElementById('sheet-finish').classList.remove('hidden');
         setTimeout(() => document.getElementById('finish-dest-input').focus(), 80);
@@ -1619,6 +2020,7 @@
           building: state.draft.building || 'My Building',
           destination: dest,
           entrance: state.draft.entrance || 'Main Entrance',
+          buildingPhoto: state.draft.buildingPhoto || null,
           startFloor: Number(state.draft.startFloor) || 0,
           updatedAt: new Date().toISOString(),
           steps: JSON.parse(JSON.stringify(state.draft.steps))
@@ -1626,12 +2028,11 @@
         if (state.editingRouteId) {
           const i = state.routes.findIndex(r => r.id === state.editingRouteId);
           if (i !== -1) state.routes[i] = routeObj; else state.routes.unshift(routeObj);
-        } else {
-          state.routes.unshift(routeObj);
-        }
+        } else state.routes.unshift(routeObj);
+
         saveStorage(state.routes);
         state.selectedRouteId = routeObj.id;
-        state.guideMode = 'exit'; state.guideStepIdx = 0; state.selectedMapFloor = null;
+        state.guideMode = 'exit'; state.guideStepIdx = 0; state.selectedMapFloor = null; state.ped.guideSteps = 0;
         document.getElementById('sheet-finish').classList.add('hidden');
         resetDraft();
         switchTab('guide');
@@ -1644,11 +2045,13 @@
       // Library
       document.getElementById('library-search').addEventListener('input', () => renderLibrary());
       document.getElementById('library-container').addEventListener('click', (e) => {
+        const bp = e.target.closest('[data-view-bphoto]');
+        if (bp) { openLightbox(bp.src, bp.dataset.viewBphoto); return; }
         const openBtn = e.target.closest('[data-open-route]');
         if (openBtn) {
           state.selectedRouteId = openBtn.dataset.openRoute;
           state.guideMode = openBtn.dataset.openMode || 'exit';
-          state.guideStepIdx = 0; state.selectedMapFloor = null;
+          state.guideStepIdx = 0; state.selectedMapFloor = null; state.ped.guideSteps = 0;
           switchTab('guide'); return;
         }
         const menuBtn = e.target.closest('[data-route-menu]');
@@ -1712,6 +2115,9 @@
         document.getElementById(id).addEventListener('click', (e) => {
           if (e.target.id === id) document.getElementById(id).classList.add('hidden');
         });
+      });
+      document.getElementById('sheet-camera').addEventListener('click', (e) => {
+        if (e.target.id === 'sheet-camera') stopWebCamera();
       });
       document.getElementById('btn-close-actions').addEventListener('click', () => document.getElementById('sheet-actions').classList.add('hidden'));
       document.getElementById('btn-close-photo').addEventListener('click', () => document.getElementById('photo-modal').classList.add('hidden'));

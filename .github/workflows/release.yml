@@ -62,12 +62,12 @@ jobs:
           **Offline Multi-Story Indoor Building Navigator & Smart Exit Path Reverser**
 
           ### Highlights
-          - **One-Tap Walking Recorder:** Log straight corridors, left/right turns, U-turns, elevators, stairs, escalators, doors, and visual landmarks (with optional notes & photo thumbnails).
-          - **Automatic Smart Exit Reversal:** Instantly mirrors your inbound route back to the exit — flipping Left ↔ Right turns, reversing Up ↔ Down elevators & stairs, and mirroring landmark sides.
-          - **Interactive Multi-Floor Maps:** Per-floor 2D schematic plans + vertical Floor Stack cross-section.
-          - **Offline Native Voice Guidance:** Step-by-step spoken directions via Android Text-to-Speech.
-          - **Saved Buildings Library:** Searchable multi-destination library with JSON backup export/import.
-          - **100% Offline & Zero Permissions:** Works in basements and elevators with zero internet or dangerous permissions.
+          - **Quick Camera Capture:** One-tap native rear camera for snapping landmark signs and building entrance photos (auto EXIF-corrected, zero storage/camera permission prompts).
+          - **Built-in Step Counter (Pedometer):** Automatic offline accelerometer step counter that tracks steps per corridor and auto-fills step counts on each logged action, plus live step tracking in Guide mode.
+          - **15 Walking Actions:** Straight, Turn Left/Right, U-Turn, Elevator, Stairs, Escalator, Ramp, Door, Bridge/Hall, Junction, Security, Lobby/Hall, Landmark, and Parking/Zone.
+          - **Automatic Smart Exit Reversal:** Mirrors turns, junctions, floor transitions, and landmark sides automatically.
+          - **Interactive Multi-Floor Maps & Offline Voice Guidance:** 2D schematic plans per floor, vertical Floor Stack, and native Android Text-to-Speech.
+          - **100% Offline & Zero Permissions:** Works in basements and elevators with zero trackers or internet dependency.
 
           ### Verification
           - **Minimum Android:** Android 7.0 (API 24) · **Target:** Android 15 (API 35)
