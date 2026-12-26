@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.0.0)'
+        description: 'Release tag (e.g. v2.0.0)'
         required: true
-        default: 'v1.0.0'
+        default: 'v2.0.0'
 
 permissions:
   contents: write
@@ -31,10 +31,20 @@ jobs:
         run: |
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Restore permanent signing keystore
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p "${HOME}/.android"
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "${HOME}/.android/wayinout-release.jks"
+
       - name: Build and sign APK
         id: build
         env:
           TAG_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS || 'wayinout2026' }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'wayinout' }}
         run: |
           chmod +x scripts/build-apk.sh
           APK_NAME="WayInOut-${TAG_NAME}.apk"
@@ -59,15 +69,16 @@ jobs:
           import os
           print(f"""## Way In Out {os.environ['TAG_NAME']}
 
-          **Offline Multi-Story Indoor Building Navigator & Smart Exit Path Reverser**
+          **Offline Multi-Story Indoor Building Navigator, Sensor-Fused Step Counter & Smart Exit Path Reverser**
 
           ### Highlights
-          - **Quick Camera Capture:** One-tap native rear camera for snapping landmark signs and building entrance photos (auto EXIF-corrected, zero storage/camera permission prompts).
-          - **Built-in Step Counter (Pedometer):** Automatic offline accelerometer step counter that tracks steps per corridor and auto-fills step counts on each logged action, plus live step tracking in Guide mode.
-          - **15 Walking Actions:** Straight, Turn Left/Right, U-Turn, Elevator, Stairs, Escalator, Ramp, Door, Bridge/Hall, Junction, Security, Lobby/Hall, Landmark, and Parking/Zone.
-          - **Automatic Smart Exit Reversal:** Mirrors turns, junctions, floor transitions, and landmark sides automatically.
-          - **Interactive Multi-Floor Maps & Offline Voice Guidance:** 2D schematic plans per floor, vertical Floor Stack, and native Android Text-to-Speech.
-          - **100% Offline & Zero Permissions:** Works in basements and elevators with zero trackers or internet dependency.
+          - **Sensor-Fused Step Counter (Pedometer):** Uses Android hardware `STEP_DETECTOR` with automatic `LINEAR_ACCELERATION` / filtered accelerometer fallback, live step alerts, and haptic turn vibration when approaching the next turn.
+          - **Live Compass + Auto-Turn & Barometer Floor Detection:** Real-time compass heading, automatic turn prompts when turning corridors, and altitude pressure change detection for elevators & stairs.
+          - **Voice Note + Speech-to-Text (Both Saved!):** Record an offline voice memo AND transcribe speech to text (English & Arabic) — both audio playback and text are saved together on each step.
+          - **Instant 1-Tap Fast Mode + Quick Car Parking Mode:** One-tap logging while walking, long-press for full details, plus one-tap Car Parking photo & floor saver.
+          - **Bilingual English & Arabic (`EN / عربي`):** Instant full UI & voice switch with proper LTR/RTL layout.
+          - **Offline QR Code Route Sharing + Ongoing Notification + Keep Screen Awake:** Share routes via scannable QR codes, keep your screen awake while walking, and view your current step in the notification shade.
+          - **Permanent Signing Keystore:** Signed with a permanent release key so Komi Store auto-updates cleanly across future releases.
 
           ### Verification
           - **Minimum Android:** Android 7.0 (API 24) · **Target:** Android 15 (API 35)
