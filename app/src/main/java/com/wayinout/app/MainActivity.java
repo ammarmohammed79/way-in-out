@@ -38,14 +38,14 @@ public class MainActivity extends Activity {
 
         FrameLayout root = new FrameLayout(this);
         boolean dark = isNightMode();
-        root.setBackgroundColor(dark ? Color.parseColor("#121316") : Color.parseColor("#F7F7F8"));
+        root.setBackgroundColor(dark ? Color.parseColor("#121110") : Color.parseColor("#FBF8F6"));
 
         webView = new WebView(this);
         webView.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
         ));
-        webView.setBackgroundColor(dark ? Color.parseColor("#121316") : Color.parseColor("#F7F7F8"));
+        webView.setBackgroundColor(dark ? Color.parseColor("#121110") : Color.parseColor("#FBF8F6"));
 
         // Safe system bar insets for Android 15 edge-to-edge compliance
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
