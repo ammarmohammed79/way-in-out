@@ -62,13 +62,9 @@ The signed, zipaligned APK is produced at `build/WayInOut-v1.0.0.apk`.
 
 ---
 
-## APK Signing Certificate
+## Verification &amp; Security
 
-All official releases are signed with the following certificate fingerprint (verified automatically by Komi Store):
-
-```text
-SHA-256: de4e5876e99ccd2476eb6c0ad9821adce2df799d99c2a57f91dc865d67eb8511
-```
+Every official release on GitHub includes an accompanying `.sha256` digest and APK signing certificate SHA-256 fingerprint on the [Releases](https://github.com/ammarmohammed79/way-in-out/releases/latest) page, verified automatically by **Komi Store**.
 
 ---
 
