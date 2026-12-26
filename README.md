@@ -46,7 +46,7 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ### Option 2: Direct APK Download
 1. Go to the [Releases](https://github.com/ammarmohammed79/way-in-out/releases/latest) page.
-2. Download `WayInOut-v2.0.1.apk` and install it on Android 7.0+ (API 24+).
+2. Download `WayInOut-v2.1.0.apk` and install it on Android 7.0+ (API 24+).
 
 ### Option 3: Web / Desktop Browser
 Open `docs/index.html` locally in any modern browser (completely offline, no server needed).
@@ -59,10 +59,10 @@ Requires JDK 11+ and Android SDK (Platform 35 &amp; Build-Tools 35.0.0):
 
 ```bash
 chmod +x scripts/build-apk.sh
-./scripts/build-apk.sh build/WayInOut-v2.0.1.apk
+./scripts/build-apk.sh build/WayInOut-v2.1.0.apk
 ```
 
-The signed, zipaligned APK is produced at `build/WayInOut-v2.0.1.apk`.
+The signed, zipaligned APK is produced at `build/WayInOut-v2.1.0.apk`.
 
 ---
 

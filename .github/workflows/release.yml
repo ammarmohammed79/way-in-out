@@ -73,12 +73,12 @@ jobs:
           **Offline Multi-Story Indoor Building Navigator, Sensor-Fused Step Counter & Smart Exit Path Reverser**
 
           ### Highlights
-          - **Sensor-Fused Step Counter (Pedometer):** Uses Android hardware `STEP_DETECTOR` with automatic `LINEAR_ACCELERATION` / filtered accelerometer fallback, live step alerts, and haptic turn vibration when approaching the next turn.
+          - **Complete Settings Screen & 6 Color Themes:** Customize Light / Night / Auto mode, choose from 6 Material Design 3 color themes (Coral Orange, Ocean Blue, Emerald Forest, Royal Violet, Crimson Rose, Midnight Gold), switch language (`EN / عربي`), adjust text size, and configure all sensors & alerts from one clean Settings tab.
+          - **Full Backup & Restore:** Save `.json` backups directly to your phone storage, share backup files cleanly with zero size limits, and restore with Merge or Replace options (including photos, voice notes, and preferences).
+          - **Hybrid Vertical-IMU + Hardware Steps Counter:** Combines Android `STEP_DETECTOR`/`STEP_COUNTER` with gravity-projected vertical IMU and configurable sensitivity (`Normal`, `High`, `Low`), plus haptic turn alerts.
           - **Live Compass + Auto-Turn & Barometer Floor Detection:** Real-time compass heading, automatic turn prompts when turning corridors, and altitude pressure change detection for elevators & stairs.
           - **Voice Note + Speech-to-Text (Both Saved!):** Record an offline voice memo AND transcribe speech to text (English & Arabic) — both audio playback and text are saved together on each step.
-          - **Instant 1-Tap Fast Mode + Quick Car Parking Mode:** One-tap logging while walking, long-press for full details, plus one-tap Car Parking photo & floor saver.
-          - **Bilingual English & Arabic (`EN / عربي`):** Instant full UI & voice switch with proper LTR/RTL layout.
-          - **Offline QR Code Route Sharing + Ongoing Notification + Keep Screen Awake:** Share routes via scannable QR codes, keep your screen awake while walking, and view your current step in the notification shade.
+          - **Instant 1-Tap Fast Mode + Quick Car Parking Mode + Offline QR Sharing:** One-tap logging while walking, car parking pillar saver, offline QR code sharing, keep screen awake, and live notification.
           - **Permanent Signing Keystore:** Signed with a permanent release key so Komi Store auto-updates cleanly across future releases.
 
           ### Verification

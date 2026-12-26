@@ -34,14 +34,14 @@
           <span data-i18n="nav_saved">Saved</span>
           <span id="nav-count-desktop" class="nav-count">0</span>
         </button>
+        <button type="button" data-tab="settings" class="desktop-nav-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span data-i18n="nav_settings">Settings</span>
+        </button>
       </nav>
 
-      <!-- Minimal Top Actions: Language + Theme + New -->
+      <!-- Minimal Top Action: New Route -->
       <div class="topbar-actions">
-        <button id="btn-lang-toggle" type="button" class="lang-pill" title="Switch English / Arabic">عربي</button>
-        <button id="btn-theme-toggle" type="button" class="icon-btn" title="Switch light or dark theme" aria-label="Switch theme">
-          <svg id="theme-icon-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-        </button>
         <button id="btn-quick-new" type="button" class="icon-btn tonal" title="Record new route" aria-label="Record new route">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         </button>
@@ -460,13 +460,260 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
         </button>
       </div>
-      <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+      <input id="input-import-json" type="file" accept=".json,application/json,text/plain" class="hidden" />
       <div id="library-container"></div>
+    </section>
+
+    <!-- ===========================================================
+         VIEW 4: SETTINGS (THEMES, LANGUAGE, SENSORS & BACKUP/RESTORE)
+         =========================================================== -->
+    <section id="view-settings" class="hidden">
+      <div class="settings-layout">
+
+        <!-- Card 1: Appearance & Language -->
+        <div class="card settings-card">
+          <div class="settings-card-head">
+            <div class="settings-head-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+            </div>
+            <div>
+              <div class="settings-head-title" data-i18n="set_appearance">Appearance &amp; Language</div>
+              <div class="settings-head-sub" data-i18n="set_appearance_sub">Language, Light/Night mode, color themes &amp; text size</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" data-i18n="set_lang_label">App Language</span>
+            <div class="segmented" role="radiogroup" aria-label="Language">
+              <button type="button" data-set-lang="en" class="seg-btn set-lang-btn">English</button>
+              <button type="button" data-set-lang="ar" class="seg-btn set-lang-btn">العربية</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" data-i18n="set_mode_label">Theme Mode (Light / Night)</span>
+            <div class="segmented" role="radiogroup" aria-label="Theme mode">
+              <button type="button" data-set-theme="auto" class="seg-btn set-theme-btn" data-i18n="theme_auto">Auto</button>
+              <button type="button" data-set-theme="light" class="seg-btn set-theme-btn" data-i18n="theme_light">Light</button>
+              <button type="button" data-set-theme="dark" class="seg-btn set-theme-btn" data-i18n="theme_night">Night</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" data-i18n="set_palette_label">Color Theme</span>
+            <div id="settings-palette-grid" class="palette-grid"></div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" data-i18n="set_text_size">Text Size</span>
+            <div class="segmented" role="radiogroup" aria-label="Text size">
+              <button type="button" data-set-scale="normal" class="seg-btn set-scale-btn" data-i18n="scale_normal">Normal</button>
+              <button type="button" data-set-scale="large" class="seg-btn set-scale-btn" data-i18n="scale_large">Large</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Steps & Sensors -->
+        <div class="card settings-card">
+          <div class="settings-card-head">
+            <div class="settings-head-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/></svg>
+            </div>
+            <div>
+              <div class="settings-head-title" data-i18n="set_sensors">Steps &amp; Sensors</div>
+              <div class="settings-head-sub" data-i18n="set_sensors_sub">Pedometer sensitivity, compass, barometer &amp; vibration alerts</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" data-i18n="set_step_sens">Steps Counter Sensitivity</span>
+            <div class="segmented" role="radiogroup" aria-label="Steps sensitivity">
+              <button type="button" data-set-sens="low" class="seg-btn set-sens-btn" data-i18n="sens_low">Low</button>
+              <button type="button" data-set-sens="normal" class="seg-btn set-sens-btn" data-i18n="sens_normal">Normal</button>
+              <button type="button" data-set-sens="high" class="seg-btn set-sens-btn" data-i18n="sens_high">High</button>
+            </div>
+          </div>
+
+          <div class="setting-list">
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title" data-i18n="set_auto_guide_steps">Auto-Count Steps in Guide</span>
+                <span class="setting-desc" data-i18n="set_auto_guide_steps_sub">Start counting Steps automatically when navigating a route</span>
+              </div>
+              <button id="sw-auto-guide-steps" type="button" role="switch" aria-checked="true" class="m3-switch"></button>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title" data-i18n="set_haptic_alert">Haptic Turn Alerts</span>
+                <span class="setting-desc" data-i18n="set_haptic_alert_sub">Vibrate when approaching the next turn or elevator</span>
+              </div>
+              <button id="sw-haptic-alert" type="button" role="switch" aria-checked="true" class="m3-switch"></button>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title" data-i18n="set_alert_pct">Turn Alert Timing</span>
+                <span class="setting-desc" data-i18n="set_alert_pct_sub">Trigger alert at % of recorded Steps</span>
+              </div>
+              <div class="segmented" style="width:168px;padding:3px;">
+                <button type="button" data-set-pct="75" class="seg-btn set-pct-btn" style="height:30px;font-size:12px;padding:0 6px;">75%</button>
+                <button type="button" data-set-pct="85" class="seg-btn set-pct-btn" style="height:30px;font-size:12px;padding:0 6px;">85%</button>
+                <button type="button" data-set-pct="95" class="seg-btn set-pct-btn" style="height:30px;font-size:12px;padding:0 6px;">95%</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title" data-i18n="set_compass">Live Compass &amp; Auto-Turn</span>
+                <span class="setting-desc" data-i18n="set_compass_sub">Show heading and suggest turns while walking</span>
+              </div>
+              <button id="sw-compass" type="button" role="switch" aria-checked="true" class="m3-switch"></button>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title" data-i18n="set_baro">Barometer Floor Detector</span>
+                <span class="setting-desc" data-i18n="set_baro_sub">Detect floor changes automatically via air pressure</span>
+              </div>
+              <button id="sw-baro" type="button" role="switch" aria-checked="true" class="m3-switch"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Walking & Guidance -->
+        <div class="card settings-card">
+          <div class="settings-card-head">
+            <div class="settings-head-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+            </div>
+            <div>
+              <div class="settings-head-title" data-i18n="set_guidance">Walking &amp; Guidance</div>
+              <div class="settings-head-sub" data-i18n="set_guidance_sub">1-Tap speed, voice guidance, wake lock &amp; notifications</div>
+            </div>
+          </div>
+
+          <div class="setting-list">
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title" data-i18n="set_default_onetap">1-Tap Fast Mode by Default</span>
+                <span class="setting-desc" data-i18n="set_default_onetap_sub">Log turns &amp; doors with 1 tap (long-press for full details)</span>
+              </div>
+              <button id="sw-default-onetap" type="button" role="switch" aria-checked="false" class="m3-switch"></button>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title" data-i18n="set_voice">Spoken Voice Guidance</span>
+                <span class="setting-desc" data-i18n="set_voice_sub">Read each navigation step aloud offline</span>
+              </div>
+              <button id="sw-voice" type="button" role="switch" aria-checked="false" class="m3-switch"></button>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title" data-i18n="set_awake">Keep Screen Awake</span>
+                <span class="setting-desc" data-i18n="set_awake_sub">Prevent screen sleep while recording or navigating</span>
+              </div>
+              <button id="sw-awake" type="button" role="switch" aria-checked="true" class="m3-switch"></button>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title" data-i18n="set_notif">Live Notification</span>
+                <span class="setting-desc" data-i18n="set_notif_sub">Show current turn &amp; Steps in Android notification shade</span>
+              </div>
+              <button id="sw-notif" type="button" role="switch" aria-checked="false" class="m3-switch"></button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" data-i18n="set_def_floor">Default Starting Floor</span>
+            <div id="settings-default-floors" class="floor-pills"></div>
+          </div>
+        </div>
+
+        <!-- Card 4: Backup & Restore -->
+        <div class="card settings-card">
+          <div class="settings-card-head">
+            <div class="settings-head-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </div>
+            <div>
+              <div class="settings-head-title" data-i18n="set_backup_title">Backup &amp; Restore</div>
+              <div class="settings-head-sub" data-i18n="set_backup_sub">Save all buildings, routes, photos, voice notes &amp; settings</div>
+            </div>
+          </div>
+
+          <div class="storage-stats">
+            <div class="storage-stat">
+              <div id="stat-buildings" class="storage-stat-val">0</div>
+              <div class="storage-stat-lbl" data-i18n="stat_buildings">Buildings</div>
+            </div>
+            <div class="storage-stat">
+              <div id="stat-routes" class="storage-stat-val">0</div>
+              <div class="storage-stat-lbl" data-i18n="stat_routes">Routes</div>
+            </div>
+            <div class="storage-stat">
+              <div id="stat-size" class="storage-stat-val">0 KB</div>
+              <div class="storage-stat-lbl" data-i18n="stat_storage">Storage</div>
+            </div>
+          </div>
+
+          <div class="backup-btn-grid">
+            <button id="btn-settings-backup" type="button" class="btn btn-primary btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="btn_backup_save">Save Backup</span>
+            </button>
+            <button id="btn-settings-share-backup" type="button" class="btn btn-soft-primary btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              <span data-i18n="btn_backup_share">Share Backup</span>
+            </button>
+            <button id="btn-settings-restore" type="button" class="btn btn-go btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span data-i18n="btn_restore">Restore Backup</span>
+            </button>
+            <button id="btn-settings-import-code" type="button" class="btn btn-tonal btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M17 17h4v4h-4z"/></svg>
+              <span data-i18n="btn_import_qr">Import Code</span>
+            </button>
+          </div>
+
+          <div class="setting-list" style="margin-top:2px;">
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title" data-i18n="btn_reset_demos">Restore Demo Routes</span>
+                <span class="setting-desc" data-i18n="btn_reset_demos_sub">Add back the sample hospital &amp; civic complex routes</span>
+              </div>
+              <button id="btn-settings-reset-demos" type="button" class="btn btn-tonal btn-sm" data-i18n="restore_short">Restore</button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-title" style="color:var(--danger);" data-i18n="btn_clear_all">Clear All Saved Routes</span>
+                <span class="setting-desc" data-i18n="btn_clear_all_sub">Permanently remove all routes from this device</span>
+              </div>
+              <button id="btn-settings-clear-all" type="button" class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);" data-i18n="clear_short">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 5: About Way In Out -->
+        <div class="card settings-card">
+          <div class="about-row">
+            <img src="icon.jpg" alt="Way In Out" class="about-icon" />
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:16px;font-weight:700;">Way In Out <span class="chip chip-primary" style="height:22px;font-size:11px;margin-inline-start:6px;">v2.1.0</span></div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:3px;" data-i18n="about_desc">100% Offline Indoor Navigator · Hybrid Steps Sensor · Bilingual EN/AR</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
     </section>
 
   </main>
 
-  <!-- Material 3 Bottom Navigation Bar (Mobile) -->
+  <!-- Material 3 Bottom Navigation Bar (Mobile — 4 Tabs) -->
   <nav aria-label="Bottom navigation" class="bottom-nav">
     <button type="button" data-tab="guide" class="bottom-nav-btn">
       <span class="bottom-nav-pill">
@@ -487,7 +734,38 @@
       </span>
       <span data-i18n="nav_saved">Saved</span>
     </button>
+    <button type="button" data-tab="settings" class="bottom-nav-btn">
+      <span class="bottom-nav-pill">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </span>
+      <span data-i18n="nav_settings">Settings</span>
+    </button>
   </nav>
+
+  <!-- BOTTOM SHEET: RESTORE BACKUP OPTIONS (MERGE OR REPLACE) -->
+  <div id="sheet-restore-mode" class="sheet-backdrop hidden">
+    <div class="sheet" role="dialog" aria-modal="true" style="max-width:440px;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title" data-i18n="restore_sheet_title">Restore Backup</h3>
+        <button id="btn-close-restore" type="button" class="icon-btn" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p id="restore-summary-text" style="font-size:13px;color:var(--text-muted);"></p>
+      <div id="restore-prefs-row" class="setting-row hidden" style="border-top:none;padding:4px 0;">
+        <div class="setting-info">
+          <span class="setting-title" data-i18n="restore_include_settings">Restore App Settings &amp; Theme</span>
+          <span class="setting-desc" data-i18n="restore_include_settings_sub">Apply saved language, color theme &amp; sensor options</span>
+        </div>
+        <button id="sw-restore-prefs" type="button" role="switch" aria-checked="true" class="m3-switch"></button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="btn-restore-merge" type="button" class="btn btn-primary btn-full" data-i18n="restore_merge">Merge with Existing Routes</button>
+        <button id="btn-restore-replace" type="button" class="btn btn-outline btn-full" style="color:var(--danger);border-color:var(--danger);" data-i18n="restore_replace">Replace All Current Routes</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ===========================================================
        BOTTOM SHEET 1: ADD STEP COMPOSER (VOICE AUDIO + TEXT + CAMERA)
@@ -759,16 +1037,26 @@
       const STORAGE_KEY = 'wayback_indoor_routes_en_v1';
       const THEME_KEY = 'wayinout_theme_pref';
       const LANG_KEY = 'wayinout_lang_pref';
+      const PREFS_KEY = 'wayinout_prefs_v1';
       const FLOOR_OPTIONS = [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 20];
       const VERTICAL_TYPES = new Set(['elevator', 'stairs', 'escalator', 'ramp']);
       const INSTANT_ONETAP_TYPES = new Set(['straight', 'turn_left', 'turn_right', 'door', 'security', 'lobby', 'uturn']);
+
+      const COLOR_PALETTES = [
+        { id: 'coral',   en: 'Coral',   ar: 'مرجاني',  c1: '#e84c1e', c2: '#0f766e', lightBg: '#fbf8f6', darkBg: '#121110' },
+        { id: 'ocean',   en: 'Ocean',   ar: 'محيطي',   c1: '#1d63dc', c2: '#0284c7', lightBg: '#f5f8fc', darkBg: '#0d1117' },
+        { id: 'emerald', en: 'Emerald', ar: 'زمردي',   c1: '#0f766e', c2: '#15803d', lightBg: '#f4faf7', darkBg: '#0d1412' },
+        { id: 'violet',  en: 'Violet',  ar: 'بنفسجي',  c1: '#6d28d9', c2: '#0d9488', lightBg: '#f9f7fc', darkBg: '#120f1a' },
+        { id: 'rose',    en: 'Rose',    ar: 'وردي',    c1: '#be123c', c2: '#0f766e', lightBg: '#fcf7f8', darkBg: '#160f12' },
+        { id: 'gold',    en: 'Gold',    ar: 'ذهبي',    c1: '#b45309', c2: '#1d4ed8', lightBg: '#fbf9f4', darkBg: '#14120d' }
+      ];
 
       // ==========================================================
       // BILINGUAL I18N DICTIONARY (ENGLISH + ARABIC)
       // ==========================================================
       const I18N = {
         en: {
-          nav_guide: 'Guide', nav_record: 'Record', nav_saved: 'Saved',
+          nav_guide: 'Guide', nav_record: 'Record', nav_saved: 'Saved', nav_settings: 'Settings',
           exit_path: 'Exit Path', go_path: 'Go Path',
           empty_title: 'No saved routes yet', empty_desc: 'Record your path once while walking inside a building. Way In Out mirrors it automatically so you always find the exit.', empty_cta: 'Record First Route',
           tab_steps: 'Steps', tab_map: 'Floor Map', tab_floors: 'Floors', floor_plan: 'Floor Plan',
@@ -798,10 +1086,37 @@
           cancel: 'Cancel', confirm: 'Confirm', close: 'Close',
           search_ph: 'Search buildings, rooms, zones, or landmarks...',
           finish_save: 'Arrived — Save & Build Exit Path', save_changes: 'Save Changes',
-          onetap_on: '1-Tap: On', onetap_off: '1-Tap: Off', pause: 'Pause', resume: 'Resume'
+          onetap_on: '1-Tap: On', onetap_off: '1-Tap: Off', pause: 'Pause', resume: 'Resume',
+          // Settings
+          set_appearance: 'Appearance & Language', set_appearance_sub: 'Language, Light/Night mode, color themes & text size',
+          set_lang_label: 'App Language', set_mode_label: 'Theme Mode (Light / Night)',
+          theme_auto: 'Auto', theme_light: 'Light', theme_night: 'Night',
+          set_palette_label: 'Color Theme', set_text_size: 'Text Size', scale_normal: 'Normal', scale_large: 'Large',
+          set_sensors: 'Steps & Sensors', set_sensors_sub: 'Pedometer sensitivity, compass, barometer & vibration alerts',
+          set_step_sens: 'Steps Counter Sensitivity', sens_low: 'Low', sens_normal: 'Normal', sens_high: 'High',
+          set_auto_guide_steps: 'Auto-Count Steps in Guide', set_auto_guide_steps_sub: 'Start counting Steps automatically when navigating a route',
+          set_haptic_alert: 'Haptic Turn Alerts', set_haptic_alert_sub: 'Vibrate when approaching the next turn or elevator',
+          set_alert_pct: 'Turn Alert Timing', set_alert_pct_sub: 'Trigger alert at % of recorded Steps',
+          set_compass: 'Live Compass & Auto-Turn', set_compass_sub: 'Show heading and suggest turns while walking',
+          set_baro: 'Barometer Floor Detector', set_baro_sub: 'Detect floor changes automatically via air pressure',
+          set_guidance: 'Walking & Guidance', set_guidance_sub: '1-Tap speed, voice guidance, wake lock & notifications',
+          set_default_onetap: '1-Tap Fast Mode by Default', set_default_onetap_sub: 'Log turns & doors with 1 tap (long-press for full details)',
+          set_voice: 'Spoken Voice Guidance', set_voice_sub: 'Read each navigation step aloud offline',
+          set_awake: 'Keep Screen Awake', set_awake_sub: 'Prevent screen sleep while recording or navigating',
+          set_notif: 'Live Notification', set_notif_sub: 'Show current turn & Steps in Android notification shade',
+          set_def_floor: 'Default Starting Floor',
+          set_backup_title: 'Backup & Restore', set_backup_sub: 'Save all buildings, routes, photos, voice notes & settings',
+          stat_buildings: 'Buildings', stat_routes: 'Routes', stat_storage: 'Storage',
+          btn_backup_save: 'Save Backup', btn_backup_share: 'Share Backup', btn_restore: 'Restore Backup', btn_import_qr: 'Import Code',
+          btn_reset_demos: 'Restore Demo Routes', btn_reset_demos_sub: 'Add back the sample hospital & civic complex routes', restore_short: 'Restore',
+          btn_clear_all: 'Clear All Saved Routes', btn_clear_all_sub: 'Permanently remove all routes from this device', clear_short: 'Clear',
+          about_desc: '100% Offline Indoor Navigator · Hybrid Steps Sensor · Bilingual EN/AR',
+          restore_sheet_title: 'Restore Backup', restore_include_settings: 'Restore App Settings & Theme',
+          restore_include_settings_sub: 'Apply saved language, color theme & sensor options',
+          restore_merge: 'Merge with Existing Routes', restore_replace: 'Replace All Current Routes'
         },
         ar: {
-          nav_guide: 'الإرشاد', nav_record: 'تسجيل', nav_saved: 'المحفوظة',
+          nav_guide: 'الإرشاد', nav_record: 'تسجيل', nav_saved: 'المحفوظة', nav_settings: 'الإعدادات',
           exit_path: 'طريق الخروج', go_path: 'طريق الذهاب',
           empty_title: 'لا توجد مسارات محفوظة بعد', empty_desc: 'سجّل طريقك مرة واحدة أثناء دخولك أي مبنى، وسيعكسه التطبيق تلقائياً لتخرج بسهولة.', empty_cta: 'سجّل أول مسار',
           tab_steps: 'الخطوات', tab_map: 'خريطة الطابق', tab_floors: 'الطوابق', floor_plan: 'المخطط',
@@ -831,7 +1146,34 @@
           cancel: 'إلغاء', confirm: 'تأكيد', close: 'إغلاق',
           search_ph: 'ابحث باسم المبنى أو الغرفة أو المعلم...',
           finish_save: 'وصلت — احفظ وجهّز طريق الخروج', save_changes: 'حفظ التعديلات',
-          onetap_on: 'ضغطة واحدة: مفعل', onetap_off: 'ضغطة واحدة: متوقف', pause: 'إيقاف', resume: 'استئناف'
+          onetap_on: 'ضغطة واحدة: مفعل', onetap_off: 'ضغطة واحدة: متوقف', pause: 'إيقاف', resume: 'استئناف',
+          // Settings
+          set_appearance: 'المظهر واللغة', set_appearance_sub: 'تغيير اللغة، الوضع النهاري/الليلي، الثيمات وحجم الخط',
+          set_lang_label: 'لغة التطبيق', set_mode_label: 'وضع السطوع (نهاري / ليلي)',
+          theme_auto: 'تلقائي', theme_light: 'نهاري', theme_night: 'ليلي',
+          set_palette_label: 'ثيم الألوان', set_text_size: 'حجم النص', scale_normal: 'عادي', scale_large: 'كبير',
+          set_sensors: 'الخطوات والحساسات', set_sensors_sub: 'حساسية العداد، البوصلة، الباروميتر وتنبيهات الاهتزاز',
+          set_step_sens: 'حساسية عداد الخطوات', sens_low: 'منخفضة', sens_normal: 'عادية', sens_high: 'عالية',
+          set_auto_guide_steps: 'تشغيل العداد تلقائياً في الإرشاد', set_auto_guide_steps_sub: 'بدء عدّ الخطوات تلقائياً عند فتح أي مسار',
+          set_haptic_alert: 'تنبيه الاهتزاز قبل الانعطاف', set_haptic_alert_sub: 'اهتزاز الهاتف عند الاقتراب من المنعطف أو المصعد التالي',
+          set_alert_pct: 'توقيت تنبيه الانعطاف', set_alert_pct_sub: 'تفعيل التنبيه عند نسبة معينة من الخطوات المسجلة',
+          set_compass: 'البوصلة الحية واكتشاف الانعطاف', set_compass_sub: 'عرض الاتجاه واقتراح الانعطافات أثناء المشي',
+          set_baro: 'كاشف تغيّر الطابق (الباروميتر)', set_baro_sub: 'رصد صعود ونزول الطوابق تلقائياً عبر الضغط الجوي',
+          set_guidance: 'المشي والإرشاد', set_guidance_sub: 'الوضع السريع، النطق الصوتي، إضاءة الشاشة والإشعارات',
+          set_default_onetap: 'الوضع السريع بضغطة واحدة افتراضياً', set_default_onetap_sub: 'تسجيل الحركات بضغطة واحدة (ضغط مطوّل للتفاصيل)',
+          set_voice: 'الإرشاد الصوتي المنطوق', set_voice_sub: 'قراءة كل خطوة بصوت مسموع بدون إنترنت',
+          set_awake: 'إبقاء الشاشة مضاءة', set_awake_sub: 'منع انطفاء الشاشة أثناء التسجيل أو الإرشاد',
+          set_notif: 'إشعار الإرشاد المباشر', set_notif_sub: 'عرض الخطوة الحالية والخطوات في شريط الإشعارات',
+          set_def_floor: 'طابق البداية الافتراضي',
+          set_backup_title: 'النسخ الاحتياطي والاستعادة', set_backup_sub: 'حفظ واستعادة جميع المباني والمسارات والصور والصوت والإعدادات',
+          stat_buildings: 'المباني', stat_routes: 'المسارات', stat_storage: 'التخزين',
+          btn_backup_save: 'حفظ نسخة احتياطية', btn_backup_share: 'مشاركة النسخة', btn_restore: 'استعادة نسخة', btn_import_qr: 'استيراد رمز',
+          btn_reset_demos: 'استرجاع المسارات التجريبية', btn_reset_demos_sub: 'إعادة إضافة مسار المستشفى والمجمع الحكومي للتجربة', restore_short: 'استرجاع',
+          btn_clear_all: 'مسح جميع المسارات المحفوظة', btn_clear_all_sub: 'حذف كافة المسارات نهائياً من هذا الجهاز', clear_short: 'مسح',
+          about_desc: 'دليل مبانٍ داخلي أوفلاين 100% · عداد خطوات هجين · عربي / إنجليزي',
+          restore_sheet_title: 'استعادة النسخة الاحتياطية', restore_include_settings: 'استعادة إعدادات التطبيق والثيم أيضاً',
+          restore_include_settings_sub: 'تطبيق اللغة وثيم الألوان وخيارات الحساسات المحفوظة',
+          restore_merge: 'دمج مع المسارات الحالية', restore_replace: 'استبدال جميع المسارات الحالية'
         }
       };
 
@@ -847,6 +1189,27 @@
       function saveStorage(data) {
         try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
         catch (e) { showToast(state.lang === 'ar' ? 'تعذر الحفظ المحلي' : 'Could not save to local storage'); }
+      }
+      function loadPrefs() {
+        const defaults = {
+          themeMode: 'auto', palette: 'coral', textScale: 'normal',
+          hapticTurnAlert: true, turnAlertPct: 85, compassEnabled: true, barometerEnabled: true,
+          autoGuideSteps: true, defaultOneTap: false, voiceEnabled: false, keepAwake: true,
+          liveNotif: false, defaultStartFloor: 0
+        };
+        try {
+          const oldTheme = window.localStorage.getItem(THEME_KEY);
+          if (oldTheme === 'light' || oldTheme === 'dark') defaults.themeMode = oldTheme;
+          const raw = window.localStorage.getItem(PREFS_KEY);
+          if (raw) return { ...defaults, ...JSON.parse(raw) };
+        } catch (e) {}
+        return defaults;
+      }
+      function savePrefs() {
+        try {
+          window.localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs));
+          window.localStorage.setItem(THEME_KEY, state.prefs.themeMode);
+        } catch (e) {}
       }
 
       function formatFloor(f) {
@@ -935,6 +1298,7 @@
       ];
 
       const stored = loadStorage();
+      const loadedPrefs = loadPrefs();
       let savedLang = 'en';
       try { savedLang = window.localStorage.getItem(LANG_KEY) || 'en'; } catch (e) {}
 
@@ -944,23 +1308,24 @@
 
       const state = {
         lang: savedLang === 'ar' ? 'ar' : 'en',
+        prefs: loadedPrefs,
         activeTab: 'guide',
-        routes: Array.isArray(stored) && stored.length > 0 ? stored : JSON.parse(JSON.stringify(DEMO_ROUTES)),
+        routes: Array.isArray(stored) ? stored : JSON.parse(JSON.stringify(DEMO_ROUTES)),
         selectedRouteId: null,
         guideMode: 'exit',
         guideStepIdx: 0,
         guideSubView: 'steps',
         desktopMapView: 'map2d',
         selectedMapFloor: null,
-        voiceEnabled: false,
-        keepAwake: true,
-        liveNotif: false,
+        voiceEnabled: Boolean(loadedPrefs.voiceEnabled),
+        keepAwake: loadedPrefs.keepAwake !== false,
+        liveNotif: Boolean(loadedPrefs.liveNotif),
         // Recorder
         editingRouteId: null,
         draftActive: false,
-        oneTapFast: false,
+        oneTapFast: Boolean(loadedPrefs.defaultOneTap),
         recSubTab: 'steps',
-        draft: { building: '', destination: '', entrance: 'Main Entrance', buildingPhoto: null, startFloor: 0, steps: [] },
+        draft: { building: '', destination: '', entrance: 'Main Entrance', buildingPhoto: null, startFloor: Number(loadedPrefs.defaultStartFloor) || 0, steps: [] },
         composer: { type: null, toFloor: 1, dist: 'medium', side: 'right', photo: null, audio: null },
         parkingDraft: { floor: -1, photo: null },
         // Sensors
@@ -978,9 +1343,11 @@
           recTotal: 0,
           guideSteps: 0,
           guideStepStart: 0,
-          guideRunning: true,
+          guideRunning: loadedPrefs.autoGuideSteps !== false,
           alertedForStepIdx: -1
         },
+        pendingRestore: null,
+        restoreIncludePrefs: true,
         isRecordingVoice: false,
         lastShareCode: ''
       };
@@ -1060,6 +1427,7 @@
           try { window.AndroidBridge.setStepSensitivity(next); } catch (e) {}
         }
         updatePedometerUI();
+        if (state.activeTab === 'settings') renderSettings();
       }
 
       function requestWebMotionPermissionIfNeeded() {
@@ -1073,8 +1441,15 @@
       function syncSensors() {
         const needPed = (state.activeTab === 'record' && state.draftActive && state.ped.running) ||
                         (state.activeTab === 'guide' && state.ped.guideRunning);
-        const needCompass = (state.activeTab === 'record' && state.draftActive) || state.activeTab === 'guide';
-        const needBaro = (state.activeTab === 'record' && state.draftActive);
+        const needCompass = state.prefs.compassEnabled !== false && ((state.activeTab === 'record' && state.draftActive) || state.activeTab === 'guide');
+        const needBaro = state.prefs.barometerEnabled !== false && (state.activeTab === 'record' && state.draftActive);
+
+        if (!needCompass) {
+          ['guide-compass-chip', 'rec-compass-chip'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+          });
+        }
 
         if (window.AndroidBridge && typeof window.AndroidBridge.setSensors === 'function') {
           try {
@@ -1157,9 +1532,13 @@
 
       window.onNativeStep = function (delta) { recordStepDelta(delta); };
 
-      window.onNativeHeading = function (deg) { handleCompassHeading(Number(deg)); };
+      window.onNativeHeading = function (deg) {
+        if (state.prefs.compassEnabled === false) return;
+        handleCompassHeading(Number(deg));
+      };
 
       window.onNativeFloorShift = function (deltaFloors) {
+        if (state.prefs.barometerEnabled === false) return;
         if (!(state.activeTab === 'record' && state.draftActive)) return;
         state.sensors.pendingBaroDelta = Number(deltaFloors) || 1;
         const up = state.sensors.pendingBaroDelta > 0;
@@ -1219,15 +1598,16 @@
       function checkHapticTurnAlert() {
         const r = getSelectedRoute(); if (!r) return;
         const st = buildGuidedSteps(r, state.guideMode)[state.guideStepIdx];
-        if (!st || !st.stepsCount || st.stepsCount < 4) return;
-        const walkedOnThisStep = state.ped.guideSteps - state.ped.guideStepStart;
-        const threshold = Math.max(3, Math.floor(st.stepsCount * 0.85));
         const alertEl = document.getElementById('guide-turn-alert');
+        if (!st || !st.stepsCount || st.stepsCount < 4) { alertEl.classList.add('hidden'); return; }
+        const walkedOnThisStep = state.ped.guideSteps - state.ped.guideStepStart;
+        const pct = (Number(state.prefs.turnAlertPct) || 85) / 100;
+        const threshold = Math.max(3, Math.floor(st.stepsCount * pct));
         if (walkedOnThisStep >= threshold) {
           alertEl.classList.remove('hidden');
           if (state.ped.alertedForStepIdx !== state.guideStepIdx) {
             state.ped.alertedForStepIdx = state.guideStepIdx;
-            vibrateFeedback('turn');
+            if (state.prefs.hapticTurnAlert !== false) vibrateFeedback('turn');
           }
         } else {
           alertEl.classList.add('hidden');
@@ -1899,14 +2279,13 @@
       }
 
       // ==========================================================
-      // LANGUAGE & THEME APPLICATION
+      // LANGUAGE, THEME & PALETTE APPLICATION
       // ==========================================================
       function applyLanguage(lang) {
         state.lang = lang === 'ar' ? 'ar' : 'en';
         try { window.localStorage.setItem(LANG_KEY, state.lang); } catch (e) {}
         document.documentElement.lang = state.lang;
         document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
-        document.getElementById('btn-lang-toggle').textContent = state.lang === 'ar' ? 'EN' : 'عربي';
         document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
         document.getElementById('library-search').placeholder = t('search_ph');
         if (window.AndroidBridge && typeof window.AndroidBridge.setTtsLanguage === 'function') {
@@ -1915,14 +2294,30 @@
         renderAll();
       }
 
-      function applyTheme(pref) {
-        if (pref === 'dark' || pref === 'light') document.documentElement.setAttribute('data-theme', pref);
+      function applyTheme(mode, palette, textScale) {
+        if (mode !== undefined) state.prefs.themeMode = (mode === 'dark' || mode === 'light') ? mode : 'auto';
+        if (palette !== undefined) state.prefs.palette = COLOR_PALETTES.some(p => p.id === palette) ? palette : 'coral';
+        if (textScale !== undefined) state.prefs.textScale = textScale === 'large' ? 'large' : 'normal';
+
+        const tm = state.prefs.themeMode;
+        if (tm === 'dark' || tm === 'light') document.documentElement.setAttribute('data-theme', tm);
         else document.documentElement.removeAttribute('data-theme');
-        const dark = document.documentElement.getAttribute('data-theme') === 'dark' ||
-          (!document.documentElement.getAttribute('data-theme') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        document.getElementById('theme-icon-svg').innerHTML = dark
-          ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>'
-          : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+
+        if (state.prefs.palette && state.prefs.palette !== 'coral') {
+          document.documentElement.setAttribute('data-palette', state.prefs.palette);
+        } else {
+          document.documentElement.removeAttribute('data-palette');
+        }
+
+        if (state.prefs.textScale === 'large') document.documentElement.setAttribute('data-text-scale', 'large');
+        else document.documentElement.removeAttribute('data-text-scale');
+
+        const isDark = tm === 'dark' || (tm === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        const palObj = COLOR_PALETTES.find(p => p.id === state.prefs.palette) || COLOR_PALETTES[0];
+        const bgHex = isDark ? palObj.darkBg : palObj.lightBg;
+        if (window.AndroidBridge && typeof window.AndroidBridge.setSystemBarTheme === 'function') {
+          try { window.AndroidBridge.setSystemBarTheme(isDark, bgHex); } catch (e) {}
+        }
       }
 
       // ==========================================================
@@ -1933,6 +2328,7 @@
         document.getElementById('view-guide').classList.toggle('hidden', tab !== 'guide');
         document.getElementById('view-record').classList.toggle('hidden', tab !== 'record');
         document.getElementById('view-library').classList.toggle('hidden', tab !== 'library');
+        document.getElementById('view-settings').classList.toggle('hidden', tab !== 'settings');
         document.querySelectorAll('[data-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
         syncSensors();
         syncWakeLock();
@@ -2313,12 +2709,197 @@
         container.innerHTML = html;
       }
 
+      // ==========================================================
+      // SETTINGS RENDERER & BACKUP / RESTORE ENGINE
+      // ==========================================================
+      function formatBytesHuman(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1048576) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+        return (bytes / 1048576).toFixed(1) + ' MB';
+      }
+
+      function renderSettings() {
+        document.querySelectorAll('.set-lang-btn').forEach(b => b.classList.toggle('active', b.dataset.setLang === state.lang));
+        document.querySelectorAll('.set-theme-btn').forEach(b => b.classList.toggle('active', b.dataset.setTheme === state.prefs.themeMode));
+        document.querySelectorAll('.set-scale-btn').forEach(b => b.classList.toggle('active', b.dataset.setScale === state.prefs.textScale));
+        document.querySelectorAll('.set-sens-btn').forEach(b => b.classList.toggle('active', b.dataset.setSens === state.sensors.sensitivity));
+        document.querySelectorAll('.set-pct-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.setPct) === Number(state.prefs.turnAlertPct || 85)));
+
+        // 6 Color Palettes Grid
+        const palGrid = document.getElementById('settings-palette-grid');
+        if (palGrid) {
+          palGrid.innerHTML = COLOR_PALETTES.map(p => {
+            const active = state.prefs.palette === p.id;
+            const label = state.lang === 'ar' ? p.ar : p.en;
+            return `
+              <button type="button" data-set-palette="${p.id}" class="palette-card ${active ? 'active' : ''}">
+                <span class="palette-swatch" style="background:linear-gradient(135deg, ${p.c1} 52%, ${p.c2} 52%);">${active ? '✓' : ''}</span>
+                <span class="truncate" style="max-width:100%;">${escapeHtml(label)}</span>
+              </button>
+            `;
+          }).join('');
+        }
+
+        // Toggle switches
+        const setSw = (id, on) => { const el = document.getElementById(id); if (el) el.setAttribute('aria-checked', on ? 'true' : 'false'); };
+        setSw('sw-auto-guide-steps', state.prefs.autoGuideSteps !== false);
+        setSw('sw-haptic-alert', state.prefs.hapticTurnAlert !== false);
+        setSw('sw-compass', state.prefs.compassEnabled !== false);
+        setSw('sw-baro', state.prefs.barometerEnabled !== false);
+        setSw('sw-default-onetap', Boolean(state.prefs.defaultOneTap));
+        setSw('sw-voice', Boolean(state.voiceEnabled));
+        setSw('sw-awake', Boolean(state.keepAwake));
+        setSw('sw-notif', Boolean(state.liveNotif));
+
+        // Default Starting Floor Pills
+        const defFloors = [-2, -1, 0, 1, 2, 3, 4, 5];
+        const dfEl = document.getElementById('settings-default-floors');
+        if (dfEl) {
+          dfEl.innerHTML = defFloors.map(f =>
+            `<button type="button" data-def-floor="${f}" class="floor-chip ${Number(state.prefs.defaultStartFloor) === f ? 'active' : ''}">${escapeHtml(formatFloorShort(f))}</button>`
+          ).join('');
+        }
+
+        // Storage Stats
+        const bSet = new Set(state.routes.map(r => (r.building || '').trim()).filter(Boolean));
+        const rawBytes = new TextEncoder().encode(JSON.stringify(state.routes)).length;
+        const sb = document.getElementById('stat-buildings');
+        const sr = document.getElementById('stat-routes');
+        const ss = document.getElementById('stat-size');
+        if (sb) sb.textContent = bSet.size;
+        if (sr) sr.textContent = state.routes.length;
+        if (ss) ss.textContent = formatBytesHuman(rawBytes);
+      }
+
+      function buildBackupPayload() {
+        return JSON.stringify({
+          app: 'Way In Out',
+          version: '2.1.0',
+          exportedAt: new Date().toISOString(),
+          lang: state.lang,
+          sensitivity: state.sensors.sensitivity,
+          prefs: state.prefs,
+          routes: state.routes
+        }, null, 2);
+      }
+
+      function exportFullBackup(mode) {
+        const ar = state.lang === 'ar';
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const filename = `way-in-out-backup-${dateStr}.json`;
+        const payload = buildBackupPayload();
+
+        if (mode === 'share' && window.AndroidBridge && typeof window.AndroidBridge.shareBackupFile === 'function') {
+          window.AndroidBridge.shareBackupFile(filename, payload);
+          showToast(ar ? 'جارٍ فتح قائمة المشاركة...' : 'Opening share sheet...');
+          return;
+        }
+        if (mode !== 'share' && window.AndroidBridge && typeof window.AndroidBridge.saveBackupFile === 'function') {
+          window.AndroidBridge.saveBackupFile(filename, payload);
+          return;
+        }
+        if (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function') {
+          window.AndroidBridge.shareText('Way In Out Backup (JSON)', payload);
+          showToast(ar ? 'فتح المشاركة' : 'Opening share sheet');
+          return;
+        }
+
+        const blob = new Blob([payload], { type: 'application/json' });
+        if (mode === 'share' && navigator.share && navigator.canShare) {
+          try {
+            const file = new File([blob], filename, { type: 'application/json' });
+            if (navigator.canShare({ files: [file] })) {
+              navigator.share({ title: 'Way In Out Backup', files: [file] }).catch(() => {});
+              return;
+            }
+          } catch (e) {}
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showToast(ar ? 'تم تنزيل النسخة الاحتياطية بنجاح' : 'Backup file downloaded');
+      }
+
+      window.onNativeBackupSaved = function (ok) {
+        const ar = state.lang === 'ar';
+        if (ok) showToast(ar ? 'تم حفظ النسخة الاحتياطية بنجاح!' : 'Backup saved successfully!');
+      };
+
+      function openRestoreSheet(parsed) {
+        const ar = state.lang === 'ar';
+        let routesArr = null;
+        let backupPrefs = null;
+        let backupLang = null;
+        let backupSens = null;
+        if (Array.isArray(parsed)) {
+          routesArr = parsed;
+        } else if (parsed && Array.isArray(parsed.routes)) {
+          routesArr = parsed.routes;
+          if (parsed.prefs && typeof parsed.prefs === 'object') backupPrefs = parsed.prefs;
+          if (parsed.lang === 'ar' || parsed.lang === 'en') backupLang = parsed.lang;
+          if (parsed.sensitivity) backupSens = parsed.sensitivity;
+        }
+        if (!routesArr) throw new Error('Invalid backup');
+        const validRoutes = routesArr.filter(item => item && item.building && item.destination && Array.isArray(item.steps));
+        if (!validRoutes.length && !backupPrefs) throw new Error('Empty backup');
+
+        state.pendingRestore = { routes: validRoutes, prefs: backupPrefs, lang: backupLang, sensitivity: backupSens };
+        state.restoreIncludePrefs = Boolean(backupPrefs || backupLang);
+        const hasSettings = Boolean(backupPrefs || backupLang);
+        document.getElementById('restore-summary-text').textContent = ar
+          ? `تم العثور على ${validRoutes.length} مسار${hasSettings ? ' + إعدادات وثيم التطبيق' : ''} داخل ملف النسخة الاحتياطية. كيف تريد استعادتها؟`
+          : `Found ${validRoutes.length} route(s)${hasSettings ? ' + app settings & theme' : ''} in this backup file. How would you like to restore?`;
+        document.getElementById('restore-prefs-row').classList.toggle('hidden', !hasSettings);
+        document.getElementById('sw-restore-prefs').setAttribute('aria-checked', state.restoreIncludePrefs ? 'true' : 'false');
+        document.getElementById('sheet-restore-mode').classList.remove('hidden');
+      }
+
+      function executeRestore(mode) {
+        const pr = state.pendingRestore;
+        if (!pr) return;
+        const ar = state.lang === 'ar';
+        if (mode === 'replace') {
+          state.routes = pr.routes.map((item, idx) => ({ ...item, id: item.id || ('res-' + Date.now() + '-' + idx) }));
+        } else {
+          const ids = new Set(state.routes.map(x => x.id));
+          pr.routes.forEach((item, idx) => {
+            const id = ids.has(item.id) ? ('imp-' + Date.now() + '-' + idx) : (item.id || ('imp-' + Date.now() + '-' + idx));
+            state.routes.unshift({ ...item, id });
+          });
+        }
+        saveStorage(state.routes);
+        state.selectedRouteId = state.routes[0]?.id || null;
+        state.guideStepIdx = 0;
+
+        if (state.restoreIncludePrefs) {
+          if (pr.prefs) {
+            state.prefs = { ...state.prefs, ...pr.prefs };
+            state.voiceEnabled = Boolean(state.prefs.voiceEnabled);
+            state.keepAwake = state.prefs.keepAwake !== false;
+            state.liveNotif = Boolean(state.prefs.liveNotif);
+            state.oneTapFast = Boolean(state.prefs.defaultOneTap);
+            state.ped.guideRunning = state.prefs.autoGuideSteps !== false;
+            savePrefs();
+            applyTheme(state.prefs.themeMode, state.prefs.palette, state.prefs.textScale);
+          }
+          if (pr.sensitivity) applyStepSensitivity(pr.sensitivity);
+          if (pr.lang) applyLanguage(pr.lang);
+        }
+
+        state.pendingRestore = null;
+        document.getElementById('sheet-restore-mode').classList.add('hidden');
+        syncSensors(); syncWakeLock(); syncLiveNotification();
+        renderAll();
+        showToast(ar ? `تمت استعادة ${pr.routes.length} مسار بنجاح!` : `Restored ${pr.routes.length} route(s) successfully!`);
+      }
+
       function renderAll() {
         document.getElementById('nav-count-desktop').textContent = state.routes.length;
         document.getElementById('nav-count-mobile').textContent = state.routes.length;
         if (state.activeTab === 'guide') renderGuide();
         else if (state.activeTab === 'record') renderRecorder();
         else if (state.activeTab === 'library') renderLibrary();
+        else if (state.activeTab === 'settings') renderSettings();
       }
 
       function buildDirectionsText(route, mode) {
@@ -2358,11 +2939,16 @@
 
       function resetDraft() {
         state.editingRouteId = null; state.draftActive = false;
+        state.oneTapFast = Boolean(state.prefs.defaultOneTap);
         state.ped.running = false; state.ped.recSegment = 0; state.ped.recTotal = 0;
         state.sensors.refHeading = null; state.sensors.pendingAutoTurn = null; state.sensors.pendingBaroDelta = 0;
         document.getElementById('banner-auto-turn').classList.add('hidden');
         document.getElementById('banner-baro-floor').classList.add('hidden');
-        state.draft = { building: '', destination: '', entrance: state.lang === 'ar' ? 'المدخل الرئيسي' : 'Main Entrance', buildingPhoto: null, startFloor: 0, steps: [] };
+        state.draft = {
+          building: '', destination: '',
+          entrance: state.lang === 'ar' ? 'المدخل الرئيسي' : 'Main Entrance',
+          buildingPhoto: null, startFloor: Number(state.prefs.defaultStartFloor) || 0, steps: []
+        };
         syncSensors(); syncWakeLock(); syncLiveNotification();
       }
 
@@ -2388,14 +2974,6 @@
       document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
       document.getElementById('btn-empty-record').addEventListener('click', () => { resetDraft(); switchTab('record'); });
       document.getElementById('btn-quick-new').addEventListener('click', () => { resetDraft(); switchTab('record'); });
-      document.getElementById('btn-lang-toggle').addEventListener('click', () => applyLanguage(state.lang === 'ar' ? 'en' : 'ar'));
-      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
-        const cur = document.documentElement.getAttribute('data-theme');
-        const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const next = (cur === 'dark' || (!cur && sysDark)) ? 'light' : 'dark';
-        try { window.localStorage.setItem(THEME_KEY, next); } catch (e) {}
-        applyTheme(next); renderAll();
-      });
 
       // Guide Events
       document.getElementById('btn-open-route-picker').addEventListener('click', () => {
@@ -2778,21 +3356,9 @@
           { label: ar ? 'مسار مبنى جديد' : 'New Building Route', onClick: () => { resetDraft(); switchTab('record'); } },
           { label: t('park_sheet_title'), onClick: openParkingSheet },
           { label: t('import_code_title'), onClick: () => document.getElementById('sheet-import-code').classList.remove('hidden') },
-          {
-            label: ar ? 'تصدير نسخة احتياطية (JSON)' : 'Export Backup (JSON)',
-            onClick: () => {
-              const payload = JSON.stringify(state.routes, null, 2);
-              if (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function') {
-                window.AndroidBridge.shareText('Way In Out Backup (JSON)', payload); showToast(ar ? 'فتح المشاركة' : 'Opening share sheet'); return;
-              }
-              const blob = new Blob([payload], { type: 'application/json' });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a'); a.href = url; a.download = 'way-in-out-backup.json';
-              document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-              showToast(ar ? 'تم تنزيل النسخة الاحتياطية' : 'Backup downloaded');
-            }
-          },
-          { label: ar ? 'استيراد نسخة احتياطية (JSON)' : 'Import Backup (JSON)', onClick: () => document.getElementById('input-import-json').click() }
+          { label: ar ? 'حفظ نسخة احتياطية (JSON)' : 'Save Backup (JSON)', onClick: () => exportFullBackup('save') },
+          { label: ar ? 'استعادة نسخة احتياطية (JSON)' : 'Restore Backup (JSON)', onClick: () => document.getElementById('input-import-json').click() },
+          { label: t('nav_settings'), onClick: () => switchTab('settings') }
         ]);
       });
 
@@ -2802,23 +3368,139 @@
         r.onload = (ev) => {
           try {
             const parsed = JSON.parse(ev.target.result);
-            if (!Array.isArray(parsed)) throw new Error();
-            const ids = new Set(state.routes.map(x => x.id)); let added = 0;
-            parsed.forEach(item => {
-              if (item && item.building && item.destination && Array.isArray(item.steps)) {
-                const id = ids.has(item.id) ? ('imp-' + Date.now() + '-' + added) : (item.id || 'imp-' + Date.now());
-                state.routes.unshift({ ...item, id }); added++;
-              }
-            });
-            saveStorage(state.routes); renderAll();
-            showToast(state.lang === 'ar' ? `تم استيراد ${added} مسار` : `Imported ${added} route(s)`);
-          } catch (err) { showToast(state.lang === 'ar' ? 'ملف غير صالح' : 'Invalid backup file'); }
+            openRestoreSheet(parsed);
+          } catch (err) {
+            showToast(state.lang === 'ar' ? 'ملف النسخة الاحتياطية غير صالح' : 'Invalid backup file');
+          }
         };
         r.readAsText(f); e.target.value = '';
       });
 
+      // Settings View Events
+      document.querySelectorAll('.set-lang-btn').forEach(b => b.addEventListener('click', () => {
+        applyLanguage(b.dataset.setLang);
+        showToast(state.lang === 'ar' ? 'تم تغيير اللغة إلى العربية' : 'Language switched to English');
+      }));
+      document.querySelectorAll('.set-theme-btn').forEach(b => b.addEventListener('click', () => {
+        applyTheme(b.dataset.setTheme, undefined, undefined);
+        savePrefs();
+        renderSettings();
+      }));
+      document.querySelectorAll('.set-scale-btn').forEach(b => b.addEventListener('click', () => {
+        applyTheme(undefined, undefined, b.dataset.setScale);
+        savePrefs();
+        renderSettings();
+      }));
+      document.getElementById('settings-palette-grid').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-set-palette]'); if (!b) return;
+        applyTheme(undefined, b.dataset.setPalette, undefined);
+        savePrefs();
+        renderSettings();
+      });
+      document.querySelectorAll('.set-sens-btn').forEach(b => b.addEventListener('click', () => {
+        applyStepSensitivity(b.dataset.setSens);
+        showToast(sensitivityLabel());
+      }));
+      document.querySelectorAll('.set-pct-btn').forEach(b => b.addEventListener('click', () => {
+        state.prefs.turnAlertPct = Number(b.dataset.setPct) || 85;
+        savePrefs();
+        renderSettings();
+      }));
+
+      document.getElementById('sw-auto-guide-steps').addEventListener('click', () => {
+        state.prefs.autoGuideSteps = state.prefs.autoGuideSteps === false;
+        state.ped.guideRunning = state.prefs.autoGuideSteps;
+        savePrefs(); syncSensors(); renderSettings();
+      });
+      document.getElementById('sw-haptic-alert').addEventListener('click', () => {
+        state.prefs.hapticTurnAlert = state.prefs.hapticTurnAlert === false;
+        savePrefs(); renderSettings();
+        if (state.prefs.hapticTurnAlert) vibrateFeedback('tick');
+      });
+      document.getElementById('sw-compass').addEventListener('click', () => {
+        state.prefs.compassEnabled = state.prefs.compassEnabled === false;
+        savePrefs(); syncSensors(); renderSettings();
+      });
+      document.getElementById('sw-baro').addEventListener('click', () => {
+        state.prefs.barometerEnabled = state.prefs.barometerEnabled === false;
+        savePrefs(); syncSensors(); renderSettings();
+      });
+      document.getElementById('sw-default-onetap').addEventListener('click', () => {
+        state.prefs.defaultOneTap = !state.prefs.defaultOneTap;
+        state.oneTapFast = state.prefs.defaultOneTap;
+        savePrefs(); renderSettings();
+      });
+      document.getElementById('sw-voice').addEventListener('click', () => {
+        state.voiceEnabled = !state.voiceEnabled;
+        state.prefs.voiceEnabled = state.voiceEnabled;
+        savePrefs(); renderSettings();
+      });
+      document.getElementById('sw-awake').addEventListener('click', () => {
+        state.keepAwake = !state.keepAwake;
+        state.prefs.keepAwake = state.keepAwake;
+        savePrefs(); syncWakeLock(); renderSettings();
+      });
+      document.getElementById('sw-notif').addEventListener('click', () => {
+        state.liveNotif = !state.liveNotif;
+        state.prefs.liveNotif = state.liveNotif;
+        savePrefs(); syncLiveNotification(); renderSettings();
+      });
+      document.getElementById('settings-default-floors').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-def-floor]'); if (!b) return;
+        state.prefs.defaultStartFloor = Number(b.dataset.defFloor);
+        if (!state.draftActive) state.draft.startFloor = state.prefs.defaultStartFloor;
+        savePrefs(); renderSettings();
+      });
+
+      // Settings Backup & Restore Buttons
+      document.getElementById('btn-settings-backup').addEventListener('click', () => exportFullBackup('save'));
+      document.getElementById('btn-settings-share-backup').addEventListener('click', () => exportFullBackup('share'));
+      document.getElementById('btn-settings-restore').addEventListener('click', () => document.getElementById('input-import-json').click());
+      document.getElementById('btn-settings-import-code').addEventListener('click', () => document.getElementById('sheet-import-code').classList.remove('hidden'));
+
+      document.getElementById('btn-settings-reset-demos').addEventListener('click', () => {
+        const existing = new Set(state.routes.map(r => r.id));
+        let added = 0;
+        JSON.parse(JSON.stringify(DEMO_ROUTES)).forEach(d => {
+          if (!existing.has(d.id)) { state.routes.push(d); added++; }
+        });
+        saveStorage(state.routes);
+        if (!state.selectedRouteId && state.routes.length) state.selectedRouteId = state.routes[0].id;
+        renderAll();
+        showToast(state.lang === 'ar'
+          ? (added ? 'تمت استعادة المسارات التجريبية' : 'المسارات التجريبية موجودة بالفعل')
+          : (added ? 'Demo routes restored' : 'Demo routes are already present'));
+      });
+      document.getElementById('btn-settings-clear-all').addEventListener('click', () => {
+        const ar = state.lang === 'ar';
+        openConfirm(
+          ar ? 'مسح جميع المسارات' : 'Clear All Routes',
+          ar ? 'سيتم حذف جميع المسارات والمباني المحفوظة نهائياً. يُنصح بحفظ نسخة احتياطية أولاً!' : 'All saved buildings and routes will be permanently deleted. Consider saving a backup first!',
+          () => {
+            state.routes = [];
+            state.selectedRouteId = null;
+            state.guideStepIdx = 0;
+            saveStorage(state.routes);
+            renderAll();
+            showToast(ar ? 'تم مسح جميع المسارات' : 'All routes cleared');
+          }
+        );
+      });
+
+      // Restore Sheet Events
+      document.getElementById('btn-close-restore').addEventListener('click', () => {
+        state.pendingRestore = null;
+        document.getElementById('sheet-restore-mode').classList.add('hidden');
+      });
+      document.getElementById('sw-restore-prefs').addEventListener('click', () => {
+        state.restoreIncludePrefs = !state.restoreIncludePrefs;
+        document.getElementById('sw-restore-prefs').setAttribute('aria-checked', state.restoreIncludePrefs ? 'true' : 'false');
+      });
+      document.getElementById('btn-restore-merge').addEventListener('click', () => executeRestore('merge'));
+      document.getElementById('btn-restore-replace').addEventListener('click', () => executeRestore('replace'));
+
       // Global Backdrop Close & Confirm
-      ['sheet-composer', 'sheet-parking', 'sheet-qr', 'sheet-import-code', 'sheet-finish', 'sheet-routes', 'sheet-actions', 'sheet-confirm', 'photo-modal'].forEach(id => {
+      ['sheet-composer', 'sheet-parking', 'sheet-qr', 'sheet-import-code', 'sheet-restore-mode', 'sheet-finish', 'sheet-routes', 'sheet-actions', 'sheet-confirm', 'photo-modal'].forEach(id => {
         document.getElementById(id).addEventListener('click', (e) => {
           if (e.target.id === id) {
             if (id === 'sheet-composer' && state.isRecordingVoice) toggleVoiceNoteRecording();
@@ -2845,7 +3527,7 @@
         else if (e.key === prevKey) document.getElementById('btn-prev-step').click();
       });
 
-      try { applyTheme(window.localStorage.getItem(THEME_KEY)); } catch (e) { applyTheme(null); }
+      applyTheme(state.prefs.themeMode, state.prefs.palette, state.prefs.textScale);
       applyLanguage(state.lang);
       switchTab('guide');
     })();

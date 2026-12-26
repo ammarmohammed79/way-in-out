@@ -59,6 +59,9 @@ public class CameraFileProvider extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
+        if (uri != null && uri.getLastPathSegment() != null && uri.getLastPathSegment().endsWith(".json")) {
+            return "application/json";
+        }
         return "image/jpeg";
     }
 

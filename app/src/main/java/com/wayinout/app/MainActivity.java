@@ -33,6 +33,7 @@ import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -45,7 +46,10 @@ import android.widget.FrameLayout;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Locale;
@@ -55,6 +59,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
     private static final int CAMERA_CAPTURE_REQUEST_CODE = 1002;
     private static final int SPEECH_REQUEST_CODE = 1003;
+    private static final int BACKUP_SAVE_REQUEST_CODE = 1004;
     private static final int PERM_ACTIVITY_REQ = 2001;
     private static final int PERM_AUDIO_REQ = 2002;
     private static final int PERM_NOTIF_REQ = 2003;
@@ -64,6 +69,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private static final String NOTIF_CHANNEL_ID = "wayinout_nav";
     private static final int NOTIF_ID = 4041;
 
+    private FrameLayout rootLayout;
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private TextToSpeech textToSpeech;
@@ -71,6 +77,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private String currentLang = "en";
 
     private String pendingCameraSlot = "step";
+    private String pendingBackupJson = null;
     private boolean pendingStartVoiceAfterPerm = false;
     private boolean askedActivityPerm = false;
     private String pendingNotifTitle = null;
@@ -132,9 +139,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        FrameLayout root = new FrameLayout(this);
+        rootLayout = new FrameLayout(this);
         boolean dark = isNightMode();
-        root.setBackgroundColor(dark ? Color.parseColor("#121110") : Color.parseColor("#FBF8F6"));
+        rootLayout.setBackgroundColor(dark ? Color.parseColor("#121110") : Color.parseColor("#FBF8F6"));
 
         webView = new WebView(this);
         webView.setLayoutParams(new FrameLayout.LayoutParams(
@@ -143,7 +150,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         ));
         webView.setBackgroundColor(dark ? Color.parseColor("#121110") : Color.parseColor("#FBF8F6"));
 
-        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+        rootLayout.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
             public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -161,8 +168,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
         });
 
-        root.addView(webView);
-        setContentView(root);
+        rootLayout.addView(webView);
+        setContentView(rootLayout);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -193,7 +200,16 @@ public class MainActivity extends Activity implements SensorEventListener {
                 Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 String[] acceptTypes = fileChooserParams != null ? fileChooserParams.getAcceptTypes() : null;
-                if (acceptTypes != null && acceptTypes.length > 0 && acceptTypes[0] != null && !acceptTypes[0].isEmpty()) {
+                boolean wantsJson = false;
+                if (acceptTypes != null) {
+                    for (String a : acceptTypes) {
+                        if (a != null && a.toLowerCase(Locale.US).contains("json")) {
+                            wantsJson = true;
+                            break;
+                        }
+                    }
+                }
+                if (!wantsJson && acceptTypes != null && acceptTypes.length > 0 && acceptTypes[0] != null && !acceptTypes[0].isEmpty()) {
                     intent.setType(acceptTypes[0]);
                 } else {
                     intent.setType("*/*");
@@ -905,6 +921,22 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
             return;
         }
+        if (requestCode == BACKUP_SAVE_REQUEST_CODE) {
+            boolean saved = false;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingBackupJson != null) {
+                try (OutputStream os = getContentResolver().openOutputStream(data.getData())) {
+                    if (os != null) {
+                        os.write(pendingBackupJson.getBytes(StandardCharsets.UTF_8));
+                        os.flush();
+                        saved = true;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            pendingBackupJson = null;
+            evalJs("window.onNativeBackupSaved && window.onNativeBackupSaved(" + saved + ");");
+            return;
+        }
         if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
             if (filePathCallback != null) {
                 Uri[] results = null;
@@ -917,6 +949,65 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    private void saveBackupToDevice(String filename, String json) {
+        try {
+            pendingBackupJson = json != null ? json : "[]";
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/json");
+            intent.putExtra(Intent.EXTRA_TITLE, (filename != null && !filename.isEmpty()) ? filename : "way-in-out-backup.json");
+            startActivityForResult(intent, BACKUP_SAVE_REQUEST_CODE);
+        } catch (Exception e) {
+            pendingBackupJson = null;
+            evalJs("window.onNativeBackupSaved && window.onNativeBackupSaved(false);");
+        }
+    }
+
+    private void shareBackupFileInternal(String filename, String json) {
+        try {
+            String safeName = (filename != null && filename.endsWith(".json")) ? filename : "way-in-out-backup.json";
+            File outFile = CameraFileProvider.getCaptureFile(this, safeName);
+            try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                fos.write((json != null ? json : "[]").getBytes(StandardCharsets.UTF_8));
+                fos.flush();
+            }
+            Uri uri = CameraFileProvider.getCaptureUri(safeName);
+            Intent sendIntent = new Intent(Intent.ACTION_SEND);
+            sendIntent.setType("application/json");
+            sendIntent.putExtra(Intent.EXTRA_SUBJECT, "Way In Out Backup");
+            sendIntent.putExtra(Intent.EXTRA_STREAM, uri);
+            sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            sendIntent.setClipData(ClipData.newRawUri("backup", uri));
+            startActivity(Intent.createChooser(sendIntent, "Share Backup"));
+        } catch (Exception e) {
+            evalJs("window.onNativeBackupSaved && window.onNativeBackupSaved(false);");
+        }
+    }
+
+    private void applySystemBarTheme(boolean dark, String bgHex) {
+        try {
+            int color = Color.parseColor((bgHex != null && bgHex.startsWith("#")) ? bgHex : (dark ? "#121110" : "#FBF8F6"));
+            if (rootLayout != null) rootLayout.setBackgroundColor(color);
+            if (webView != null) webView.setBackgroundColor(color);
+            getWindow().setStatusBarColor(color);
+            getWindow().setNavigationBarColor(color);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowInsetsController ctrl = getWindow().getInsetsController();
+                if (ctrl != null) {
+                    int flags = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    ctrl.setSystemBarsAppearance(dark ? 0 : flags, flags);
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                View decor = getWindow().getDecorView();
+                int vis = decor.getSystemUiVisibility();
+                if (dark) vis &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                else vis |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                decor.setSystemUiVisibility(vis);
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -961,6 +1052,27 @@ public class MainActivity extends Activity implements SensorEventListener {
         public void takePhoto(final String slot) {
             runOnUiThread(new Runnable() {
                 @Override public void run() { launchQuickCamera(slot); }
+            });
+        }
+
+        @JavascriptInterface
+        public void saveBackupFile(final String filename, final String jsonContent) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { saveBackupToDevice(filename, jsonContent); }
+            });
+        }
+
+        @JavascriptInterface
+        public void shareBackupFile(final String filename, final String jsonContent) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { shareBackupFileInternal(filename, jsonContent); }
+            });
+        }
+
+        @JavascriptInterface
+        public void setSystemBarTheme(final boolean dark, final String bgHex) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { applySystemBarTheme(dark, bgHex); }
             });
         }
 
