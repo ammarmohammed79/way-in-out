@@ -46,6 +46,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Locale;
 
@@ -71,6 +72,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private String pendingCameraSlot = "step";
     private boolean pendingStartVoiceAfterPerm = false;
+    private boolean askedActivityPerm = false;
     private String pendingNotifTitle = null;
     private String pendingNotifBody = null;
 
@@ -78,9 +80,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     private MediaRecorder mediaRecorder;
     private boolean isRecordingAudio = false;
 
-    // Multi-Sensor Fusion (Steps + Compass + Barometer)
+    // Multi-Sensor Fusion (Hybrid Steps + Compass + Barometer)
     private SensorManager sensorManager;
     private Sensor stepDetectorSensor;
+    private Sensor stepCounterSensor;
+    private Sensor gravitySensor;
     private Sensor linearAccelSensor;
     private Sensor accelerometerSensor;
     private Sensor rotationVectorSensor;
@@ -91,11 +95,22 @@ public class MainActivity extends Activity implements SensorEventListener {
     private boolean compassRequested = false;
     private boolean barometerRequested = false;
     private String activeStepSource = "none";
+    private String stepSensitivity = "normal"; // "high" | "normal" | "low"
 
-    // Enhanced Peak-Valley Cadence Step Filter (fallback when HW step detector unavailable)
-    private float filteredGravity = 9.81f;
-    private boolean stepPeakArmed = false;
-    private long lastStepMs = 0L;
+    // Gravity-Projected Vertical IMU Step Filter + Hardware Step Reconciliation
+    private final float[] gravVec = new float[]{0f, 0f, 9.81f};
+    private boolean gravInit = false;
+    private boolean useDedicatedGravity = false;
+    private boolean imuPedometerActive = false;
+    private boolean hwPedometerActive = false;
+    private float lastStepCounterVal = -1f;
+    private float smoothVert = 0f;
+    private float peakVal = 0f;
+    private long peakMs = 0L;
+    private boolean trackingPeak = false;
+    private long lastAnyStepMs = 0L;
+    private final ArrayDeque<Long> recentImuSteps = new ArrayDeque<>();
+    private final ArrayDeque<Long> recentHwSteps = new ArrayDeque<>();
 
     // Compass smoothing
     private final float[] rotMatrix = new float[9];
@@ -205,6 +220,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
         if (sensorManager != null) {
             stepDetectorSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR);
+            stepCounterSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+            gravitySensor = sensorManager.getDefaultSensor(Sensor.TYPE_GRAVITY);
             linearAccelSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION);
             accelerometerSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
             rotationVectorSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
@@ -235,30 +252,68 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     // ==========================================================
-    // SENSORS REGISTRATION & FUSION
+    // SENSORS REGISTRATION & HYBRID STEP FUSION
     // ==========================================================
     private boolean hasActivityPermission() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true;
         return checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED;
     }
 
+    private void resetStepFilterState() {
+        gravInit = false;
+        smoothVert = 0f;
+        peakVal = 0f;
+        peakMs = 0L;
+        trackingPeak = false;
+        lastStepCounterVal = -1f;
+        recentImuSteps.clear();
+        recentHwSteps.clear();
+    }
+
     private void refreshSensors() {
         if (sensorManager == null) return;
         sensorManager.unregisterListener(this);
         activeStepSource = "none";
+        imuPedometerActive = false;
+        hwPedometerActive = false;
+        useDedicatedGravity = false;
+        boolean accelRegistered = false;
 
         if (pedometerRequested) {
-            if (stepDetectorSensor != null && hasActivityPermission()) {
-                sensorManager.registerListener(this, stepDetectorSensor, SensorManager.SENSOR_DELAY_FASTEST);
+            resetStepFilterState();
+
+            // 1. Always arm Gravity-Projected Vertical IMU for instant step #1 response
+            if (gravitySensor != null && linearAccelSensor != null) {
+                boolean gOk = sensorManager.registerListener(this, gravitySensor, SensorManager.SENSOR_DELAY_GAME, 0);
+                boolean lOk = sensorManager.registerListener(this, linearAccelSensor, SensorManager.SENSOR_DELAY_GAME, 0);
+                if (gOk && lOk) {
+                    useDedicatedGravity = true;
+                    imuPedometerActive = true;
+                }
+            }
+            if (!imuPedometerActive && accelerometerSensor != null) {
+                if (sensorManager.registerListener(this, accelerometerSensor, SensorManager.SENSOR_DELAY_GAME, 0)) {
+                    accelRegistered = true;
+                    imuPedometerActive = true;
+                }
+            }
+
+            // 2. Also fuse Hardware Step Detector (or Step Counter) with zero batch latency when permitted
+            if (hasActivityPermission()) {
+                if (stepDetectorSensor != null) {
+                    hwPedometerActive = sensorManager.registerListener(this, stepDetectorSensor, SensorManager.SENSOR_DELAY_FASTEST, 0);
+                } else if (stepCounterSensor != null) {
+                    hwPedometerActive = sensorManager.registerListener(this, stepCounterSensor, SensorManager.SENSOR_DELAY_FASTEST, 0);
+                }
+            }
+
+            if (hwPedometerActive && imuPedometerActive) {
+                activeStepSource = "hybrid";
+            } else if (hwPedometerActive) {
                 activeStepSource = "hw_step";
-            } else if (linearAccelSensor != null) {
-                stepPeakArmed = false;
-                sensorManager.registerListener(this, linearAccelSensor, SensorManager.SENSOR_DELAY_GAME);
-                activeStepSource = "linear_accel";
-            } else if (accelerometerSensor != null) {
-                filteredGravity = 9.81f;
-                stepPeakArmed = false;
-                sensorManager.registerListener(this, accelerometerSensor, SensorManager.SENSOR_DELAY_GAME);
+            } else if (useDedicatedGravity) {
+                activeStepSource = "vertical_imu";
+            } else if (imuPedometerActive) {
                 activeStepSource = "accel";
             }
         }
@@ -267,7 +322,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (rotationVectorSensor != null) {
                 sensorManager.registerListener(this, rotationVectorSensor, SensorManager.SENSOR_DELAY_UI);
             } else {
-                if (accelerometerSensor != null) {
+                if (accelerometerSensor != null && !accelRegistered) {
                     sensorManager.registerListener(this, accelerometerSensor, SensorManager.SENSOR_DELAY_UI);
                 }
                 if (magnetometerSensor != null) {
@@ -288,11 +343,98 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void pushSensorInfo() {
         final String js = "window.onNativeSensorStatus && window.onNativeSensorStatus({"
                 + "stepSource:'" + activeStepSource + "',"
-                + "hasHwStep:" + (stepDetectorSensor != null) + ","
+                + "sensitivity:'" + stepSensitivity + "',"
+                + "hasHwStep:" + (stepDetectorSensor != null || stepCounterSensor != null) + ","
                 + "hasCompass:" + (rotationVectorSensor != null || magnetometerSensor != null) + ","
                 + "hasBarometer:" + (pressureSensor != null)
                 + "});";
         evalJs(js);
+    }
+
+    private void pruneOldTimestamps(ArrayDeque<Long> q, long now, long maxAgeMs) {
+        while (!q.isEmpty() && (now - q.peekFirst()) > maxAgeMs) {
+            q.removeFirst();
+        }
+    }
+
+    private void onImuStepCandidate(long now) {
+        pruneOldTimestamps(recentHwSteps, now, 1000L);
+        if (!recentHwSteps.isEmpty()) {
+            // Hardware step sensor already emitted this step just before the IMU valley finished
+            recentHwSteps.removeFirst();
+            return;
+        }
+        lastAnyStepMs = now;
+        pruneOldTimestamps(recentImuSteps, now, 4500L);
+        recentImuSteps.addLast(now);
+        emitStep(1);
+    }
+
+    private void onHwStepEvents(int count, long now) {
+        if (count <= 0) return;
+        pruneOldTimestamps(recentImuSteps, now, 4500L);
+        int toEmit = 0;
+        for (int i = 0; i < count; i++) {
+            if (!recentImuSteps.isEmpty()) {
+                // Reconcile against IMU step already displayed immediately to the user
+                recentImuSteps.removeFirst();
+            } else {
+                toEmit++;
+            }
+        }
+        if (toEmit > 0) {
+            lastAnyStepMs = now;
+            pruneOldTimestamps(recentHwSteps, now, 1000L);
+            for (int i = 0; i < toEmit; i++) {
+                recentHwSteps.addLast(now);
+            }
+            emitStep(toEmit);
+        }
+    }
+
+    private void processVerticalAccel(float rawVert, long now) {
+        // Low-pass smooth (~5 Hz at 50 Hz sample rate) to remove screen-tap spikes while keeping 1-3 Hz gait wave
+        smoothVert = 0.62f * smoothVert + 0.38f * rawVert;
+
+        final float peakMin;
+        final float valleyMax;
+        final float minSwing;
+        if ("high".equals(stepSensitivity)) {
+            peakMin = 0.40f;
+            valleyMax = -0.22f;
+            minSwing = 0.75f;
+        } else if ("low".equals(stepSensitivity)) {
+            peakMin = 0.90f;
+            valleyMax = -0.48f;
+            minSwing = 1.55f;
+        } else {
+            peakMin = 0.56f;
+            valleyMax = -0.30f;
+            minSwing = 1.02f;
+        }
+
+        if (!trackingPeak) {
+            if (smoothVert >= peakMin) {
+                trackingPeak = true;
+                peakVal = smoothVert;
+                peakMs = now;
+            }
+        } else {
+            if (smoothVert > peakVal) {
+                peakVal = smoothVert;
+                peakMs = now;
+            } else if (now - peakMs > 780L) {
+                // Discard stale bump without a walking valley
+                trackingPeak = false;
+            } else if (smoothVert <= valleyMax) {
+                long dt = now - peakMs;
+                float swing = peakVal - smoothVert;
+                trackingPeak = false;
+                if (dt >= 70L && swing >= minSwing && (now - lastAnyStepMs >= 260L)) {
+                    onImuStepCandidate(now);
+                }
+            }
+        }
     }
 
     @Override
@@ -300,48 +442,67 @@ public class MainActivity extends Activity implements SensorEventListener {
         int type = event.sensor.getType();
         long now = System.currentTimeMillis();
 
-        // 1. Hardware Step Detector (highest accuracy!)
-        if (type == Sensor.TYPE_STEP_DETECTOR && pedometerRequested && "hw_step".equals(activeStepSource)) {
-            emitStep(1);
+        // 1. Hardware Step Detector / Step Counter (fused & reconciled with Vertical IMU)
+        if (type == Sensor.TYPE_STEP_DETECTOR && pedometerRequested && hwPedometerActive) {
+            onHwStepEvents(1, now);
             return;
         }
-
-        // 2. Sensor-fused Linear Acceleration (gravity already removed by gyroscope/IMU!)
-        if (type == Sensor.TYPE_LINEAR_ACCELERATION && pedometerRequested && "linear_accel".equals(activeStepSource)) {
-            float x = event.values[0], y = event.values[1], z = event.values[2];
-            float mag = (float) Math.sqrt(x * x + y * y + z * z);
-            if (mag > 1.85f && !stepPeakArmed) {
-                stepPeakArmed = true;
-                if (now - lastStepMs > 300L) {
-                    lastStepMs = now;
-                    emitStep(1);
+        if (type == Sensor.TYPE_STEP_COUNTER && pedometerRequested && hwPedometerActive) {
+            float v = event.values[0];
+            if (lastStepCounterVal < 0f) {
+                lastStepCounterVal = v;
+            } else {
+                int delta = Math.round(v - lastStepCounterVal);
+                lastStepCounterVal = v;
+                if (delta > 0 && delta <= 20) {
+                    onHwStepEvents(delta, now);
                 }
-            } else if (mag < 0.55f) {
-                stepPeakArmed = false;
             }
             return;
         }
 
-        // 3. Filtered Accelerometer (fallback + magnetometer compass support)
+        // 2. Gravity-Projected Vertical IMU (gyro-stabilized Gravity + Linear Acceleration)
+        if (type == Sensor.TYPE_GRAVITY && pedometerRequested && useDedicatedGravity) {
+            gravVec[0] = event.values[0];
+            gravVec[1] = event.values[1];
+            gravVec[2] = event.values[2];
+            gravInit = true;
+            return;
+        }
+
+        if (type == Sensor.TYPE_LINEAR_ACCELERATION && pedometerRequested && imuPedometerActive && useDedicatedGravity) {
+            if (!gravInit) return;
+            float gNorm = (float) Math.sqrt(gravVec[0] * gravVec[0] + gravVec[1] * gravVec[1] + gravVec[2] * gravVec[2]);
+            if (gNorm < 1f) return;
+            float vert = (event.values[0] * gravVec[0] + event.values[1] * gravVec[1] + event.values[2] * gravVec[2]) / gNorm;
+            processVerticalAccel(vert, now);
+            return;
+        }
+
+        // 3. 3D Gravity-Separated Accelerometer (works on 100% of Android devices + fallback compass)
         if (type == Sensor.TYPE_ACCELEROMETER) {
             if (compassRequested && rotationVectorSensor == null) {
                 System.arraycopy(event.values, 0, lastAccel, 0, 3);
                 hasAccel = true;
                 computeFallbackCompass(now);
             }
-            if (pedometerRequested && "accel".equals(activeStepSource)) {
-                float x = event.values[0], y = event.values[1], z = event.values[2];
-                float mag = (float) Math.sqrt(x * x + y * y + z * z);
-                filteredGravity = 0.88f * filteredGravity + 0.12f * mag;
-                float delta = mag - filteredGravity;
-                if (delta > 1.65f && !stepPeakArmed) {
-                    stepPeakArmed = true;
-                    if (now - lastStepMs > 310L) {
-                        lastStepMs = now;
-                        emitStep(1);
-                    }
-                } else if (delta < 0.55f) {
-                    stepPeakArmed = false;
+            if (pedometerRequested && imuPedometerActive && !useDedicatedGravity) {
+                float ax = event.values[0], ay = event.values[1], az = event.values[2];
+                if (!gravInit) {
+                    gravVec[0] = ax;
+                    gravVec[1] = ay;
+                    gravVec[2] = az;
+                    gravInit = true;
+                    return;
+                }
+                gravVec[0] = 0.92f * gravVec[0] + 0.08f * ax;
+                gravVec[1] = 0.92f * gravVec[1] + 0.08f * ay;
+                gravVec[2] = 0.92f * gravVec[2] + 0.08f * az;
+                float lx = ax - gravVec[0], ly = ay - gravVec[1], lz = az - gravVec[2];
+                float gNorm = (float) Math.sqrt(gravVec[0] * gravVec[0] + gravVec[1] * gravVec[1] + gravVec[2] * gravVec[2]);
+                if (gNorm > 1f) {
+                    float vert = (lx * gravVec[0] + ly * gravVec[1] + lz * gravVec[2]) / gNorm;
+                    processVerticalAccel(vert, now);
                 }
             }
             return;
@@ -808,13 +969,39 @@ public class MainActivity extends Activity implements SensorEventListener {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
+                    boolean changed = (pedometerRequested != ped)
+                            || (compassRequested != compass)
+                            || (barometerRequested != baro)
+                            || (ped && "none".equals(activeStepSource));
                     pedometerRequested = ped;
                     compassRequested = compass;
                     barometerRequested = baro;
-                    if (ped && stepDetectorSensor != null && !hasActivityPermission() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    if (ped && (stepDetectorSensor != null || stepCounterSensor != null)
+                            && !hasActivityPermission() && !askedActivityPerm
+                            && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        askedActivityPerm = true;
                         requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION}, PERM_ACTIVITY_REQ);
                     }
-                    refreshSensors();
+                    if (changed) {
+                        refreshSensors();
+                    } else {
+                        pushSensorInfo();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setStepSensitivity(final String level) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if ("high".equals(level) || "low".equals(level) || "normal".equals(level)) {
+                        stepSensitivity = level;
+                    } else {
+                        stepSensitivity = "normal";
+                    }
+                    pushSensorInfo();
                 }
             });
         }

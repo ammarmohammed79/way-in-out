@@ -135,7 +135,7 @@
                   <div class="hero-badges">
                     <span id="hero-badge" class="chip chip-primary">Turn Left</span>
                     <span id="hero-mirror-chip" class="chip hidden">Mirrored</span>
-                    <span id="hero-steps-chip" class="chip hidden">~25 steps</span>
+                    <span id="hero-steps-chip" class="chip hidden">~25 Steps</span>
                   </div>
                   <h2 id="hero-title" class="hero-title">Turn left</h2>
                   <p id="hero-detail" class="hero-detail"></p>
@@ -302,14 +302,14 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/></svg>
             </div>
             <div>
-              <div class="pedometer-num"><span id="ped-segment">0</span> <span style="font-size:12px;font-weight:600;color:var(--text-muted);" data-i18n="steps_word">steps</span></div>
-              <div class="pedometer-sub"><span data-i18n="total_word">Total</span>: <span id="ped-total">0</span> · <span id="ped-status-text">HW Sensor</span></div>
+              <div class="pedometer-num"><span id="ped-segment">0</span> <span style="font-size:12px;font-weight:600;color:var(--text-muted);" data-i18n="steps_word">Steps</span></div>
+              <div class="pedometer-sub"><span data-i18n="total_word">Total</span>: <span id="ped-total">0</span> · <span id="ped-status-text" style="white-space:nowrap;">HW + IMU</span> · <button id="btn-ped-sens" type="button" style="font-weight:700;color:var(--primary);text-decoration:underline;text-underline-offset:2px;white-space:nowrap;">Normal</button></div>
             </div>
           </div>
           <div class="pedometer-actions">
             <button id="btn-ped-plus" type="button" class="btn btn-tonal btn-sm" style="height:34px;padding:0 11px;">+1</button>
             <button id="btn-ped-toggle" type="button" class="btn btn-soft-go btn-sm" style="height:34px;padding:0 11px;">Pause</button>
-            <button id="btn-ped-reset" type="button" class="icon-btn" style="width:34px;height:34px;" title="Reset segment steps" aria-label="Reset steps">
+            <button id="btn-ped-reset" type="button" class="icon-btn" style="width:34px;height:34px;" title="Reset segment Steps" aria-label="Reset Steps">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
             </button>
           </div>
@@ -783,7 +783,7 @@
           building_name: 'Building Name', building_photo: 'Building Photo (optional)', take_building_photo: 'Take Building Photo', retake_photo: 'Retake Photo', remove: 'Remove',
           starting_floor: 'Starting Floor', entry_point: 'Entry Point (optional)', start_walking: 'Start Walking & Logging',
           tap_as_you_walk: 'Tap as You Walk', edit_info: 'Edit Info', log_now: 'Log Now',
-          steps_word: 'steps', total_word: 'Total', logged_steps: 'Logged Steps', live_map: 'Live Map',
+          steps_word: 'Steps', total_word: 'Total', logged_steps: 'Logged Steps', live_map: 'Live Map',
           rec_empty_hint: 'Tap any button above to log your first turn, stair, or checkpoint.',
           act_straight: 'Straight', act_left: 'Turn Left', act_right: 'Turn Right', act_elevator: 'Elevator', act_stairs: 'Stairs', act_escalator: 'Escalator',
           act_door: 'Door', act_bridge: 'Bridge / Hall', act_ramp: 'Ramp', act_junction: 'Junction', act_security: 'Security', act_lobby: 'Lobby / Hall',
@@ -883,7 +883,7 @@
       function mirrorSide(side) { return side === 'right' ? 'left' : (side === 'left' ? 'right' : 'front'); }
       function distLabel(d) {
         if (state.lang === 'ar') return d === 'short' ? 'قصير (~10 خطوات)' : (d === 'long' ? 'طويل (~50 خطوة)' : 'متوسط (~25 خطوة)');
-        return d === 'short' ? 'Short (~10 steps)' : (d === 'long' ? 'Long (~50 steps)' : 'Medium (~25 steps)');
+        return d === 'short' ? 'Short (~10 Steps)' : (d === 'long' ? 'Long (~50 Steps)' : 'Medium (~25 Steps)');
       }
       function headingCardinal(deg) {
         const dirs = state.lang === 'ar'
@@ -938,6 +938,10 @@
       let savedLang = 'en';
       try { savedLang = window.localStorage.getItem(LANG_KEY) || 'en'; } catch (e) {}
 
+      const SENS_KEY = 'wayinout_step_sens';
+      let savedSens = 'normal';
+      try { const s = window.localStorage.getItem(SENS_KEY); if (s === 'high' || s === 'low' || s === 'normal') savedSens = s; } catch (e) {}
+
       const state = {
         lang: savedLang === 'ar' ? 'ar' : 'en',
         activeTab: 'guide',
@@ -962,6 +966,7 @@
         // Sensors
         sensors: {
           stepSource: 'auto',
+          sensitivity: savedSens,
           heading: null,
           refHeading: null,
           pendingAutoTurn: null, // 'turn_left' | 'turn_right'
@@ -973,7 +978,7 @@
           recTotal: 0,
           guideSteps: 0,
           guideStepStart: 0,
-          guideRunning: false,
+          guideRunning: true,
           alertedForStepIdx: -1
         },
         isRecordingVoice: false,
@@ -1011,6 +1016,10 @@
         }
       }
 
+      function getRecTotalSteps() {
+        return getRouteTotalSteps(state.draft) + state.ped.recSegment;
+      }
+
       function syncLiveNotification() {
         if (!window.AndroidBridge || typeof window.AndroidBridge.updateLiveNotification !== 'function') return;
         if (!state.liveNotif) {
@@ -1020,7 +1029,7 @@
         if (state.activeTab === 'record' && state.draftActive) {
           window.AndroidBridge.updateLiveNotification(
             `Way In Out · ${state.draft.building}`,
-            `${formatFloor(getCurrentDraftFloor())} · ${state.ped.recTotal} ${t('steps_word')}`
+            `${formatFloor(getCurrentDraftFloor())} · ${getRecTotalSteps()} ${t('steps_word')}`
           );
         } else if (state.activeTab === 'guide') {
           const r = getSelectedRoute();
@@ -1037,10 +1046,29 @@
       }
 
       // ==========================================================
-      // MULTI-SENSOR ENGINE (STEPS + COMPASS + BAROMETER)
+      // MULTI-SENSOR ENGINE (HYBRID STEPS + COMPASS + BAROMETER)
       // ==========================================================
       let webMotionBound = false, webOrientBound = false;
-      let webGrav = 9.81, webArmed = false, webLastStep = 0;
+      const webGravVec = [0, 0, 9.81];
+      let webGravInit = false, webSmoothVert = 0, webPeakVal = 0, webPeakMs = 0, webTrackingPeak = false, webLastStep = 0;
+
+      function applyStepSensitivity(level) {
+        const next = (level === 'high' || level === 'low' || level === 'normal') ? level : 'normal';
+        state.sensors.sensitivity = next;
+        try { window.localStorage.setItem(SENS_KEY, next); } catch (e) {}
+        if (window.AndroidBridge && typeof window.AndroidBridge.setStepSensitivity === 'function') {
+          try { window.AndroidBridge.setStepSensitivity(next); } catch (e) {}
+        }
+        updatePedometerUI();
+      }
+
+      function requestWebMotionPermissionIfNeeded() {
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          DeviceMotionEvent.requestPermission().then(res => {
+            if (res === 'granted') syncSensors();
+          }).catch(() => {});
+        }
+      }
 
       function syncSensors() {
         const needPed = (state.activeTab === 'record' && state.draftActive && state.ped.running) ||
@@ -1049,10 +1077,16 @@
         const needBaro = (state.activeTab === 'record' && state.draftActive);
 
         if (window.AndroidBridge && typeof window.AndroidBridge.setSensors === 'function') {
-          try { window.AndroidBridge.setSensors(needPed, needCompass, needBaro); } catch (e) {}
+          try {
+            if (typeof window.AndroidBridge.setStepSensitivity === 'function') {
+              window.AndroidBridge.setStepSensitivity(state.sensors.sensitivity);
+            }
+            window.AndroidBridge.setSensors(needPed, needCompass, needBaro);
+          } catch (e) {}
           return;
         }
         if (needPed && !webMotionBound && 'DeviceMotionEvent' in window) {
+          webGravInit = false; webSmoothVert = 0; webTrackingPeak = false;
           window.addEventListener('devicemotion', onWebMotion);
           webMotionBound = true;
         } else if (!needPed && webMotionBound) {
@@ -1070,13 +1104,42 @@
 
       function onWebMotion(e) {
         const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
-        const mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
-        webGrav = 0.88 * webGrav + 0.12 * mag;
-        const delta = mag - webGrav, now = Date.now();
-        if (delta > 1.7 && !webArmed) {
-          webArmed = true;
-          if (now - webLastStep > 310) { webLastStep = now; recordStepDelta(1); }
-        } else if (delta < 0.55) webArmed = false;
+        const ax = Number(a.x) || 0, ay = Number(a.y) || 0, az = Number(a.z) || 0;
+        if (!webGravInit) {
+          webGravVec[0] = ax; webGravVec[1] = ay; webGravVec[2] = az;
+          webGravInit = true;
+          return;
+        }
+        webGravVec[0] = 0.92 * webGravVec[0] + 0.08 * ax;
+        webGravVec[1] = 0.92 * webGravVec[1] + 0.08 * ay;
+        webGravVec[2] = 0.92 * webGravVec[2] + 0.08 * az;
+        const gNorm = Math.sqrt(webGravVec[0] ** 2 + webGravVec[1] ** 2 + webGravVec[2] ** 2);
+        if (gNorm < 1) return;
+        const lx = ax - webGravVec[0], ly = ay - webGravVec[1], lz = az - webGravVec[2];
+        const rawVert = (lx * webGravVec[0] + ly * webGravVec[1] + lz * webGravVec[2]) / gNorm;
+        webSmoothVert = 0.62 * webSmoothVert + 0.38 * rawVert;
+
+        const sens = state.sensors.sensitivity;
+        const peakMin = sens === 'high' ? 0.40 : (sens === 'low' ? 0.90 : 0.56);
+        const valleyMax = sens === 'high' ? -0.22 : (sens === 'low' ? -0.48 : -0.30);
+        const minSwing = sens === 'high' ? 0.75 : (sens === 'low' ? 1.55 : 1.02);
+        const now = Date.now();
+
+        if (!webTrackingPeak) {
+          if (webSmoothVert >= peakMin) { webTrackingPeak = true; webPeakVal = webSmoothVert; webPeakMs = now; }
+        } else {
+          if (webSmoothVert > webPeakVal) { webPeakVal = webSmoothVert; webPeakMs = now; }
+          else if (now - webPeakMs > 780) { webTrackingPeak = false; }
+          else if (webSmoothVert <= valleyMax) {
+            const dt = now - webPeakMs;
+            const swing = webPeakVal - webSmoothVert;
+            webTrackingPeak = false;
+            if (dt >= 70 && swing >= minSwing && (now - webLastStep >= 260)) {
+              webLastStep = now;
+              recordStepDelta(1);
+            }
+          }
+        }
       }
 
       function onWebOrientation(e) {
@@ -1088,6 +1151,7 @@
       window.onNativeSensorStatus = function (info) {
         if (!info) return;
         state.sensors.stepSource = info.stepSource || 'auto';
+        if (info.sensitivity) state.sensors.sensitivity = info.sensitivity;
         updatePedometerUI();
       };
 
@@ -1141,7 +1205,7 @@
         const d = Number(delta) || 1;
         if (state.activeTab === 'record' && state.draftActive && state.ped.running) {
           state.ped.recSegment += d;
-          state.ped.recTotal += d;
+          state.ped.recTotal = getRecTotalSteps();
           updatePedometerUI();
           syncLiveNotification();
         } else if (state.activeTab === 'guide' && state.ped.guideRunning) {
@@ -1174,27 +1238,40 @@
         const s = state.sensors.stepSource;
         if (state.lang === 'ar') {
           if (!state.ped.running) return 'متوقف مؤقتاً';
+          if (s === 'hybrid') return 'حساس مدمج + حركة';
           if (s === 'hw_step') return 'حساس خطوات مدمج';
-          if (s === 'linear_accel') return 'تسارع خطي ذكي';
-          if (s === 'accel') return 'حساس تسارع';
+          if (s === 'vertical_imu') return 'حساس حركة ذكي';
+          if (s === 'accel') return 'حساس تسارع ذكي';
           return 'عداد نشط';
         }
         if (!state.ped.running) return 'Paused';
+        if (s === 'hybrid') return 'HW + IMU';
         if (s === 'hw_step') return 'HW Step Sensor';
-        if (s === 'linear_accel') return 'Linear Accel';
-        if (s === 'accel') return 'Accelerometer';
+        if (s === 'vertical_imu') return 'Smart IMU';
+        if (s === 'accel') return 'Smart Accel';
         return 'Counting live';
+      }
+
+      function sensitivityLabel() {
+        const sens = state.sensors.sensitivity;
+        if (state.lang === 'ar') {
+          return sens === 'high' ? 'حساسية: عالية' : (sens === 'low' ? 'حساسية: منخفضة' : 'حساسية: عادية');
+        }
+        return sens === 'high' ? 'Sens: High' : (sens === 'low' ? 'Sens: Low' : 'Sens: Normal');
       }
 
       function updatePedometerUI() {
         const segEl = document.getElementById('ped-segment');
         const totEl = document.getElementById('ped-total');
         const stEl = document.getElementById('ped-status-text');
+        const sensEl = document.getElementById('btn-ped-sens');
         const togEl = document.getElementById('btn-ped-toggle');
         const iconEl = document.getElementById('pedometer-icon');
+        state.ped.recTotal = getRecTotalSteps();
         if (segEl) segEl.textContent = state.ped.recSegment;
         if (totEl) totEl.textContent = state.ped.recTotal;
         if (stEl) stEl.textContent = sensorSourceLabel();
+        if (sensEl) sensEl.textContent = sensitivityLabel();
         if (togEl) togEl.textContent = state.ped.running ? t('pause') : t('resume');
         if (iconEl) iconEl.classList.toggle('is-live', state.ped.running);
 
@@ -1204,7 +1281,9 @@
           const r = getSelectedRoute();
           const cur = r ? buildGuidedSteps(r, state.guideMode)[state.guideStepIdx] : null;
           const stepWalked = Math.max(0, state.ped.guideSteps - state.ped.guideStepStart);
-          gStepsEl.textContent = (cur && cur.stepsCount) ? `${stepWalked}/${cur.stepsCount}` : `${state.ped.guideSteps} ${t('steps_word')}`;
+          gStepsEl.textContent = (cur && cur.stepsCount)
+            ? `${stepWalked}/${cur.stepsCount} ${t('steps_word')}`
+            : `${state.ped.guideSteps} ${t('steps_word')}`;
         }
         if (gBtn) gBtn.className = 'chip' + (state.ped.guideRunning ? ' chip-ok' : '');
       }
@@ -1596,7 +1675,7 @@
         const fObj = buildFloorGeometry(route).get(Number(targetFloor));
         const ar = state.lang === 'ar';
         if (!fObj || fObj.nodes.length === 0) {
-          return `<div style="font-size:13px;color:var(--text-muted);padding:32px;text-align:center;">${ar ? 'سجّل خطوات لمعاينة المخطط' : 'Log steps to preview the floor schematic'}</div>`;
+          return `<div style="font-size:13px;color:var(--text-muted);padding:32px;text-align:center;">${ar ? 'سجّل خطوات لمعاينة المخطط' : 'Log Steps to preview the floor schematic'}</div>`;
         }
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
         [...fObj.nodes, ...fObj.landmarks].forEach(p => {
@@ -2359,9 +2438,10 @@
       document.getElementById('btn-mode-go').addEventListener('click', () => { state.guideMode = 'go'; state.guideStepIdx = 0; state.selectedMapFloor = null; state.ped.guideSteps = 0; state.ped.guideStepStart = 0; state.ped.alertedForStepIdx = -1; renderGuide(); });
 
       document.getElementById('btn-guide-pedometer').addEventListener('click', () => {
+        requestWebMotionPermissionIfNeeded();
         state.ped.guideRunning = !state.ped.guideRunning;
         syncSensors(); updatePedometerUI();
-        showToast(state.ped.guideRunning ? (state.lang === 'ar' ? 'عداد الخطوات يعمل' : 'Step counter active') : (state.lang === 'ar' ? 'تم إيقاف العداد' : 'Step counter paused'));
+        showToast(state.ped.guideRunning ? (state.lang === 'ar' ? 'عداد الخطوات يعمل' : 'Steps counter active') : (state.lang === 'ar' ? 'تم إيقاف العداد' : 'Steps counter paused'));
       });
 
       document.getElementById('btn-prev-step').addEventListener('click', () => {
@@ -2456,6 +2536,7 @@
       document.getElementById('btn-start-walking').addEventListener('click', () => {
         const bName = document.getElementById('rec-building').value.trim();
         if (!bName) { showToast(state.lang === 'ar' ? 'أدخل اسم المبنى أولاً' : 'Enter a building name first'); document.getElementById('rec-building').focus(); return; }
+        requestWebMotionPermissionIfNeeded();
         state.draft.building = bName;
         state.draft.entrance = document.getElementById('rec-entrance').value.trim() || (state.lang === 'ar' ? 'المدخل الرئيسي' : 'Main Entrance');
         state.draftActive = true;
@@ -2468,15 +2549,25 @@
         if (state.draft.steps.length) { state.draft.steps.pop(); renderRecorder(); showToast(state.lang === 'ar' ? 'تم التراجع' : 'Last action undone'); }
       });
       document.getElementById('btn-rec-cancel').addEventListener('click', () => {
-        openConfirm(state.lang === 'ar' ? 'مسح المسودة' : 'Discard Route', state.lang === 'ar' ? 'هل تريد مسح جميع الخطوات المسجلة؟' : 'Discard this draft and clear logged steps?', () => {
+        openConfirm(state.lang === 'ar' ? 'مسح المسودة' : 'Discard Route', state.lang === 'ar' ? 'هل تريد مسح جميع الخطوات المسجلة؟' : 'Discard this draft and clear logged Steps?', () => {
           resetDraft(); renderRecorder();
         });
       });
 
       // Pedometer & Auto-Sensor Prompt Events
-      document.getElementById('btn-ped-plus').addEventListener('click', () => { state.ped.recSegment++; state.ped.recTotal++; updatePedometerUI(); });
-      document.getElementById('btn-ped-toggle').addEventListener('click', () => { state.ped.running = !state.ped.running; syncSensors(); updatePedometerUI(); });
-      document.getElementById('btn-ped-reset').addEventListener('click', () => { state.ped.recSegment = 0; updatePedometerUI(); });
+      document.getElementById('btn-ped-plus').addEventListener('click', () => { state.ped.recSegment++; updatePedometerUI(); syncLiveNotification(); });
+      document.getElementById('btn-ped-toggle').addEventListener('click', () => {
+        requestWebMotionPermissionIfNeeded();
+        state.ped.running = !state.ped.running;
+        syncSensors(); updatePedometerUI();
+      });
+      document.getElementById('btn-ped-reset').addEventListener('click', () => { state.ped.recSegment = 0; updatePedometerUI(); syncLiveNotification(); });
+      document.getElementById('btn-ped-sens').addEventListener('click', () => {
+        const order = ['normal', 'high', 'low'];
+        const next = order[(order.indexOf(state.sensors.sensitivity) + 1) % order.length];
+        applyStepSensitivity(next);
+        showToast(sensitivityLabel());
+      });
 
       document.getElementById('btn-accept-auto-turn').addEventListener('click', () => {
         if (state.sensors.pendingAutoTurn) quickLogStep(state.sensors.pendingAutoTurn);
