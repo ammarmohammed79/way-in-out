@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Way In Out</string>
+    <string name="sc_park_short">Park Car</string>
+    <string name="sc_park_long">Save Parked Car &amp; Start Walking</string>
+    <string name="sc_new_short">New Route</string>
+    <string name="sc_new_long">Start a Building Route</string>
+    <string name="sc_exit_short">Last Exit Path</string>
+    <string name="sc_exit_long">Open Reversed Exit Path</string>
 </resources>

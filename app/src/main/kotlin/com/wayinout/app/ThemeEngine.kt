@@ -423,6 +423,30 @@ object AppIcons {
                         canvas.drawCircle(8.5f, 14f, 1.5f, fill)
                         canvas.drawCircle(14.5f, 14.5f, 1.5f, fill)
                     }
+                    "star" -> {
+                        val p = Path().apply {
+                            moveTo(12f, 2.5f); lineTo(14.9f, 8.6f); lineTo(21.5f, 9.4f)
+                            lineTo(16.6f, 14f); lineTo(17.9f, 20.6f); lineTo(12f, 17.3f)
+                            lineTo(6.1f, 20.6f); lineTo(7.4f, 14f); lineTo(2.5f, 9.4f)
+                            lineTo(9.1f, 8.6f); close()
+                        }
+                        canvas.drawPath(p, fill)
+                    }
+                    "star_outline" -> path {
+                        moveTo(12f, 2.5f); lineTo(14.9f, 8.6f); lineTo(21.5f, 9.4f)
+                        lineTo(16.6f, 14f); lineTo(17.9f, 20.6f); lineTo(12f, 17.3f)
+                        lineTo(6.1f, 20.6f); lineTo(7.4f, 14f); lineTo(2.5f, 9.4f)
+                        lineTo(9.1f, 8.6f); close()
+                    }
+                    "bolt" -> canvas.drawPath(Path().apply {
+                        moveTo(13f, 2f); lineTo(4.5f, 13.5f); lineTo(11.5f, 13.5f)
+                        lineTo(10.5f, 22f); lineTo(19.5f, 10.5f); lineTo(12.5f, 10.5f); close()
+                    }, fill)
+                    "target" -> {
+                        canvas.drawCircle(12f, 12f, 7.5f, paint)
+                        canvas.drawCircle(12f, 12f, 2.5f, fill)
+                        path { moveTo(12f, 2f); lineTo(12f, 5f); moveTo(12f, 19f); lineTo(12f, 22f); moveTo(2f, 12f); lineTo(5f, 12f); moveTo(19f, 12f); lineTo(22f, 12f) }
+                    }
                     else -> {
                         canvas.drawCircle(12f, 12f, 8.5f, paint)
                         canvas.drawPath(Path().apply { moveTo(10f, 8f); lineTo(16f, 12f); lineTo(10f, 16f); close() }, fill)

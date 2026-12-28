@@ -13,6 +13,8 @@ import android.speech.RecognizerIntent
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -43,6 +45,10 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         private const val PERM_ACTIVITY = 2001
         private const val PERM_AUDIO = 2002
         private const val PERM_NOTIF = 2003
+        private const val PERM_CAMERA = 2004
+        private const val ACTION_PARK_CAR = "com.wayinout.app.ACTION_PARK_CAR"
+        private const val ACTION_NEW_ROUTE = "com.wayinout.app.ACTION_NEW_ROUTE"
+        private const val ACTION_LAST_EXIT = "com.wayinout.app.ACTION_LAST_EXIT"
     }
 
     override lateinit var db: RouteDatabase
@@ -52,6 +58,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
 
     private lateinit var sensors: SensorEngine
     private lateinit var media: MediaHelper
+    private lateinit var instantCam: InstantCamera
 
     // Navigation & Guide State
     private var activeTab = "guide"
@@ -61,6 +68,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     private var guideSubView = "steps" // "steps" | "map2d" | "stack"
     private var selectedMapFloor: Int? = null
     private var libraryQuery = ""
+    private var libraryFilter = "all" // "all" | "fav" | category id
 
     // Recorder Draft State
     private var editingRouteId: String? = null
@@ -72,6 +80,8 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     private var draftEntrance = "Main Entrance"
     private var draftBuildingPhoto: String? = null
     private var draftStartFloor = 0
+    private var draftCategory = "general"
+    private var draftParkedAtMs: Long? = null
     private var draftSteps: MutableList<RouteStep> = mutableListOf()
 
     // Live Sensor & Pedometer State
@@ -81,6 +91,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     private var pedGuideSteps = 0
     private var pedGuideStepStart = 0
     private var alertedForStepIdx = -1
+    private var autoAdvancedForStepIdx = -1
     private var currentHeading: Int? = null
     private var refHeading: Int? = null
     private var pendingAutoTurn: String? = null
@@ -88,11 +99,14 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     private var askedActivityPerm = false
 
     // Active Sheet / Async Slots
-    private var activeCameraSlot = "step" // "building" | "parking" | "step"
+    private var activeCameraSlot = "step" // "building" | "parking" | "step" | "quick_record" | "quick_note"
+    private var sttTarget = "composer" // "composer" | "quick_record" | "quick_note"
     private var pendingBackupJson: String? = null
-    private var pendingVoiceRecordAfterPerm = false
+    private var pendingAudioAction: String? = null
+    private var pendingCameraAction: String? = null
     private var activeComposer: Dialogs.StepComposerController? = null
     private var activeParking: Dialogs.ParkingSheetController? = null
+    private var activeQuickNote: Dialogs.QuickNoteSheetController? = null
 
     // Live-updated View references (to update Steps/Compass without rebuilding the full scroll view!)
     private lateinit var rootLayout: LinearLayout
@@ -109,6 +123,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     private var recAutoTurnTv: TextView? = null
     private var recBaroBanner: LinearLayout? = null
     private var recBaroTv: TextView? = null
+    private var quickHoldBtn: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -127,12 +142,62 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         media = MediaHelper(this, db).apply {
             setTtsLanguage(prefs.lang)
         }
+        instantCam = InstantCamera(this, media)
         WalkingService.createChannel(this)
 
         buildShell()
         refreshThemeAndUi()
         syncSensors()
         syncWakeLock()
+        handleShortcutIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        if (intent != null) handleShortcutIntent(intent)
+    }
+
+    private fun handleShortcutIntent(intent: Intent?) {
+        when (intent?.action) {
+            ACTION_PARK_CAR -> {
+                switchTab("record")
+                openParkingSheet()
+            }
+            ACTION_NEW_ROUTE -> {
+                resetDraft()
+                switchTab("record")
+            }
+            ACTION_LAST_EXIT -> {
+                if (routes.isNotEmpty()) {
+                    selectedRouteId = routes.first().id
+                    guideMode = "exit"
+                    guideStepIdx = 0
+                    pedGuideSteps = 0; pedGuideStepStart = 0
+                    alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
+                }
+                switchTab("guide")
+            }
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (prefs.volumeKeysMode && event.action == KeyEvent.ACTION_DOWN) {
+            val code = event.keyCode
+            if (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN) {
+                if (activeTab == "record" && draftActive) {
+                    if (code == KeyEvent.KEYCODE_VOLUME_UP) {
+                        triggerQuickRecordInstantSnap()
+                    } else {
+                        toggleQuickRecordVoiceNote()
+                    }
+                    return true
+                } else if (activeTab == "guide" && getSelectedRoute() != null) {
+                    if (code == KeyEvent.KEYCODE_VOLUME_UP) advanceGuideStep(1) else advanceGuideStep(-1)
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     private fun buildShell() {
@@ -311,6 +376,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         recAutoTurnTv = null
         recBaroBanner = null
         recBaroTv = null
+        quickHoldBtn = null
     }
 
     // =========================================================================
@@ -322,6 +388,41 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         if (found != null) return found
         selectedRouteId = routes[0].id
         return routes[0]
+    }
+
+    private fun announceGuideStep(step: GuidedStep) {
+        if (prefs.voiceEnabled) {
+            media.speak("${step.title}. ${step.detail}")
+        }
+        if (prefs.autoPlayVoiceNotes && !step.audioPath.isNullOrEmpty()) {
+            val delay = if (prefs.voiceEnabled) 1200L else 120L
+            rootLayout.postDelayed({
+                if (activeTab == "guide") media.playAudio(step.audioPath)
+            }, delay)
+        }
+    }
+
+    private fun advanceGuideStep(delta: Int) {
+        val route = getSelectedRoute() ?: return
+        val guided = RouteEngine.buildGuidedSteps(route, guideMode, prefs.lang)
+        val target = guideStepIdx + delta
+        if (target in guided.indices) {
+            guideStepIdx = target
+            selectedMapFloor = null
+            pedGuideStepStart = pedGuideSteps
+            alertedForStepIdx = -1
+            autoAdvancedForStepIdx = -1
+            media.vibrate("tick")
+            renderActiveTab()
+            announceGuideStep(guided[guideStepIdx])
+        } else if (delta > 0 && guideMode == "go") {
+            guideMode = "exit"; guideStepIdx = 0; selectedMapFloor = null
+            pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
+            toast(if (prefs.lang == "ar") "طريق الخروج جاهز" else "Exit path is ready")
+            renderActiveTab()
+        } else if (delta > 0) {
+            toast(if (prefs.lang == "ar") "وصلت للمخرج بنجاح!" else "You made it out!")
+        }
     }
 
     private fun buildGuideView(): View {
@@ -363,7 +464,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             return scroll
         }
 
-        // 1. Route Header Card + Exit/Go Switcher
+        // 1. Route Header Card + ETA + Parking Timer + Exit/Go Switcher
         val headerCard = ThemeEngine.makeCard(this, tc, 14f)
         val headerTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         if (!route.buildingPhotoPath.isNullOrEmpty()) {
@@ -382,7 +483,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 Dialogs.showRoutePicker(this@MainActivity, tc, lang, routes, route.id) { picked ->
                     selectedRouteId = picked.id
                     guideStepIdx = 0; selectedMapFloor = null
-                    pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1
+                    pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
                     renderActiveTab()
                 }
             }
@@ -393,10 +494,9 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         } else {
             "${Strings.formatFloorShort(route.startFloor, lang)} → ${Strings.formatFloorShort(endF, lang)}"
         }
-        val totSteps = route.totalStepsCount()
         titleBtn.addView(TextView(this).apply {
-            text = "${route.building} · $span" + if (totSteps > 0) " · ~$totSteps ${Strings.t("steps_word", lang)}" else ""
-            setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+            text = "${route.building} · $span · ${Strings.formatEta(route, lang)}"
+            setTextColor(tc.textMuted); textSize = 11.5f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
             maxLines = 1
         })
         titleBtn.addView(TextView(this).apply {
@@ -415,6 +515,23 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }, LinearLayout.LayoutParams(dp(40f), dp(40f)))
         headerCard.addView(headerTop)
 
+        // Optional Parking Timer & Category chip bar
+        val parkTimerText = Strings.formatElapsedParking(route.parkedAtMs, lang)
+        if (parkTimerText != null || route.category != "general") {
+            val metaRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(8f), 0, 0)
+            }
+            if (route.category != "general") {
+                metaRow.addView(ThemeEngine.makeChip(this, Strings.categoryLabel(route.category, lang), tc.surfaceTonal, tc.textMuted, tc),
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+            }
+            if (parkTimerText != null) {
+                metaRow.addView(ThemeEngine.makeChip(this, parkTimerText, tc.okSoft, tc.okOnSoft, tc))
+            }
+            headerCard.addView(metaRow)
+        }
+
         // Exit Path / Go Path Segmented Bar
         val modeBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -430,7 +547,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 tc, 38f, iconName = "exit"
             ) {
                 guideMode = "exit"; guideStepIdx = 0; selectedMapFloor = null
-                pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1
+                pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
                 renderActiveTab()
             },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -443,12 +560,12 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 tc, 38f, iconName = "guide"
             ) {
                 guideMode = "go"; guideStepIdx = 0; selectedMapFloor = null
-                pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1
+                pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
                 renderActiveTab()
             },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         )
-        headerCard.addView(modeBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) })
+        headerCard.addView(modeBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
         root.addView(headerCard)
 
         // 2. Hero Turn-by-Turn Card
@@ -593,13 +710,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             addView(ImageView(this@MainActivity).apply {
                 setImageDrawable(AppIcons.create(this@MainActivity, if (ar) "next" else "prev", tc.text, 20f))
             }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
-            setOnClickListener {
-                if (guideStepIdx > 0) {
-                    guideStepIdx--; selectedMapFloor = null; pedGuideStepStart = pedGuideSteps; alertedForStepIdx = -1
-                    renderActiveTab()
-                    if (prefs.voiceEnabled) media.speak("${guided[guideStepIdx].title}. ${guided[guideStepIdx].detail}")
-                }
-            }
+            setOnClickListener { advanceGuideStep(-1) }
         }
         ctrlRow.addView(prevBtn, LinearLayout.LayoutParams(dp(48f), dp(48f)).apply { marginEnd = dp(8f) })
 
@@ -621,22 +732,92 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         val nextLbl = if (isLast) (if (guideMode == "go") Strings.t("arrived_exit", lang) else Strings.t("done", lang)) else Strings.t("next_step", lang)
         ctrlRow.addView(
             ThemeEngine.makePillButton(this, nextLbl, accent, accentFg, tc, 48f, iconName = if (isLast) "check" else (if (ar) "prev" else "next")) {
-                if (guideStepIdx < guided.lastIndex) {
-                    guideStepIdx++; selectedMapFloor = null; pedGuideStepStart = pedGuideSteps; alertedForStepIdx = -1
-                    renderActiveTab()
-                    if (prefs.voiceEnabled) media.speak("${guided[guideStepIdx].title}. ${guided[guideStepIdx].detail}")
-                } else if (guideMode == "go") {
-                    guideMode = "exit"; guideStepIdx = 0; selectedMapFloor = null; pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1
-                    toast(if (ar) "طريق الخروج جاهز" else "Exit path is ready")
-                    renderActiveTab()
-                } else {
-                    toast(if (ar) "وصلت للمخرج بنجاح!" else "You made it out!")
-                }
+                advanceGuideStep(1)
             },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         )
         heroCard.addView(ctrlRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16f) })
+
+        // Quick Guide Tools Row: "Where Am I?" + "+ Quick Note"
+        val utilRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        utilRow.addView(
+            ThemeEngine.makePillButton(this, Strings.t("where_am_i", lang), tc.surfaceTonal, tc.text, tc, 36f, iconName = "target") {
+                Dialogs.showWhereAmI(this, tc, lang, guided, guideStepIdx) { jumpedIdx ->
+                    guideStepIdx = jumpedIdx
+                    selectedMapFloor = null
+                    pedGuideStepStart = pedGuideSteps
+                    alertedForStepIdx = -1
+                    autoAdvancedForStepIdx = -1
+                    renderActiveTab()
+                    toast(if (ar) "تمت المعايرة عند الخطوة ${jumpedIdx + 1}" else "Recalibrated to Step ${jumpedIdx + 1}")
+                }
+            },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        if (cur.sourceStepIndex in route.steps.indices) {
+            utilRow.addView(
+                ThemeEngine.makePillButton(this, Strings.t("quick_note_now", lang), tc.primarySoft, tc.primaryOnSoft, tc, 36f) {
+                    openQuickMidWalkNote(route, cur.sourceStepIndex)
+                },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) }
+            )
+        }
+        heroCard.addView(utilRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
         root.addView(heroCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) })
+
+        // 2.5 Visual Photo Breadcrumb Strip (all photos along this route in Exit/Go order!)
+        val photoItems = guided.mapIndexedNotNull { idx, st ->
+            val p = st.photoPath
+            if (!p.isNullOrEmpty()) idx to st else null
+        }
+        if (photoItems.isNotEmpty()) {
+            val trailCard = ThemeEngine.makeCard(this, tc, 12f)
+            trailCard.addView(TextView(this).apply {
+                text = "${Strings.t("photo_trail", lang)} (${photoItems.size})"
+                setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(2f), 0, dp(2f), dp(8f))
+            })
+            val stripRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            photoItems.forEach { (idx, st) ->
+                val bmp = media.loadBitmap(st.photoPath, 200) ?: return@forEach
+                val activeThumb = idx == guideStepIdx
+                val cell = FrameLayout(this).apply {
+                    background = ThemeEngine.roundedBg(
+                        if (activeThumb) accent else tc.surfaceTonal,
+                        dpF(12f),
+                        if (activeThumb) accent else tc.outline,
+                        if (activeThumb) dp(2f) else dp(1f)
+                    )
+                    val pad = dp(2f); setPadding(pad, pad, pad, pad)
+                    isClickable = true; isLongClickable = true
+                    setOnClickListener {
+                        guideStepIdx = idx; selectedMapFloor = null
+                        pedGuideStepStart = pedGuideSteps; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
+                        renderActiveTab()
+                    }
+                    setOnLongClickListener {
+                        Dialogs.showPhotoLightbox(this@MainActivity, tc, lang, st.photoPath!!, st.title, media)
+                        true
+                    }
+                }
+                cell.addView(ImageView(this).apply {
+                    setImageBitmap(bmp)
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                }, FrameLayout.LayoutParams(dp(64f), dp(64f)))
+                cell.addView(TextView(this).apply {
+                    text = "${idx + 1}"
+                    setTextColor(Color.WHITE); textSize = 10f; setTypeface(typeface, Typeface.BOLD)
+                    gravity = Gravity.CENTER
+                    background = ThemeEngine.roundedBg(if (activeThumb) accent else 0xAA000000.toInt(), dpF(99f))
+                    setPadding(dp(5f), dp(1f), dp(5f), dp(1f))
+                }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
+                    setMargins(dp(4f), dp(4f), 0, 0)
+                })
+                stripRow.addView(cell, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8f) })
+            }
+            trailCard.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(stripRow) })
+            root.addView(trailCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
+        }
 
         // 3. Sub-view Tabs (Steps / Floor Map / Floors)
         val subBar = LinearLayout(this).apply {
@@ -1082,6 +1263,52 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         })
         root.addView(baroBox, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
 
+        // Fast Capture Bar (v3.1.0): Instant No-Preview Snap + Hold-to-Talk Voice + AR/EN STT
+        val fastCard = ThemeEngine.makeCard(this, tc, 10f)
+        val fastRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        fastRow.addView(
+            ThemeEngine.makePillButton(this, Strings.t("instant_snap", lang), tc.primarySoft, tc.primaryOnSoft, tc, 40f, iconName = "camera") {
+                triggerQuickRecordInstantSnap()
+            },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        val holdBtn = TextView(this).apply {
+            text = "🎙 ${Strings.t(if (media.isRecordingAudio) "release_to_save" else "hold_to_talk", lang)}"
+            gravity = Gravity.CENTER
+            setTextColor(if (media.isRecordingAudio) Color.WHITE else tc.goOnSoft)
+            textSize = 12f * tc.textScaleMul
+            setTypeface(typeface, Typeface.BOLD)
+            background = ThemeEngine.roundedBg(if (media.isRecordingAudio) tc.danger else tc.goSoft, dpF(99f))
+            setPadding(dp(10f), dp(10f), dp(10f), dp(10f))
+            setOnTouchListener { v, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                        startQuickHoldVoice()
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                        stopQuickHoldVoice()
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
+        quickHoldBtn = holdBtn
+        fastRow.addView(holdBtn, LinearLayout.LayoutParams(0, dp(40f), 1.15f).apply { marginStart = dp(6f) })
+
+        val isArStt = media.resolveSttIsArabic(prefs.sttLang, lang)
+        fastRow.addView(
+            ThemeEngine.makePillButton(this, if (isArStt) "ع STT" else "EN STT", tc.surfaceTonal, tc.text, tc, 40f) {
+                triggerQuickRecordStt()
+            },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) }
+        )
+        fastCard.addView(fastRow)
+        root.addView(fastCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
+
         // 15-Tile Walking Action Pad (3x5 Grid) + 1-Tap Toggle
         val padCard = ThemeEngine.makeCard(this, tc, 14f)
         val padHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, 0, 0, dp(10f)) }
@@ -1157,14 +1384,15 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     toast(if (ar) "سجّل خطوة واحدة على الأقل" else "Log at least one action first")
                     return@makePillButton
                 }
-                Dialogs.showFinishRoute(this, tc, lang, draftDestination) { dest ->
-                    saveFinishedRoute(dest)
+                Dialogs.showFinishRoute(this, tc, lang, draftDestination, draftCategory) { dest, cat ->
+                    draftCategory = cat
+                    saveFinishedRoute(dest, cat)
                 }
             },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) }
         )
 
-        // Logged Steps & Live 2D Map Card
+        // Logged Steps (Editable & Reorderable!) & Live 2D Map Card
         val logCard = ThemeEngine.makeCard(this, tc, 14f)
         val tabBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1195,8 +1423,10 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     val info = RouteEngine.formatInboundStep(s, idx, lang)
                     val row = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                        background = ThemeEngine.roundedBg(tc.bg, dpF(12f))
-                        setPadding(dp(10f), dp(9f), dp(10f), dp(9f))
+                        background = ThemeEngine.rippleBg(tc.bg, dpF(12f), if (tc.isDark) 0x22FFFFFF else 0x14000000)
+                        setPadding(dp(10f), dp(9f), dp(8f), dp(9f))
+                        isClickable = true
+                        setOnClickListener { openStepComposerForEdit(idx) }
                     }
                     row.addView(TextView(this).apply {
                         text = (idx + 1).toString(); gravity = Gravity.CENTER; textSize = 12f; setTypeface(typeface, Typeface.BOLD)
@@ -1212,8 +1442,29 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                         setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; maxLines = 1
                     })
                     row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    // Move Up / Down reorder buttons
+                    if (idx > 0) {
+                        row.addView(TextView(this).apply {
+                            text = "▲"; setTextColor(tc.textMuted); textSize = 12f; setPadding(dp(6f), dp(4f), dp(6f), dp(4f))
+                            setOnClickListener {
+                                val item = draftSteps.removeAt(idx)
+                                draftSteps.add(idx - 1, item)
+                                renderActiveTab()
+                            }
+                        })
+                    }
+                    if (idx < draftSteps.lastIndex) {
+                        row.addView(TextView(this).apply {
+                            text = "▼"; setTextColor(tc.textMuted); textSize = 12f; setPadding(dp(6f), dp(4f), dp(6f), dp(4f))
+                            setOnClickListener {
+                                val item = draftSteps.removeAt(idx)
+                                draftSteps.add(idx + 1, item)
+                                renderActiveTab()
+                            }
+                        })
+                    }
                     row.addView(TextView(this).apply {
-                        text = "✕"; setTextColor(tc.textMuted); setPadding(dp(10f), dp(4f), dp(4f), dp(4f))
+                        text = "✕"; setTextColor(tc.danger); setPadding(dp(8f), dp(4f), dp(4f), dp(4f))
                         setOnClickListener { draftSteps.removeAt(idx); renderActiveTab() }
                     })
                     logCard.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) })
@@ -1221,7 +1472,11 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             }
         } else {
             val liveMap = FloorMapView(this)
-            val tmpRoute = BuildingRoute("draft", false, draftBuilding, "", draftEntrance, draftBuildingPhoto, draftStartFloor, "", draftSteps)
+            val tmpRoute = BuildingRoute(
+                id = "draft", isDemo = false, building = draftBuilding, destination = "",
+                entrance = draftEntrance, buildingPhotoPath = draftBuildingPhoto,
+                startFloor = draftStartFloor, updatedAt = "", steps = draftSteps
+            )
             liveMap.background = ThemeEngine.roundedBg(tc.bg, dpF(14f), tc.outline, dp(1f))
             liveMap.setMapData(tmpRoute, curF, draftSteps.lastIndex.takeIf { it >= 0 }, "go", emptySet(), lang, tc)
             logCard.addView(liveMap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(220f)))
@@ -1231,7 +1486,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     }
 
     // =========================================================================
-    // TAB 3: SAVED BUILDINGS LIBRARY VIEW
+    // TAB 3: SAVED BUILDINGS LIBRARY VIEW (FAVORITES + CATEGORIES + PARKING TIMER)
     // =========================================================================
     private fun buildLibraryView(): View {
         val lang = prefs.lang
@@ -1246,16 +1501,25 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
 
         val listContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(12f), 0, dp(28f))
+            setPadding(0, dp(10f), 0, dp(28f))
         }
 
         fun populateList() {
             listContainer.removeAllViews()
             val q = libraryQuery.trim().lowercase(Locale.getDefault())
             val filtered = routes.filter { r ->
-                if (q.isEmpty()) true
-                else (listOf(r.building, r.destination, r.entrance) + r.steps.map { it.note }).joinToString(" ").lowercase(Locale.getDefault()).contains(q)
-            }
+                val matchCat = when (libraryFilter) {
+                    "all" -> true
+                    "fav" -> r.isFavorite
+                    else -> r.category == libraryFilter
+                }
+                val matchQ = if (q.isEmpty()) true else {
+                    (listOf(r.building, r.destination, r.entrance, Strings.categoryLabel(r.category, lang)) + r.steps.map { it.note })
+                        .joinToString(" ").lowercase(Locale.getDefault()).contains(q)
+                }
+                matchCat && matchQ
+            }.sortedByDescending { it.isFavorite }
+
             if (filtered.isEmpty()) {
                 val empty = ThemeEngine.makeCard(this, tc, 24f).apply { gravity = Gravity.CENTER }
                 empty.addView(TextView(this).apply {
@@ -1301,14 +1565,35 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     col.addView(TextView(this).apply {
                         text = r.destination; setTextColor(tc.text); textSize = 15f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
                     })
-                    val tot = r.totalStepsCount()
                     col.addView(TextView(this).apply {
-                        text = "${Strings.formatFloorShort(r.startFloor, lang)} → ${Strings.formatFloorShort(r.endFloor(), lang)}" +
-                            (if (tot > 0) " · ~$tot ${Strings.t("steps_word", lang)}" else " · ${r.steps.size}") +
-                            " · ${r.entrance}"
+                        text = "${Strings.formatFloorShort(r.startFloor, lang)} → ${Strings.formatFloorShort(r.endFloor(), lang)} · ${Strings.formatEta(r, lang)} · ${r.entrance}"
                         setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; setPadding(0, dp(3f), 0, 0)
                     })
+                    val badges = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6f), 0, 0) }
+                    if (r.category != "general") {
+                        badges.addView(ThemeEngine.makeChip(this, Strings.categoryLabel(r.category, lang), tc.surfaceTonal, tc.textMuted, tc),
+                            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+                    }
+                    Strings.formatElapsedParking(r.parkedAtMs, lang)?.let { pt ->
+                        badges.addView(ThemeEngine.makeChip(this, pt, tc.okSoft, tc.okOnSoft, tc))
+                    }
+                    if (badges.childCount > 0) col.addView(badges)
+
                     top.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+                    // Favorite Star Toggle
+                    top.addView(FrameLayout(this).apply {
+                        isClickable = true
+                        addView(ImageView(this@MainActivity).apply {
+                            setImageDrawable(AppIcons.create(this@MainActivity, if (r.isFavorite) "star" else "star_outline", if (r.isFavorite) tc.warn else tc.textMuted, 19f))
+                        }, FrameLayout.LayoutParams(dp(19f), dp(19f), Gravity.CENTER))
+                        setOnClickListener {
+                            r.isFavorite = !r.isFavorite
+                            db.saveAllRoutes(routes)
+                            populateList()
+                        }
+                    }, LinearLayout.LayoutParams(dp(34f), dp(36f)))
+
                     top.addView(FrameLayout(this).apply {
                         isClickable = true
                         addView(ImageView(this@MainActivity).apply { setImageDrawable(AppIcons.create(this@MainActivity, "menu", tc.textMuted, 18f)) }, FrameLayout.LayoutParams(dp(18f), dp(18f), Gravity.CENTER))
@@ -1321,18 +1606,18 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                                 Dialogs.ActionItem(if (ar) "حذف المسار" else "Delete Route", danger = true) { confirmDeleteRoute(r) }
                             ))
                         }
-                    }, LinearLayout.LayoutParams(dp(36f), dp(36f)))
+                    }, LinearLayout.LayoutParams(dp(34f), dp(36f)))
                     card.addView(top)
 
                     val acts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10f), 0, 0) }
                     acts.addView(ThemeEngine.makePillButton(this, Strings.t("exit_path", lang), tc.primarySoft, tc.primaryOnSoft, tc, 38f) {
                         selectedRouteId = r.id; guideMode = "exit"; guideStepIdx = 0; selectedMapFloor = null
-                        pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1
+                        pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
                         switchTab("guide")
                     }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                     acts.addView(ThemeEngine.makePillButton(this, Strings.t("go_path", lang), tc.goSoft, tc.goOnSoft, tc, 38f) {
                         selectedRouteId = r.id; guideMode = "go"; guideStepIdx = 0; selectedMapFloor = null
-                        pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1
+                        pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
                         switchTab("guide")
                     }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) })
                     card.addView(acts)
@@ -1341,7 +1626,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             }
         }
 
-        // Toolbar (Search + Parking + Menu)
+        // Toolbar (Search + QR Scan + Parking + Menu)
         val tb = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val search = Dialogs.makeInput(this, tc, Strings.t("search_ph", lang), libraryQuery).apply {
             background = ThemeEngine.roundedBg(tc.surface, dpF(99f), tc.outline, dp(1f))
@@ -1352,9 +1637,15 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         tb.addView(FrameLayout(this).apply {
             isClickable = true
             background = ThemeEngine.rippleBg(tc.surfaceTonal, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x22000000)
+            addView(ImageView(this@MainActivity).apply { setImageDrawable(AppIcons.create(this@MainActivity, "qr", tc.text, 20f)) }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
+            setOnClickListener { onScanQrCamera() }
+        }, LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginStart = dp(6f) })
+        tb.addView(FrameLayout(this).apply {
+            isClickable = true
+            background = ThemeEngine.rippleBg(tc.surfaceTonal, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x22000000)
             addView(ImageView(this@MainActivity).apply { setImageDrawable(AppIcons.create(this@MainActivity, "parking", tc.text, 20f)) }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
             setOnClickListener { openParkingSheet() }
-        }, LinearLayout.LayoutParams(dp(46f), dp(46f)).apply { marginStart = dp(8f) })
+        }, LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginStart = dp(6f) })
         tb.addView(FrameLayout(this).apply {
             isClickable = true
             background = ThemeEngine.rippleBg(tc.surfaceTonal, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x22000000)
@@ -1363,14 +1654,40 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 Dialogs.showActionSheet(this@MainActivity, tc, lang, Strings.t("nav_saved", lang), listOf(
                     Dialogs.ActionItem(if (ar) "مسار مبنى جديد" else "New Building Route") { resetDraft(); switchTab("record") },
                     Dialogs.ActionItem(Strings.t("park_sheet_title", lang)) { openParkingSheet() },
+                    Dialogs.ActionItem(Strings.t("scan_qr_camera", lang)) { onScanQrCamera() },
                     Dialogs.ActionItem(Strings.t("import_code_title", lang)) { onImportQrCode() },
                     Dialogs.ActionItem(Strings.t("btn_backup_save", lang)) { onBackupSave() },
                     Dialogs.ActionItem(Strings.t("btn_restore", lang)) { onBackupRestorePick() },
                     Dialogs.ActionItem(Strings.t("nav_settings", lang)) { switchTab("settings") }
                 ))
             }
-        }, LinearLayout.LayoutParams(dp(46f), dp(46f)).apply { marginStart = dp(6f) })
+        }, LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginStart = dp(6f) })
         outer.addView(tb)
+
+        // Category & Favorites Filter Strip
+        val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10f), 0, dp(4f)) }
+        fun renderFilters() {
+            filterRow.removeAllViews()
+            val chips = listOf("all" to Strings.t("cat_all", lang), "fav" to Strings.t("cat_fav", lang)) +
+                BuildingRoute.CATEGORIES.map { it to Strings.categoryLabel(it, lang) }
+            chips.forEach { (id, lbl) ->
+                val act = libraryFilter == id
+                filterRow.addView(TextView(this).apply {
+                    text = lbl
+                    setTextColor(if (act) tc.primaryFg else tc.textMuted)
+                    textSize = 12f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+                    background = ThemeEngine.roundedBg(if (act) tc.primary else tc.surfaceTonal, dpF(99f))
+                    setPadding(dp(12f), dp(6f), dp(12f), dp(6f))
+                    setOnClickListener {
+                        libraryFilter = id
+                        renderFilters()
+                        populateList()
+                    }
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+            }
+        }
+        renderFilters()
+        outer.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(filterRow) })
 
         populateList()
         val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(listContainer) }
@@ -1415,6 +1732,13 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         renderActiveTab()
     }
 
+    private fun toggleSttLangQuick() {
+        val curAr = media.resolveSttIsArabic(prefs.sttLang, prefs.lang)
+        prefs.sttLang = if (curAr) "en" else "ar"
+        db.savePrefs(prefs)
+        toast(if (prefs.sttLang == "ar") "لغة الإملاء: العربية" else "STT Language: English")
+    }
+
     private fun openStepComposer(action: StepAction, presetToFloor: Int?) {
         val ctrl = Dialogs.StepComposerController(
             ctx = this,
@@ -1424,13 +1748,12 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             currentFloor = getCurrentDraftFloor(),
             initialSteps = pedRecSegment,
             presetToFloor = presetToFloor,
+            initialStep = null,
+            getSttIsArabic = { media.resolveSttIsArabic(prefs.sttLang, prefs.lang) },
+            onToggleSttLang = { toggleSttLangQuick() },
             media = media,
-            onToggleVoiceRecord = { handleVoiceRecordToggle() },
-            onSpeechToText = {
-                if (!media.launchSpeechToText(prefs.lang, REQ_SPEECH)) {
-                    toast(if (prefs.lang == "ar") "الإملاء الصوتي غير متوفر" else "Speech-to-text unavailable")
-                }
-            },
+            onToggleVoiceRecord = { handleVoiceRecordToggle("composer") },
+            onSpeechToText = { launchSttForTarget("composer") },
             onQuickCamera = { activeCameraSlot = "step"; launchCameraSlot() },
             onPickGallery = { activeCameraSlot = "step"; launchGallerySlot() },
             onConfirm = { tf, d, sd, note, sc, ph, au ->
@@ -1442,24 +1765,187 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         ctrl.show()
     }
 
-    private fun handleVoiceRecordToggle() {
-        if (media.isRecordingAudio) {
-            val saved = media.stopVoiceRecording(true)
-            if (saved != null) {
-                activeComposer?.attachAudio(saved)
-                toast(if (prefs.lang == "ar") "تم حفظ التسجيل الصوتي" else "Voice note saved")
-            } else {
-                activeComposer?.renderVoiceRow()
+    private fun openStepComposerForEdit(index: Int) {
+        val existing = draftSteps.getOrNull(index) ?: return
+        val act = existing.action()
+        val ctrl = Dialogs.StepComposerController(
+            ctx = this,
+            tc = tc,
+            lang = prefs.lang,
+            action = act,
+            currentFloor = existing.floor,
+            initialSteps = existing.stepsCount,
+            presetToFloor = existing.toFloor,
+            initialStep = existing,
+            getSttIsArabic = { media.resolveSttIsArabic(prefs.sttLang, prefs.lang) },
+            onToggleSttLang = { toggleSttLangQuick() },
+            media = media,
+            onToggleVoiceRecord = { handleVoiceRecordToggle("composer") },
+            onSpeechToText = { launchSttForTarget("composer") },
+            onQuickCamera = { activeCameraSlot = "step"; launchCameraSlot() },
+            onPickGallery = { activeCameraSlot = "step"; launchGallerySlot() },
+            onConfirm = { tf, d, sd, note, sc, ph, au ->
+                activeComposer = null
+                draftSteps[index] = existing.copy(
+                    fromFloor = if (act.isVertical) existing.floor else null,
+                    toFloor = if (act.isVertical) tf else null,
+                    dist = if (act.hasLength) d else null,
+                    side = if (act.hasSide) sd else null,
+                    note = note,
+                    stepsCount = sc,
+                    photoPath = ph,
+                    audioPath = au
+                )
+                toast(if (prefs.lang == "ar") "تم تحديث الخطوة ✓" else "Step updated ✓")
+                renderActiveTab()
             }
-            return
-        }
+        )
+        activeComposer = ctrl
+        ctrl.show()
+    }
+
+    private fun openQuickMidWalkNote(route: BuildingRoute, stepIndex: Int) {
+        val st = route.steps.getOrNull(stepIndex) ?: return
+        val ctrl = Dialogs.QuickNoteSheetController(
+            ctx = this,
+            tc = tc,
+            lang = prefs.lang,
+            initialNote = st.note,
+            initialPhoto = st.photoPath,
+            initialAudio = st.audioPath,
+            media = media,
+            onSnapPhoto = { activeCameraSlot = "quick_note"; launchCameraSlot() },
+            onToggleVoice = { handleVoiceRecordToggle("quick_note") },
+            onStt = { launchSttForTarget("quick_note") },
+            onSave = { note, ph, au ->
+                activeQuickNote = null
+                route.steps[stepIndex] = st.copy(note = note, photoPath = ph, audioPath = au)
+                db.saveAllRoutes(routes)
+                renderActiveTab()
+                toast(if (prefs.lang == "ar") "تم حفظ الملاحظة على الخطوة ✓" else "Note saved to step ✓")
+            }
+        )
+        activeQuickNote = ctrl
+        ctrl.show()
+    }
+
+    // Fast Record Bar Actions (Instant Snap, Hold-to-Talk Voice, Quick AR/EN STT)
+    private fun triggerQuickRecordInstantSnap() {
+        activeCameraSlot = "quick_record"
+        launchCameraSlot()
+    }
+
+    private fun startQuickHoldVoice() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            pendingVoiceRecordAfterPerm = true
+            pendingAudioAction = "quick_hold"
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), PERM_AUDIO)
             return
         }
         if (media.startVoiceRecording()) {
-            activeComposer?.renderVoiceRow()
+            media.vibrate("tick")
+            quickHoldBtn?.apply {
+                text = "🎙 ${Strings.t("release_to_save", prefs.lang)}"
+                setTextColor(Color.WHITE)
+                background = ThemeEngine.roundedBg(tc.danger, ThemeEngine.dpF(this@MainActivity, 99f))
+            }
+        }
+    }
+
+    private fun stopQuickHoldVoice() {
+        if (!media.isRecordingAudio) return
+        val saved = media.stopVoiceRecording(true)
+        quickHoldBtn?.apply {
+            text = "🎙 ${Strings.t("hold_to_talk", prefs.lang)}"
+            setTextColor(tc.goOnSoft)
+            background = ThemeEngine.roundedBg(tc.goSoft, ThemeEngine.dpF(this@MainActivity, 99f))
+        }
+        if (saved != null) {
+            attachQuickMediaToRecord(photoPath = null, audioPath = saved, noteText = null)
+        }
+    }
+
+    private fun toggleQuickRecordVoiceNote() {
+        if (media.isRecordingAudio) stopQuickHoldVoice() else startQuickHoldVoice()
+    }
+
+    private fun triggerQuickRecordStt() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingAudioAction = "quick_stt"
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), PERM_AUDIO)
+            return
+        }
+        val isAr = media.resolveSttIsArabic(prefs.sttLang, prefs.lang)
+        toast(if (isAr) "🎙 تحدّث بالعربية الآن..." else "🎙 Listening... Speak now")
+        media.startInlineSpeechToText(
+            sttLangPref = prefs.sttLang,
+            uiLang = prefs.lang,
+            onPartial = {},
+            onResult = { text ->
+                attachQuickMediaToRecord(photoPath = null, audioPath = null, noteText = text)
+            },
+            onFallbackToIntent = {
+                launchSttForTarget("quick_record")
+            }
+        )
+    }
+
+    private fun attachQuickMediaToRecord(photoPath: String?, audioPath: String?, noteText: String?) {
+        val last = draftSteps.lastOrNull()
+        val canAttachToLast = last != null &&
+            ((photoPath != null && last.photoPath.isNullOrEmpty()) ||
+                (audioPath != null && last.audioPath.isNullOrEmpty()) ||
+                (noteText != null && last.note.isEmpty()))
+        if (canAttachToLast && last != null) {
+            draftSteps[draftSteps.lastIndex] = last.copy(
+                photoPath = photoPath ?: last.photoPath,
+                audioPath = audioPath ?: last.audioPath,
+                note = if (!noteText.isNullOrEmpty()) noteText else last.note
+            )
+            media.vibrate("tick")
+            val ar = prefs.lang == "ar"
+            toast(
+                when {
+                    photoPath != null -> if (ar) "📷 تم إرفاق اللقطة بآخر خطوة" else "📷 Instant snap attached to last step"
+                    audioPath != null -> if (ar) "🎙 تم حفظ الصوت على آخر خطوة" else "🎙 Voice note attached to last step"
+                    else -> if (ar) "💬 تم حفظ الملاحظة: $noteText" else "💬 Note saved: $noteText"
+                }
+            )
+            renderActiveTab()
+        } else {
+            val defaultNote = noteText ?: when {
+                photoPath != null -> if (prefs.lang == "ar") "لقطة فورية" else "Instant photo"
+                audioPath != null -> if (prefs.lang == "ar") "ملاحظة صوتية" else "Voice memo"
+                else -> ""
+            }
+            quickLogStep(StepAction.LANDMARK, side = "front", note = defaultNote, stepsCount = pedRecSegment, photoPath = photoPath, audioPath = audioPath)
+        }
+    }
+
+    private fun launchSttForTarget(target: String) {
+        sttTarget = target
+        if (!media.launchSpeechToText(prefs.sttLang, prefs.lang, REQ_SPEECH)) {
+            toast(if (prefs.lang == "ar") "الإملاء الصوتي غير متوفر على هذا الجهاز" else "Speech-to-text unavailable on this device")
+        }
+    }
+
+    private fun handleVoiceRecordToggle(target: String) {
+        if (media.isRecordingAudio) {
+            val saved = media.stopVoiceRecording(true)
+            if (saved != null) {
+                if (target == "quick_note") activeQuickNote?.attachAudio(saved) else activeComposer?.attachAudio(saved)
+                toast(if (prefs.lang == "ar") "تم حفظ التسجيل الصوتي" else "Voice note saved")
+            } else {
+                if (target == "quick_note") activeQuickNote?.renderVoice() else activeComposer?.renderVoiceRow()
+            }
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingAudioAction = target
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), PERM_AUDIO)
+            return
+        }
+        if (media.startVoiceRecording()) {
+            if (target == "quick_note") activeQuickNote?.renderVoice() else activeComposer?.renderVoiceRow()
         } else {
             toast(if (prefs.lang == "ar") "تعذر بدء التسجيل الصوتي" else "Could not start voice recording")
         }
@@ -1479,19 +1965,22 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 draftEntrance = "$bay (${Strings.formatFloorShort(fl, prefs.lang)})"
                 draftBuildingPhoto = photo
                 draftStartFloor = fl
+                draftCategory = "parking"
+                draftParkedAtMs = System.currentTimeMillis()
                 draftSteps.add(RouteStep("st-park-${System.currentTimeMillis()}", "parking", fl, stepsCount = 0, note = bay, photoPath = photo))
                 draftActive = true
                 pedRecRunning = true
                 switchTab("record")
-                toast(if (prefs.lang == "ar") "تم حفظ السيارة — ابدأ المشي الآن" else "Car spot saved — walk in!")
+                toast(if (prefs.lang == "ar") "تم حفظ السيارة وبدء المؤقت — ابدأ المشي الآن" else "Car spot & timer saved — walk in!")
             }
         )
         activeParking = ctrl
         ctrl.show()
     }
 
-    private fun saveFinishedRoute(dest: String) {
+    private fun saveFinishedRoute(dest: String, category: String = draftCategory) {
         val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+        val existingFav = editingRouteId?.let { id -> routes.firstOrNull { it.id == id }?.isFavorite } ?: false
         val routeObj = BuildingRoute(
             id = editingRouteId ?: "rt-${System.currentTimeMillis()}",
             isDemo = false,
@@ -1501,6 +1990,9 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             buildingPhotoPath = draftBuildingPhoto,
             startFloor = draftStartFloor,
             updatedAt = sdf.format(Date()),
+            isFavorite = existingFav,
+            category = category,
+            parkedAtMs = draftParkedAtMs,
             steps = draftSteps.toMutableList()
         )
         val editId = editingRouteId
@@ -1513,7 +2005,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         db.saveAllRoutes(routes)
         selectedRouteId = routeObj.id
         guideMode = "exit"; guideStepIdx = 0; selectedMapFloor = null
-        pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1
+        pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
         resetDraft()
         switchTab("guide")
         toast(if (prefs.lang == "ar") "تم الحفظ! طريق الخروج جاهز" else "Saved! Reversed exit path ready")
@@ -1526,6 +2018,8 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         draftEntrance = r.entrance
         draftBuildingPhoto = r.buildingPhotoPath
         draftStartFloor = r.startFloor
+        draftCategory = r.category
+        draftParkedAtMs = r.parkedAtMs
         draftSteps = r.steps.map { it.copy() }.toMutableList()
         draftActive = true
         recSubTab = "steps"
@@ -1559,6 +2053,8 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         draftEntrance = if (prefs.lang == "ar") "المدخل الرئيسي" else "Main Entrance"
         draftBuildingPhoto = null
         draftStartFloor = prefs.defaultStartFloor
+        draftCategory = "general"
+        draftParkedAtMs = null
         draftSteps = mutableListOf()
         syncSensors(); syncWakeLock(); syncLiveNotification()
     }
@@ -1616,7 +2112,8 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         recSensorSrcTv?.text = Strings.sensorSourceLabel(sensors.activeStepSource, pedRecRunning, lang)
 
         val r = getSelectedRoute()
-        val cur = r?.let { RouteEngine.buildGuidedSteps(it, guideMode, lang).getOrNull(guideStepIdx) }
+        val guided = r?.let { RouteEngine.buildGuidedSteps(it, guideMode, lang) }
+        val cur = guided?.getOrNull(guideStepIdx)
         val walked = maxOf(0, pedGuideSteps - pedGuideStepStart)
         guideStepsChipTv?.text = if (cur != null && cur.stepsCount > 0) "$walked/${cur.stepsCount} ${Strings.t("steps_word", lang)}" else "$pedGuideSteps ${Strings.t("steps_word", lang)}"
 
@@ -1630,6 +2127,13 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 }
             } else {
                 guideTurnAlertBox?.visibility = View.GONE
+            }
+            // Auto-Advance to Next Step when live Steps reach 100%
+            if (prefs.autoAdvanceGuide && activeTab == "guide" && walked >= cur.stepsCount &&
+                autoAdvancedForStepIdx != guideStepIdx && guided != null && guideStepIdx < guided.lastIndex
+            ) {
+                autoAdvancedForStepIdx = guideStepIdx
+                advanceGuideStep(1)
             }
         }
     }
@@ -1756,19 +2260,40 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }
     }
 
-    override fun onImportQrCode() {
-        Dialogs.showImportCode(this, tc, prefs.lang) { code ->
-            val route = RouteEngine.decodeShareCode(code)
-            if (route == null) {
-                toast(if (prefs.lang == "ar") "رمز غير صالح" else "Invalid route code")
-            } else {
-                routes.add(0, route)
-                db.saveAllRoutes(routes)
-                selectedRouteId = route.id; guideMode = "go"; guideStepIdx = 0
-                switchTab("guide")
-                toast(if (prefs.lang == "ar") "تم استيراد المسار بنجاح" else "Route imported!")
-            }
+    private fun importDecodedShareCode(code: String) {
+        val route = RouteEngine.decodeShareCode(code)
+        if (route == null) {
+            toast(if (prefs.lang == "ar") "رمز غير صالح" else "Invalid route code")
+        } else {
+            routes.add(0, route)
+            db.saveAllRoutes(routes)
+            selectedRouteId = route.id; guideMode = "go"; guideStepIdx = 0
+            pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
+            media.vibrate("tick")
+            switchTab("guide")
+            toast(if (prefs.lang == "ar") "تم استيراد المسار بنجاح ✓" else "Route imported ✓")
         }
+    }
+
+    override fun onImportQrCode() {
+        Dialogs.showImportCode(this, tc, prefs.lang, onScanCamera = { onScanQrCamera() }) { code ->
+            importDecodedShareCode(code)
+        }
+    }
+
+    override fun onScanQrCamera() {
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            pendingCameraAction = "qr_scan"
+            requestPermissions(arrayOf(Manifest.permission.CAMERA), PERM_CAMERA)
+            return
+        }
+        QrScannerDialog.show(
+            ctx = this,
+            tc = tc,
+            lang = prefs.lang,
+            onScanned = { code -> importDecodedShareCode(code) },
+            onPasteInstead = { onImportQrCode() }
+        )
     }
 
     override fun onResetDemos() {
@@ -1802,9 +2327,29 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     }
 
     // =========================================================================
-    // ACTIVITY RESULTS, PERMISSIONS & LIFECYCLE
+    // ACTIVITY RESULTS, INSTANT CAMERA, PERMISSIONS & LIFECYCLE
     // =========================================================================
     private fun launchCameraSlot() {
+        if (prefs.instantNoPreviewCamera) {
+            if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                pendingCameraAction = "instant_capture"
+                requestPermissions(arrayOf(Manifest.permission.CAMERA), PERM_CAMERA)
+                return
+            }
+            toast(if (prefs.lang == "ar") "📷 جارٍ التقاط لقطة فورية..." else "📷 Snapping instant photo...")
+            instantCam.captureNow(
+                onSuccess = { savedPath ->
+                    media.vibrate("tick")
+                    applyPhotoToSlot(savedPath)
+                },
+                onFallback = {
+                    if (!media.launchCamera(REQ_CAMERA)) {
+                        toast(if (prefs.lang == "ar") "تعذر فتح الكاميرا" else "Could not open camera")
+                    }
+                }
+            )
+            return
+        }
         if (!media.launchCamera(REQ_CAMERA)) {
             toast(if (prefs.lang == "ar") "تعذر فتح الكاميرا" else "Could not open camera")
         }
@@ -1826,15 +2371,22 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             "building" -> {
                 draftBuildingPhoto = path
                 renderActiveTab()
-                toast(if (prefs.lang == "ar") "تم حفظ صورة المبنى" else "Building photo saved")
+                toast(if (prefs.lang == "ar") "تم حفظ صورة المبنى ✓" else "Building photo saved ✓")
             }
             "parking" -> {
                 activeParking?.onPhotoCaptured(path)
-                toast(if (prefs.lang == "ar") "تم تصوير الموقف" else "Parking photo saved")
+                toast(if (prefs.lang == "ar") "تم تصوير الموقف ✓" else "Parking photo saved ✓")
+            }
+            "quick_record" -> {
+                attachQuickMediaToRecord(photoPath = path, audioPath = null, noteText = null)
+            }
+            "quick_note" -> {
+                activeQuickNote?.attachPhoto(path)
+                toast(if (prefs.lang == "ar") "تم التقاط الصورة ✓" else "Photo attached ✓")
             }
             else -> {
                 activeComposer?.attachPhoto(path)
-                toast(if (prefs.lang == "ar") "تم إرفاق الصورة" else "Photo attached")
+                toast(if (prefs.lang == "ar") "تم إرفاق الصورة ✓" else "Photo attached ✓")
             }
         }
     }
@@ -1851,13 +2403,25 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             }
             REQ_SPEECH -> if (resultCode == RESULT_OK && data != null) {
                 val matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                val text = matches?.firstOrNull().orEmpty()
-                if (text.isNotEmpty()) {
-                    activeComposer?.appendSpeechText(text)
-                    toast(if (prefs.lang == "ar") "تم تحويل الصوت إلى نص" else "Speech converted to text")
-                }
-                media.extractSpeechAudio(data)?.let { audioPath ->
-                    activeComposer?.attachAudio(audioPath)
+                val text = matches?.firstOrNull().orEmpty().trim()
+                val audioPath = media.extractSpeechAudio(data)
+                when (sttTarget) {
+                    "quick_record" -> {
+                        if (text.isNotEmpty() || audioPath != null) {
+                            attachQuickMediaToRecord(photoPath = null, audioPath = audioPath, noteText = text.ifEmpty { null })
+                        }
+                    }
+                    "quick_note" -> {
+                        if (text.isNotEmpty()) activeQuickNote?.appendText(text)
+                        if (audioPath != null) activeQuickNote?.attachAudio(audioPath)
+                    }
+                    else -> {
+                        if (text.isNotEmpty()) {
+                            activeComposer?.appendSpeechText(text)
+                            toast(if (prefs.lang == "ar") "تم تحويل الصوت إلى نص ✓" else "Speech converted to text ✓")
+                        }
+                        if (audioPath != null) activeComposer?.attachAudio(audioPath)
+                    }
                 }
             }
             REQ_BACKUP_SAVE -> {
@@ -1916,18 +2480,35 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
         when (requestCode) {
             PERM_ACTIVITY -> sensors.refresh()
             PERM_AUDIO -> {
-                if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED && pendingVoiceRecordAfterPerm) {
-                    pendingVoiceRecordAfterPerm = false
-                    handleVoiceRecordToggle()
-                } else {
-                    pendingVoiceRecordAfterPerm = false
+                val act = pendingAudioAction
+                pendingAudioAction = null
+                if (granted && act != null) {
+                    when (act) {
+                        "quick_hold" -> startQuickHoldVoice()
+                        "quick_stt" -> triggerQuickRecordStt()
+                        else -> handleVoiceRecordToggle(act)
+                    }
+                }
+            }
+            PERM_CAMERA -> {
+                val act = pendingCameraAction
+                pendingCameraAction = null
+                if (granted) {
+                    when (act) {
+                        "qr_scan" -> onScanQrCamera()
+                        "instant_capture" -> launchCameraSlot()
+                    }
+                } else if (act == "instant_capture") {
+                    // Gracefully fall back to system camera if user declined direct CAMERA permission
+                    media.launchCamera(REQ_CAMERA)
                 }
             }
             PERM_NOTIF -> {
-                if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) syncLiveNotification()
+                if (granted) syncLiveNotification()
             }
         }
     }

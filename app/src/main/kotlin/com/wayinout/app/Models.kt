@@ -112,6 +112,9 @@ data class BuildingRoute(
     val buildingPhotoPath: String? = null,
     val startFloor: Int = 0,
     val updatedAt: String = "",
+    var isFavorite: Boolean = false,
+    var category: String = "general",
+    var parkedAtMs: Long? = null,
     val steps: MutableList<RouteStep> = mutableListOf()
 ) {
     fun endFloor(): Int {
@@ -123,6 +126,12 @@ data class BuildingRoute(
     }
 
     fun totalStepsCount(): Int = steps.sumOf { it.stepsCount }
+
+    fun estimateWalkMinutes(): Int {
+        val sc = totalStepsCount()
+        return if (sc > 0) maxOf(1, kotlin.math.round(sc / 95.0).toInt())
+        else maxOf(1, kotlin.math.ceil(steps.size / 3.0).toInt())
+    }
 
     fun toJson(embedMedia: ((String) -> String?)? = null): JSONObject {
         val o = JSONObject()
@@ -137,6 +146,9 @@ data class BuildingRoute(
         }
         o.put("startFloor", startFloor)
         o.put("updatedAt", updatedAt)
+        o.put("isFavorite", isFavorite)
+        o.put("category", category)
+        if (parkedAtMs != null) o.put("parkedAtMs", parkedAtMs)
         val arr = JSONArray()
         for (s in steps) arr.put(s.toJson(embedMedia))
         o.put("steps", arr)
@@ -144,6 +156,8 @@ data class BuildingRoute(
     }
 
     companion object {
+        val CATEGORIES = listOf("general", "hospital", "parking", "government", "mall", "work")
+
         fun fromJson(o: JSONObject, importMedia: ((String, String) -> String?)? = null): BuildingRoute? {
             val building = o.optString("building", "").trim()
             val destination = o.optString("destination", "").trim()
@@ -158,6 +172,9 @@ data class BuildingRoute(
                 val obj = arr.optJSONObject(i) ?: continue
                 list.add(RouteStep.fromJson(obj, importMedia))
             }
+            val rawCat = o.optString("category", "general")
+            val validCat = if (rawCat in CATEGORIES) rawCat else "general"
+            val parkedAt = if (o.has("parkedAtMs") && !o.isNull("parkedAtMs")) o.optLong("parkedAtMs", 0L).takeIf { it > 0L } else null
             return BuildingRoute(
                 id = o.optString("id", "rt-${System.currentTimeMillis()}"),
                 isDemo = o.optBoolean("isDemo", false),
@@ -167,6 +184,9 @@ data class BuildingRoute(
                 buildingPhotoPath = resolvedBp,
                 startFloor = o.optInt("startFloor", 0),
                 updatedAt = o.optString("updatedAt", ""),
+                isFavorite = o.optBoolean("isFavorite", false),
+                category = validCat,
+                parkedAtMs = parkedAt,
                 steps = list
             )
         }
@@ -203,7 +223,12 @@ data class AppPrefs(
     var voiceEnabled: Boolean = false,
     var keepAwake: Boolean = true,
     var liveNotif: Boolean = false,
-    var defaultStartFloor: Int = 0
+    var defaultStartFloor: Int = 0,
+    var instantNoPreviewCamera: Boolean = true,
+    var sttLang: String = "auto", // "auto" | "ar" | "en"
+    var autoPlayVoiceNotes: Boolean = false,
+    var volumeKeysMode: Boolean = false,
+    var autoAdvanceGuide: Boolean = false
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("themeMode", themeMode)
@@ -219,6 +244,11 @@ data class AppPrefs(
         put("keepAwake", keepAwake)
         put("liveNotif", liveNotif)
         put("defaultStartFloor", defaultStartFloor)
+        put("instantNoPreviewCamera", instantNoPreviewCamera)
+        put("sttLang", sttLang)
+        put("autoPlayVoiceNotes", autoPlayVoiceNotes)
+        put("volumeKeysMode", volumeKeysMode)
+        put("autoAdvanceGuide", autoAdvanceGuide)
     }
 
     fun applyFromJson(o: JSONObject, langOverride: String? = null, sensOverride: String? = null) {
@@ -235,6 +265,11 @@ data class AppPrefs(
         if (o.has("keepAwake")) keepAwake = o.optBoolean("keepAwake", true)
         if (o.has("liveNotif")) liveNotif = o.optBoolean("liveNotif", false)
         if (o.has("defaultStartFloor")) defaultStartFloor = o.optInt("defaultStartFloor", 0)
+        if (o.has("instantNoPreviewCamera")) instantNoPreviewCamera = o.optBoolean("instantNoPreviewCamera", true)
+        o.optString("sttLang", "").takeIf { it in setOf("auto", "ar", "en") }?.let { sttLang = it }
+        if (o.has("autoPlayVoiceNotes")) autoPlayVoiceNotes = o.optBoolean("autoPlayVoiceNotes", false)
+        if (o.has("volumeKeysMode")) volumeKeysMode = o.optBoolean("volumeKeysMode", false)
+        if (o.has("autoAdvanceGuide")) autoAdvanceGuide = o.optBoolean("autoAdvanceGuide", false)
         if (langOverride == "ar" || langOverride == "en") lang = langOverride
         if (sensOverride in setOf("low", "normal", "high") && sensOverride != null) sensitivity = sensOverride
     }
@@ -253,6 +288,7 @@ object RouteEngine {
             entrance = "Main Entrance (East Lobby)",
             startFloor = 0,
             updatedAt = "2026-12-20T09:30:00Z",
+            category = "hospital",
             steps = mutableListOf(
                 RouteStep("s1", "straight", 0, dist = "medium", stepsCount = 25, note = "Walk straight across the main atrium"),
                 RouteStep("s2", "landmark", 0, side = "right", stepsCount = 10, note = "Reception Desk & Outpatient Pharmacy"),
@@ -273,6 +309,7 @@ object RouteEngine {
             entrance = "South Visitor Gate",
             startFloor = 0,
             updatedAt = "2026-12-22T11:15:00Z",
+            category = "government",
             steps = mutableListOf(
                 RouteStep("p1", "security", 0, stepsCount = 10, note = "Security screening turnstiles"),
                 RouteStep("p2", "turn_left", 0, stepsCount = 12, note = "Head toward West Wing signage"),

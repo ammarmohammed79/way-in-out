@@ -24,12 +24,14 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 ## Key Features
 
 - **100% Pure Native Kotlin (Zero WebView):** Built natively in Kotlin with Material Design 3 UI, hardware-accelerated 2D Canvas floor plans, native SQLite database + local disk media storage, and background `WalkingService` foreground service.
-- **Settings &amp; 6 Material 3 Color Themes:** Switch Language (`EN / عربي` with native RTL), `Auto / Light / Night` mode, 6 color themes (`Coral`, `Ocean`, `Emerald`, `Violet`, `Rose`, `Gold`), Normal/Large text scale, and full `.json` Backup &amp; Restore (Merge or Replace).
-- **15 Walking Actions &amp; 1-Tap Fast Mode:** Instantly log corridors, left/right/U-turns, elevators, stairs, escalators, ramps, doors, bridges, junctions, security gates, lobbies, parking, and landmarks (long-press for full details).
-- **Hybrid Vertical-IMU + Hardware Steps Counter:** Fuses Android `TYPE_STEP_DETECTOR`/`TYPE_STEP_COUNTER` with gravity-projected vertical IMU and selectable sensitivity (`Low / Normal / High`), plus **Haptic Approaching-Turn Alerts**.
-- **Live Compass &amp; Barometer Floor Detector:** Shows live heading (`TYPE_ROTATION_VECTOR` / magnetometer), suggests turns automatically, plots true headings on the 2D floor map, and detects floor changes via barometric pressure (`TYPE_PRESSURE`).
-- **Dual Voice Notes (Audio + Text):** Record offline voice notes (`AAC .m4a`) alongside Speech-to-Text dictation — saving **both** playable audio and transcribed text on every step.
-- **Quick Car Parking Mode, Quick Camera &amp; Offline QR Sharing:** Save your parking pillar photo &amp; level, snap building/landmark photos directly, and share routes offline via native QR Bitmaps &amp; `WIO1:` codes.
+- **Instant No-Preview Camera (Camera2) &amp; Fast Hold-to-Talk Voice:** Optional zero-preview Camera2 snap (&lt;1s with no confirmation screen) right on the walking screen, plus **Hold-to-Talk** instant `.m4a` voice memos and **Auto-Play Voice Notes** in Guide mode.
+- **Bilingual Arabic &amp; English Speech-to-Text (STT):** Selectable STT language (`Auto / العربية / English`) works reliably in Arabic even when the app or phone UI is in English — saving **both** playable audio and transcribed text.
+- **Volume Buttons Hands-Free Mode &amp; Auto-Advance Guide:** Use Volume Up/Down to snap photos or record voice notes while walking (or Next/Prev step in Guide), and optionally auto-advance steps when live Steps reach 100%.
+- **Edit &amp; Reorder Steps + Visual Photo Trail + "Where Am I?" Recalibration:** Tap any logged step to edit or reorder (`▲/▼`), browse a horizontal photo breadcrumb strip in Guide mode, recalibrate instantly with **Where Am I?**, or attach a **+ Quick Note** mid-exit.
+- **Favorites (★), Building Categories, Walk ETA, Parking Timer &amp; App Shortcuts:** Organize routes by category (`Hospital`, `Parking`, `Government`, `Mall`, `Work`), track elapsed parking time, view estimated walk minutes, and launch **Park Car / New Route / Last Exit** directly from the launcher icon.
+- **Built-in 100% Offline QR Camera Scanner:** Scan and share `WIO1:` route QR codes directly with the built-in Camera2 pure-Kotlin Reed-Solomon QR decoder.
+- **Settings &amp; 6 Material 3 Color Themes:** Switch Language (`EN / عربي` with native RTL), `Auto / Light / Night` mode, 6 color themes (`Coral`, `Ocean`, `Emerald`, `Violet`, `Rose`, `Gold`), Normal/Large text scale, and full `.json` Backup &amp; Restore.
+- **Hybrid Vertical-IMU + Hardware Steps Counter, Live Compass &amp; Barometer:** Fuses Android `TYPE_STEP_DETECTOR`/`TYPE_STEP_COUNTER` with gravity-projected vertical IMU, compass heading + auto-turn, and barometric floor detection.
 - **100% Offline &amp; Private:** Works inside basements, elevators, and airplane mode. Zero internet permission, zero trackers, no accounts required.
 
 ---
@@ -43,10 +45,7 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ### Option 2: Direct APK Download
 1. Go to the [Releases](https://github.com/ammarmohammed79/way-in-out/releases/latest) page.
-2. Download `WayInOut-v3.0.0.apk` and install it on Android 7.0+ (API 24+).
-
-### Option 3: Web / Desktop Browser Preview
-Open `docs/index.html` locally in any modern browser (completely offline, no server needed).
+2. Download `WayInOut-v3.1.0.apk` and install it on Android 7.0+ (API 24+).
 
 ---
 
@@ -56,10 +55,10 @@ Requires JDK 11+, Kotlin compiler (`kotlinc` or Gradle), and Android SDK (Platfo
 
 ```bash
 chmod +x scripts/build-apk.sh
-./scripts/build-apk.sh build/WayInOut-v3.0.0.apk
+./scripts/build-apk.sh build/WayInOut-v3.1.0.apk
 ```
 
-The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.0.0.apk`.
+The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.1.0.apk`.
 
 ---
 

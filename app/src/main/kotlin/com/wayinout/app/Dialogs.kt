@@ -223,9 +223,26 @@ object Dialogs {
         }
     }
 
-    fun showImportCode(ctx: Context, tc: ThemeColors, lang: String, onImport: (String) -> Unit) {
+    fun showImportCode(
+        ctx: Context,
+        tc: ThemeColors,
+        lang: String,
+        onScanCamera: (() -> Unit)? = null,
+        onImport: (String) -> Unit
+    ) {
         createBottomSheet(ctx, tc, lang, Strings.t("import_code_title", lang)) { body, dlg ->
             val dp = { v: Float -> ThemeEngine.dp(ctx, v) }
+            if (onScanCamera != null) {
+                body.addView(
+                    ThemeEngine.makePillButton(ctx, Strings.t("scan_qr_camera", lang), tc.go, tc.goFg, tc, 46f, iconName = "qr") {
+                        dlg.dismiss()
+                        onScanCamera()
+                    },
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                        bottomMargin = dp(12f)
+                    }
+                )
+            }
             body.addView(TextView(ctx).apply {
                 text = Strings.t("import_code_desc", lang)
                 setTextColor(tc.textMuted)
@@ -247,9 +264,18 @@ object Dialogs {
         }
     }
 
-    fun showFinishRoute(ctx: Context, tc: ThemeColors, lang: String, initialDest: String, onSave: (String) -> Unit) {
+    fun showFinishRoute(
+        ctx: Context,
+        tc: ThemeColors,
+        lang: String,
+        initialDest: String,
+        initialCategory: String = "general",
+        onSave: (dest: String, category: String) -> Unit
+    ) {
+        var selectedCat = if (initialCategory in BuildingRoute.CATEGORIES) initialCategory else "general"
         createBottomSheet(ctx, tc, lang, Strings.t("save_dest_title", lang)) { body, dlg ->
             val dp = { v: Float -> ThemeEngine.dp(ctx, v) }
+            val dpF = { v: Float -> ThemeEngine.dpF(ctx, v) }
             body.addView(TextView(ctx).apply {
                 text = Strings.t("save_dest_sub", lang)
                 setTextColor(tc.textMuted)
@@ -258,15 +284,84 @@ object Dialogs {
             })
             val inp = makeInput(ctx, tc, if (lang == "ar") "مثال: عيادة العيون — غرفة 304" else "e.g. Room 304, Eye Clinic", initialDest)
             body.addView(inp, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(14f)
+                bottomMargin = dp(10f)
             })
+
+            body.addView(TextView(ctx).apply {
+                text = Strings.t("category_label", lang)
+                setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(2f), dp(4f), dp(2f), dp(6f))
+            })
+            val catRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+            fun renderCats() {
+                catRow.removeAllViews()
+                BuildingRoute.CATEGORIES.forEach { cat ->
+                    val act = selectedCat == cat
+                    catRow.addView(TextView(ctx).apply {
+                        text = Strings.categoryLabel(cat, lang)
+                        setTextColor(if (act) tc.primaryFg else tc.textMuted)
+                        textSize = 12.5f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+                        background = ThemeEngine.roundedBg(if (act) tc.primary else tc.surfaceTonal, dpF(99f))
+                        setPadding(dp(13f), dp(7f), dp(13f), dp(7f))
+                        setOnClickListener { selectedCat = cat; renderCats() }
+                    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+                }
+            }
+            renderCats()
+            body.addView(
+                HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(catRow) },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(16f) }
+            )
+
             body.addView(ThemeEngine.makePillButton(ctx, Strings.t("save_open_exit", lang), tc.primary, tc.primaryFg, tc, 48f, iconName = "check") {
                 val dest = inp.text.toString().trim()
                 if (dest.isNotEmpty()) {
                     dlg.dismiss()
-                    onSave(dest)
+                    onSave(dest, selectedCat)
                 }
             })
+        }
+    }
+
+    fun showWhereAmI(
+        ctx: Context,
+        tc: ThemeColors,
+        lang: String,
+        guided: List<GuidedStep>,
+        currentIdx: Int,
+        onJump: (Int) -> Unit
+    ) {
+        createBottomSheet(ctx, tc, lang, Strings.t("where_am_i", lang)) { body, dlg ->
+            val dp = { v: Float -> ThemeEngine.dp(ctx, v) }
+            val dpF = { v: Float -> ThemeEngine.dpF(ctx, v) }
+            body.addView(TextView(ctx).apply {
+                text = Strings.t("where_am_i_sub", lang)
+                setTextColor(tc.textMuted); textSize = 13f * tc.textScaleMul
+                setPadding(0, 0, 0, dp(10f))
+            })
+            guided.forEachIndexed { idx, st ->
+                val isCur = idx == currentIdx
+                val row = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    background = ThemeEngine.roundedBg(if (isCur) tc.primarySoft else tc.surfaceTonal, dpF(14f))
+                    setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+                    setOnClickListener { dlg.dismiss(); onJump(idx) }
+                }
+                row.addView(ThemeEngine.makeChip(ctx, Strings.formatFloorShort(st.floor, lang), if (isCur) tc.primary else tc.surface, if (isCur) tc.primaryFg else tc.text, tc),
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(10f) })
+                val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+                col.addView(TextView(ctx).apply {
+                    text = "${idx + 1}. ${st.title}" + (if (!st.photoPath.isNullOrEmpty()) " 📷" else "")
+                    setTextColor(if (isCur) tc.primaryOnSoft else tc.text); textSize = 13.5f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD); maxLines = 1
+                })
+                if (st.detail.isNotEmpty()) {
+                    col.addView(TextView(ctx).apply {
+                        text = st.detail; setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; maxLines = 1
+                    })
+                }
+                row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                body.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) })
+            }
         }
     }
 
@@ -442,8 +537,9 @@ object Dialogs {
     }
 
     /**
-     * Full Step Composer Bottom Sheet supporting Voice Note Audio + Speech-to-Text (BOTH saved!),
-     * Quick Camera + Gallery, Destination Floor / Length / Side, and Steps count.
+     * Full Step Composer Bottom Sheet supporting both Add & Edit Mode,
+     * Voice Note Audio + Arabic/English Speech-to-Text (BOTH saved!),
+     * Instant/Quick Camera + Gallery, Destination Floor / Length / Side, and Steps count.
      */
     class StepComposerController(
         private val ctx: Context,
@@ -453,6 +549,9 @@ object Dialogs {
         private val currentFloor: Int,
         private val initialSteps: Int,
         private val presetToFloor: Int?,
+        private val initialStep: RouteStep? = null,
+        private val getSttIsArabic: () -> Boolean,
+        private val onToggleSttLang: () -> Unit,
         private val media: MediaHelper,
         private val onToggleVoiceRecord: () -> Unit,
         private val onSpeechToText: () -> Unit,
@@ -460,11 +559,11 @@ object Dialogs {
         private val onPickGallery: () -> Unit,
         private val onConfirm: (toFloor: Int, dist: String, side: String, note: String, stepsCount: Int, photoPath: String?, audioPath: String?) -> Unit
     ) {
-        var toFloor: Int = presetToFloor ?: if (currentFloor == 0) 1 else if (currentFloor > 0) currentFloor + 1 else 0
-        var dist: String = "medium"
-        var side: String = "right"
-        var photoPath: String? = null
-        var audioPath: String? = null
+        var toFloor: Int = initialStep?.toFloor ?: presetToFloor ?: if (currentFloor == 0) 1 else if (currentFloor > 0) currentFloor + 1 else 0
+        var dist: String = initialStep?.dist ?: "medium"
+        var side: String = initialStep?.side ?: "right"
+        var photoPath: String? = initialStep?.photoPath
+        var audioPath: String? = initialStep?.audioPath
 
         private var noteInput: EditText? = null
         private var voiceBtnContainer: LinearLayout? = null
@@ -473,7 +572,12 @@ object Dialogs {
         private var dialog: Dialog? = null
 
         fun show() {
-            dialog = createBottomSheet(ctx, tc, lang, Strings.actionLabel(action.id, lang)) { body, dlg ->
+            val sheetTitle = if (initialStep != null) {
+                "${Strings.t("edit_step", lang)} · ${Strings.actionLabel(action.id, lang)}"
+            } else {
+                Strings.actionLabel(action.id, lang)
+            }
+            dialog = createBottomSheet(ctx, tc, lang, sheetTitle) { body, dlg ->
                 val dp = { v: Float -> ThemeEngine.dp(ctx, v) }
                 val dpF = { v: Float -> ThemeEngine.dpF(ctx, v) }
 
@@ -583,14 +687,15 @@ object Dialogs {
                 val noteStepsRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
                 val noteCol = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
                 noteCol.addView(lbl(Strings.t("short_note", lang)))
-                val nInp = makeInput(ctx, tc, if (lang == "ar") "مثال: باب زجاجي، صيدلية..." else "e.g. Glass door, Zone B...")
+                val nInp = makeInput(ctx, tc, if (lang == "ar") "مثال: باب زجاجي، صيدلية..." else "e.g. Glass door, Zone B...", initialStep?.note ?: "")
                 noteInput = nInp
                 noteCol.addView(nInp)
                 noteStepsRow.addView(noteCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
                 val stCol = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
                 stCol.addView(lbl(Strings.t("steps_word", lang)))
-                val stInp = makeInput(ctx, tc, "0", if (initialSteps > 0) initialSteps.toString() else "", InputType.TYPE_CLASS_NUMBER).apply {
+                val startSteps = initialStep?.stepsCount ?: initialSteps
+                val stInp = makeInput(ctx, tc, "0", if (startSteps > 0) startSteps.toString() else "", InputType.TYPE_CLASS_NUMBER).apply {
                     gravity = Gravity.CENTER
                     setTypeface(typeface, Typeface.BOLD)
                 }
@@ -598,9 +703,10 @@ object Dialogs {
                 noteStepsRow.addView(stCol, LinearLayout.LayoutParams(dp(86f), LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8f) })
                 body.addView(noteStepsRow)
 
-                // 5. Dual Voice Row (Record Voice Audio + Speech-to-Text — BOTH SAVED!)
+                // 5. Dual Voice Row (Record Voice Audio + AR/EN Speech-to-Text — BOTH SAVED!)
                 val vRow = LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
                     setPadding(0, dp(12f), 0, 0)
                 }
                 voiceBtnContainer = vRow
@@ -639,8 +745,9 @@ object Dialogs {
                 renderPhotoPreview()
                 body.addView(pRow)
 
-                // 7. Confirm Add Step
-                body.addView(ThemeEngine.makePillButton(ctx, Strings.t("add_step", lang), tc.primary, tc.primaryFg, tc, 48f, iconName = "check") {
+                // 7. Confirm Add/Save Step
+                val ctaKey = if (initialStep != null) "save_step" else "add_step"
+                body.addView(ThemeEngine.makePillButton(ctx, Strings.t(ctaKey, lang), tc.primary, tc.primaryFg, tc, 48f, iconName = "check") {
                     if (media.isRecordingAudio) {
                         media.stopVoiceRecording(true)?.let { audioPath = it }
                     }
@@ -657,6 +764,7 @@ object Dialogs {
             row.removeAllViews()
             val dp = { v: Float -> ThemeEngine.dp(ctx, v) }
             val rec = media.isRecordingAudio
+            val isArStt = getSttIsArabic()
             row.addView(
                 ThemeEngine.makePillButton(
                     ctx,
@@ -668,8 +776,23 @@ object Dialogs {
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             )
             row.addView(
-                ThemeEngine.makePillButton(ctx, Strings.t("voice_to_text", lang), tc.goSoft, tc.goOnSoft, tc, 38f) { onSpeechToText() },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) }
+                ThemeEngine.makePillButton(
+                    ctx,
+                    "${Strings.t("voice_to_text", lang)} (${if (isArStt) "ع" else "EN"})",
+                    tc.goSoft, tc.goOnSoft, tc, 38f
+                ) { onSpeechToText() },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6f) }
+            )
+            row.addView(
+                ThemeEngine.makePillButton(
+                    ctx,
+                    if (isArStt) "AR" else "EN",
+                    tc.primarySoft, tc.primaryOnSoft, tc, 38f
+                ) {
+                    onToggleSttLang()
+                    renderVoiceRow()
+                },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) }
             )
         }
 
@@ -733,6 +856,121 @@ object Dialogs {
         fun attachPhoto(path: String) {
             photoPath = path
             renderPhotoPreview()
+        }
+    }
+
+    /**
+     * Quick Mid-Walk Note Bottom Sheet (Guide Mode):
+     * Lets the user attach an urgent note, instant photo, or voice memo onto the current step mid-exit.
+     */
+    class QuickNoteSheetController(
+        private val ctx: Context,
+        private val tc: ThemeColors,
+        private val lang: String,
+        private val initialNote: String,
+        private val initialPhoto: String?,
+        private val initialAudio: String?,
+        private val media: MediaHelper,
+        private val onSnapPhoto: () -> Unit,
+        private val onToggleVoice: () -> Unit,
+        private val onStt: () -> Unit,
+        private val onSave: (note: String, photoPath: String?, audioPath: String?) -> Unit
+    ) {
+        var photoPath: String? = initialPhoto
+        var audioPath: String? = initialAudio
+        private var noteInput: EditText? = null
+        private var voiceRow: LinearLayout? = null
+        private var photoThumb: ImageView? = null
+
+        fun show() {
+            createBottomSheet(ctx, tc, lang, Strings.t("quick_note_title", lang)) { body, dlg ->
+                val dp = { v: Float -> ThemeEngine.dp(ctx, v) }
+                body.addView(TextView(ctx).apply {
+                    text = Strings.t("quick_note_sub", lang)
+                    setTextColor(tc.textMuted); textSize = 13f * tc.textScaleMul
+                    setPadding(0, 0, 0, dp(10f))
+                })
+                val inp = makeInput(ctx, tc, if (lang == "ar") "مثال: الباب الجانبي مغلق بعد الظهر..." else "e.g. Side door closes after 4pm...", initialNote)
+                noteInput = inp
+                body.addView(inp, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10f) })
+
+                val vRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+                voiceRow = vRow
+                renderVoice()
+                body.addView(vRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10f) })
+
+                val pRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                pRow.addView(
+                    ThemeEngine.makePillButton(ctx, Strings.t("instant_snap", lang), tc.primarySoft, tc.primaryOnSoft, tc, 40f, iconName = "camera") { onSnapPhoto() },
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                )
+                val iv = ImageView(ctx).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    visibility = View.GONE
+                }
+                photoThumb = iv
+                pRow.addView(iv, LinearLayout.LayoutParams(dp(42f), dp(42f)).apply { marginStart = dp(10f) })
+                updatePhotoPreview()
+                body.addView(pRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14f) })
+
+                body.addView(ThemeEngine.makePillButton(ctx, Strings.t("save_changes", lang), tc.primary, tc.primaryFg, tc, 46f, iconName = "check") {
+                    if (media.isRecordingAudio) {
+                        media.stopVoiceRecording(true)?.let { audioPath = it }
+                    }
+                    dlg.dismiss()
+                    onSave(inp.text.toString().trim(), photoPath, audioPath)
+                })
+            }
+        }
+
+        fun renderVoice() {
+            val row = voiceRow ?: return
+            row.removeAllViews()
+            val dp = { v: Float -> ThemeEngine.dp(ctx, v) }
+            val rec = media.isRecordingAudio
+            row.addView(
+                ThemeEngine.makePillButton(
+                    ctx,
+                    Strings.t(if (rec) "stop_voice" else "record_voice", lang),
+                    if (rec) tc.danger else tc.surfaceTonal,
+                    if (rec) Color.WHITE else tc.text,
+                    tc, 38f, iconName = "mic"
+                ) { onToggleVoice() },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            )
+            row.addView(
+                ThemeEngine.makePillButton(ctx, Strings.t("voice_to_text", lang), tc.goSoft, tc.goOnSoft, tc, 38f) { onStt() },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) }
+            )
+        }
+
+        fun updatePhotoPreview() {
+            val p = photoPath
+            if (p.isNullOrEmpty()) {
+                photoThumb?.visibility = View.GONE
+                return
+            }
+            media.loadBitmap(p, 200)?.let { bmp ->
+                photoThumb?.setImageBitmap(bmp)
+                photoThumb?.visibility = View.VISIBLE
+            }
+        }
+
+        fun attachPhoto(path: String) {
+            photoPath = path
+            updatePhotoPreview()
+        }
+
+        fun attachAudio(path: String) {
+            audioPath = path
+            renderVoice()
+        }
+
+        fun appendText(txt: String) {
+            val inp = noteInput ?: return
+            val cur = inp.text.toString().trim()
+            inp.setText(if (cur.isEmpty()) txt else "$cur $txt")
+            inp.setSelection(inp.text.length)
         }
     }
 }

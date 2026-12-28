@@ -158,7 +158,48 @@ object Strings {
         "restore_include_settings" to "Restore App Settings & Theme",
         "restore_include_settings_sub" to "Apply saved language, color theme & sensor options",
         "restore_merge" to "Merge with Existing Routes",
-        "restore_replace" to "Replace All Current Routes"
+        "restore_replace" to "Replace All Current Routes",
+        // v3.1.0 Features
+        "instant_snap" to "Instant Snap",
+        "hold_to_talk" to "Hold to Talk",
+        "release_to_save" to "Release to Save ●",
+        "quick_stt" to "Voice → Text",
+        "stt_lang_label" to "Speech-to-Text Language",
+        "stt_auto" to "Auto",
+        "stt_ar" to "العربية",
+        "stt_en" to "English",
+        "set_capture_title" to "Fast Capture & Voice",
+        "set_capture_sub" to "Zero-preview instant camera, Arabic/English voice STT & auto-play",
+        "set_instant_cam" to "Instant No-Preview Camera",
+        "set_instant_cam_sub" to "Snap photos in <1s without preview or confirmation screen",
+        "set_autoplay_voice" to "Auto-Play Voice Notes in Guide",
+        "set_autoplay_voice_sub" to "Automatically play recorded step voice notes upon arrival",
+        "set_volume_keys" to "Volume Buttons Hands-Free Mode",
+        "set_volume_keys_sub" to "Record: Vol+ instant photo, Vol- voice note · Guide: Next / Prev",
+        "set_auto_advance" to "Auto-Advance Steps in Guide",
+        "set_auto_advance_sub" to "Automatically move to next step when live Steps reach 100%",
+        "edit_step" to "Edit Step",
+        "save_step" to "Save Step",
+        "photo_trail" to "Photo Trail",
+        "where_am_i" to "Where Am I?",
+        "where_am_i_sub" to "Pick the floor or landmark you currently see to recalibrate Steps.",
+        "quick_note_now" to "+ Quick Note",
+        "quick_note_title" to "Quick Mid-Walk Note",
+        "quick_note_sub" to "Attach an instant photo, voice note, or reminder to this step.",
+        "scan_qr_camera" to "Scan QR Camera",
+        "scan_qr_title" to "Scan Route QR Code",
+        "scan_qr_hint" to "Point camera at a Way In Out QR code (100% offline)",
+        "paste_code_instead" to "Paste Code Instead",
+        "category_label" to "Building Category",
+        "cat_all" to "All",
+        "cat_fav" to "★ Favorites",
+        "cat_general" to "General",
+        "cat_hospital" to "Hospital",
+        "cat_parking" to "Parking",
+        "cat_government" to "Government",
+        "cat_mall" to "Mall",
+        "cat_work" to "Office / Work",
+        "listening_now" to "Listening... Speak now"
     )
 
     private val ar = mapOf(
@@ -318,13 +359,86 @@ object Strings {
         "restore_include_settings" to "استعادة إعدادات التطبيق والثيم أيضاً",
         "restore_include_settings_sub" to "تطبيق اللغة وثيم الألوان وخيارات الحساسات المحفوظة",
         "restore_merge" to "دمج مع المسارات الحالية",
-        "restore_replace" to "استبدال جميع المسارات الحالية"
+        "restore_replace" to "استبدال جميع المسارات الحالية",
+        // v3.1.0 Features
+        "instant_snap" to "لقطة فورية",
+        "hold_to_talk" to "اضغط مطوّلاً للصوت",
+        "release_to_save" to "ارفع للحفظ ●",
+        "quick_stt" to "صوت ← نص",
+        "stt_lang_label" to "لغة تحويل الصوت إلى نص (STT)",
+        "stt_auto" to "تلقائي",
+        "stt_ar" to "العربية",
+        "stt_en" to "English",
+        "set_capture_title" to "التصوير والصوت السريع",
+        "set_capture_sub" to "تصوير فوري بدون معاينة، تحويل الصوت لنص بالعربية والإنجليزية والتشغيل التلقائي",
+        "set_instant_cam" to "التقاط صور فوري بدون معاينة",
+        "set_instant_cam_sub" to "التقاط الصورة في أقل من ثانية دون فتح تطبيق الكاميرا أو شاشة التأكيد",
+        "set_autoplay_voice" to "تشغيل الملاحظات الصوتية تلقائياً",
+        "set_autoplay_voice_sub" to "تشغيل التسجيل الصوتي للخطوة تلقائياً عند الوصول إليها في الإرشاد",
+        "set_volume_keys" to "التحكم بأزرار الصوت بدون لمس الشاشة",
+        "set_volume_keys_sub" to "التسجيل: رفع الصوت لقطة فورية، خفضه تسجيل صوتي · الإرشاد: التالي / السابق",
+        "set_auto_advance" to "الانتقال التلقائي للخطوة التالية",
+        "set_auto_advance_sub" to "الانتقال تلقائياً للخطوة التالية عند وصول عداد الخطوات إلى 100%",
+        "edit_step" to "تعديل الخطوة",
+        "save_step" to "حفظ الخطوة",
+        "photo_trail" to "شريط الصور",
+        "where_am_i" to "أين أنا؟",
+        "where_am_i_sub" to "اختر الطابق أو المعلم الذي تراه أمامك الآن لإعادة معايرة الخطوات.",
+        "quick_note_now" to "+ ملاحظة سريعة",
+        "quick_note_title" to "ملاحظة سريعة أثناء الخروج",
+        "quick_note_sub" to "أرفق صورة فورية أو تسجيلاً صوتياً أو تذكيراً لهذه الخطوة الآن.",
+        "scan_qr_camera" to "مسح QR بالكاميرا",
+        "scan_qr_title" to "مسح رمز QR للمسار",
+        "scan_qr_hint" to "وجّه الكاميرا نحو رمز QR لتطبيق Way In Out (بدون إنترنت 100%)",
+        "paste_code_instead" to "لصق الكود يدوياً",
+        "category_label" to "تصنيف المبنى",
+        "cat_all" to "الكل",
+        "cat_fav" to "★ المفضلة",
+        "cat_general" to "عام",
+        "cat_hospital" to "مستشفى",
+        "cat_parking" to "موقف سيارات",
+        "cat_government" to "دائرة حكومية",
+        "cat_mall" to "مول / سوق",
+        "cat_work" to "عمل / مكتب",
+        "listening_now" to "جارٍ الاستماع... تحدّث الآن"
     )
 
     fun t(key: String, lang: String): String =
         if (lang == "ar") ar[key] ?: en[key] ?: key else en[key] ?: key
 
     fun actionLabel(type: String, lang: String): String = t("act_$type", lang)
+
+    fun categoryLabel(cat: String, lang: String): String = t("cat_$cat", lang)
+
+    fun formatEta(route: BuildingRoute, lang: String): String {
+        val mins = route.estimateWalkMinutes()
+        val sc = route.totalStepsCount()
+        return if (lang == "ar") {
+            if (sc > 0) "~$mins د · $sc خطوة" else "~$mins د"
+        } else {
+            if (sc > 0) "~$mins min · $sc Steps" else "~$mins min"
+        }
+    }
+
+    fun formatElapsedParking(parkedAtMs: Long?, lang: String): String? {
+        if (parkedAtMs == null || parkedAtMs <= 0L) return null
+        val diffMin = maxOf(0L, (System.currentTimeMillis() - parkedAtMs) / 60_000L)
+        val hrs = diffMin / 60L
+        val mins = diffMin % 60L
+        return if (lang == "ar") {
+            when {
+                diffMin < 1L -> "🅿 أُوقفت للتو"
+                hrs == 0L -> "🅿 منذ $mins د"
+                else -> "🅿 منذ ${hrs}س ${mins}د"
+            }
+        } else {
+            when {
+                diffMin < 1L -> "🅿 Parked just now"
+                hrs == 0L -> "🅿 Parked ${mins}m ago"
+                else -> "🅿 Parked ${hrs}h ${mins}m"
+            }
+        }
+    }
 
     fun formatFloor(f: Int, lang: String): String = if (lang == "ar") {
         when {

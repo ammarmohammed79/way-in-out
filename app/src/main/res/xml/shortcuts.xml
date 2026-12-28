@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="park_car"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_park_short"
+        android:shortcutLongLabel="@string/sc_park_long">
+        <intent
+            android:action="com.wayinout.app.ACTION_PARK_CAR"
+            android:targetPackage="com.wayinout.app"
+            android:targetClass="com.wayinout.app.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="new_route"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_new_short"
+        android:shortcutLongLabel="@string/sc_new_long">
+        <intent
+            android:action="com.wayinout.app.ACTION_NEW_ROUTE"
+            android:targetPackage="com.wayinout.app"
+            android:targetClass="com.wayinout.app.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="last_exit"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_exit_short"
+        android:shortcutLongLabel="@string/sc_exit_long">
+        <intent
+            android:action="com.wayinout.app.ACTION_LAST_EXIT"
+            android:targetPackage="com.wayinout.app"
+            android:targetClass="com.wayinout.app.MainActivity" />
+    </shortcut>
+</shortcuts>

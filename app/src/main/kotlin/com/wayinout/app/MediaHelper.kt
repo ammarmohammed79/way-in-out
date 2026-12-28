@@ -15,8 +15,11 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.provider.MediaStore
+import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.os.Bundle
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
@@ -34,7 +37,10 @@ class MediaHelper(private val activity: Activity, private val db: RouteDatabase)
 
     private var recorder: MediaRecorder? = null
     private var player: MediaPlayer? = null
+    private var inlineStt: SpeechRecognizer? = null
     var isRecordingAudio = false
+        private set
+    var isListeningInlineStt = false
         private set
 
     init {
@@ -105,6 +111,19 @@ class MediaHelper(private val activity: Activity, private val db: RouteDatabase)
         }
     }
 
+    fun storeJpegBytes(bytes: ByteArray): String? {
+        return try {
+            val tmp = File(activity.cacheDir, "instant_tmp_${System.nanoTime()}.jpg")
+            tmp.writeBytes(bytes)
+            var bmp = decodeScaledFile(tmp.absolutePath, 960)
+            if (bmp != null) bmp = applyExifOrientation(bmp, tmp.absolutePath)
+            tmp.delete()
+            bmp?.let { compressAndStoreBitmap(it) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun processCameraResult(data: Intent?): String? {
         var bmp: Bitmap? = null
         try {
@@ -127,12 +146,7 @@ class MediaHelper(private val activity: Activity, private val db: RouteDatabase)
     fun importGalleryImage(uri: Uri): String? {
         return try {
             val bytes = activity.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
-            val tmp = File(activity.cacheDir, "gallery_tmp.jpg")
-            tmp.writeBytes(bytes)
-            var bmp = decodeScaledFile(tmp.absolutePath, 960)
-            if (bmp != null) bmp = applyExifOrientation(bmp, tmp.absolutePath)
-            tmp.delete()
-            bmp?.let { compressAndStoreBitmap(it) }
+            storeJpegBytes(bytes)
         } catch (_: Exception) {
             null
         }
@@ -203,7 +217,7 @@ class MediaHelper(private val activity: Activity, private val db: RouteDatabase)
                 setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
                 setAudioSamplingRate(16000)
                 setAudioEncodingBitRate(24000)
-                setMaxDuration(30000)
+                setMaxDuration(45000)
                 setOutputFile(outFile.absolutePath)
                 prepare()
                 start()
@@ -237,20 +251,104 @@ class MediaHelper(private val activity: Activity, private val db: RouteDatabase)
         return savedPath
     }
 
-    fun launchSpeechToText(lang: String, requestCode: Int): Boolean {
-        return try {
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (lang == "ar") "ar-IQ" else "en-US")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, if (lang == "ar") "تحدّث لتسجيل الملاحظة..." else "Speak your landmark note...")
-                putExtra("android.speech.extra.GET_AUDIO", true)
-                putExtra("android.speech.extra.GET_AUDIO_FORMAT", "audio/AMR")
+    /**
+     * Resolves effective STT locale tag.
+     * Supports Arabic ("ar-SA" + "ar-IQ"/"ar-EG" hints) even when UI/system language is English!
+     */
+    fun resolveSttIsArabic(sttLangPref: String, uiLang: String): Boolean = when (sttLangPref) {
+        "ar" -> true
+        "en" -> false
+        else -> uiLang == "ar"
+    }
+
+    private fun buildSttIntent(isArabic: Boolean): Intent {
+        val localeTag = if (isArabic) "ar-SA" else "en-US"
+        return Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeTag)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, localeTag)
+            putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, true)
+            if (isArabic) {
+                putExtra("android.speech.extra.EXTRA_ADDITIONAL_LANGUAGES", arrayOf("ar-IQ", "ar-SA", "ar-EG"))
             }
-            activity.startActivityForResult(intent, requestCode)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            putExtra(
+                RecognizerIntent.EXTRA_PROMPT,
+                if (isArabic) "تحدّث بالعربية لتسجيل الملاحظة..." else "Speak your landmark note..."
+            )
+            putExtra("android.speech.extra.GET_AUDIO", true)
+            putExtra("android.speech.extra.GET_AUDIO_FORMAT", "audio/AMR")
+        }
+    }
+
+    fun launchSpeechToText(sttLangPref: String, uiLang: String, requestCode: Int): Boolean {
+        return try {
+            val isAr = resolveSttIsArabic(sttLangPref, uiLang)
+            activity.startActivityForResult(buildSttIntent(isAr), requestCode)
             true
         } catch (_: Exception) {
             false
         }
+    }
+
+    fun startInlineSpeechToText(
+        sttLangPref: String,
+        uiLang: String,
+        onPartial: (String) -> Unit,
+        onResult: (String) -> Unit,
+        onFallbackToIntent: () -> Unit
+    ) {
+        if (!SpeechRecognizer.isRecognitionAvailable(activity)) {
+            onFallbackToIntent()
+            return
+        }
+        stopInlineSpeechToText()
+        try {
+            val isAr = resolveSttIsArabic(sttLangPref, uiLang)
+            val sr = SpeechRecognizer.createSpeechRecognizer(activity)
+            inlineStt = sr
+            isListeningInlineStt = true
+            sr.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) = Unit
+                override fun onBeginningOfSpeech() = Unit
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() { isListeningInlineStt = false }
+                override fun onError(error: Int) {
+                    isListeningInlineStt = false
+                    stopInlineSpeechToText()
+                    // Fall back cleanly to system RecognizerIntent modal if inline recognizer fails
+                    if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                        onFallbackToIntent()
+                    }
+                }
+                override fun onResults(results: Bundle?) {
+                    isListeningInlineStt = false
+                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                    stopInlineSpeechToText()
+                    if (!text.isNullOrEmpty()) onResult(text)
+                }
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                    if (!text.isNullOrEmpty()) onPartial(text)
+                }
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+            })
+            sr.startListening(buildSttIntent(isAr))
+        } catch (_: Exception) {
+            isListeningInlineStt = false
+            onFallbackToIntent()
+        }
+    }
+
+    fun stopInlineSpeechToText() {
+        isListeningInlineStt = false
+        inlineStt?.let { sr ->
+            try { sr.stopListening() } catch (_: Exception) {}
+            try { sr.destroy() } catch (_: Exception) {}
+        }
+        inlineStt = null
     }
 
     fun extractSpeechAudio(data: Intent?): String? {
@@ -296,6 +394,7 @@ class MediaHelper(private val activity: Activity, private val db: RouteDatabase)
     }
 
     fun release() {
+        stopInlineSpeechToText()
         stopVoiceRecording(false)
         stopAudio()
         tts?.stop()

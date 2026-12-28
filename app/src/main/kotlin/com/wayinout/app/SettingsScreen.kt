@@ -24,6 +24,7 @@ object SettingsScreen {
         fun onBackupShare()
         fun onBackupRestorePick()
         fun onImportQrCode()
+        fun onScanQrCamera()
         fun onResetDemos()
         fun onClearAllRoutes()
     }
@@ -265,6 +266,32 @@ object SettingsScreen {
         root.addView(gap())
 
         // ======================================================
+        // CARD 2.5: FAST CAPTURE & VOICE (v3.1.0)
+        // ======================================================
+        val cCap = ThemeEngine.makeCard(ctx, tc)
+        sectionHeader(cCap, "camera", "set_capture_title", "set_capture_sub")
+        cCap.addView(gap(8f))
+        switchRow(cCap, "set_instant_cam", "set_instant_cam_sub", host.prefs.instantNoPreviewCamera, topDivider = false) {
+            host.prefs.instantNoPreviewCamera = !host.prefs.instantNoPreviewCamera
+            host.onPrefsUpdated()
+        }
+        fieldLabel(cCap, "stt_lang_label")
+        segmentedRow(
+            cCap,
+            listOf("auto" to Strings.t("stt_auto", lang), "ar" to Strings.t("stt_ar", lang), "en" to Strings.t("stt_en", lang)),
+            host.prefs.sttLang
+        ) { picked ->
+            host.prefs.sttLang = picked
+            host.onPrefsUpdated()
+        }
+        switchRow(cCap, "set_autoplay_voice", "set_autoplay_voice_sub", host.prefs.autoPlayVoiceNotes) {
+            host.prefs.autoPlayVoiceNotes = !host.prefs.autoPlayVoiceNotes
+            host.onPrefsUpdated()
+        }
+        root.addView(cCap)
+        root.addView(gap())
+
+        // ======================================================
         // CARD 3: WALKING & GUIDANCE
         // ======================================================
         val c3 = ThemeEngine.makeCard(ctx, tc)
@@ -272,6 +299,14 @@ object SettingsScreen {
         c3.addView(gap(8f))
         switchRow(c3, "set_default_onetap", "set_default_onetap_sub", host.prefs.defaultOneTap, topDivider = false) {
             host.prefs.defaultOneTap = !host.prefs.defaultOneTap
+            host.onPrefsUpdated()
+        }
+        switchRow(c3, "set_auto_advance", "set_auto_advance_sub", host.prefs.autoAdvanceGuide) {
+            host.prefs.autoAdvanceGuide = !host.prefs.autoAdvanceGuide
+            host.onPrefsUpdated()
+        }
+        switchRow(c3, "set_volume_keys", "set_volume_keys_sub", host.prefs.volumeKeysMode) {
+            host.prefs.volumeKeysMode = !host.prefs.volumeKeysMode
             host.onPrefsUpdated()
         }
         switchRow(c3, "set_voice", "set_voice_sub", host.prefs.voiceEnabled) {
@@ -373,7 +408,7 @@ object SettingsScreen {
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         )
         bRow2.addView(
-            ThemeEngine.makePillButton(ctx, Strings.t("btn_import_qr", lang), tc.surfaceTonal, tc.text, tc, 42f, iconName = "qr") { host.onImportQrCode() },
+            ThemeEngine.makePillButton(ctx, Strings.t("scan_qr_camera", lang), tc.surfaceTonal, tc.text, tc, 42f, iconName = "qr") { host.onScanQrCamera() },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) }
         )
         c4.addView(bRow2)
@@ -436,7 +471,7 @@ object SettingsScreen {
             setTypeface(typeface, Typeface.BOLD)
         })
         titleLine.addView(
-            ThemeEngine.makeChip(ctx, "v3.0.0", tc.primarySoft, tc.primaryOnSoft, tc),
+            ThemeEngine.makeChip(ctx, "v3.1.0", tc.primarySoft, tc.primaryOnSoft, tc),
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8f) }
         )
         aboutCol.addView(titleLine)

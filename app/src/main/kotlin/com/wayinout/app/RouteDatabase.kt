@@ -141,6 +141,11 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
         p.keepAwake = prefsStore.getBoolean("keepAwake", true)
         p.liveNotif = prefsStore.getBoolean("liveNotif", false)
         p.defaultStartFloor = prefsStore.getInt("defaultStartFloor", 0)
+        p.instantNoPreviewCamera = prefsStore.getBoolean("instantNoPreviewCamera", true)
+        p.sttLang = prefsStore.getString("sttLang", "auto") ?: "auto"
+        p.autoPlayVoiceNotes = prefsStore.getBoolean("autoPlayVoiceNotes", false)
+        p.volumeKeysMode = prefsStore.getBoolean("volumeKeysMode", false)
+        p.autoAdvanceGuide = prefsStore.getBoolean("autoAdvanceGuide", false)
         return p
     }
 
@@ -161,6 +166,11 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
             .putBoolean("keepAwake", p.keepAwake)
             .putBoolean("liveNotif", p.liveNotif)
             .putInt("defaultStartFloor", p.defaultStartFloor)
+            .putBoolean("instantNoPreviewCamera", p.instantNoPreviewCamera)
+            .putString("sttLang", p.sttLang)
+            .putBoolean("autoPlayVoiceNotes", p.autoPlayVoiceNotes)
+            .putBoolean("volumeKeysMode", p.volumeKeysMode)
+            .putBoolean("autoAdvanceGuide", p.autoAdvanceGuide)
             .apply()
     }
 
@@ -176,7 +186,7 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
         }
         val root = JSONObject()
         root.put("app", "Way In Out")
-        root.put("version", "3.0.0")
+        root.put("version", "3.1.0")
         root.put("exportedAt", sdf.format(Date()))
         root.put("lang", prefs.lang)
         root.put("sensitivity", prefs.sensitivity)
