@@ -36,9 +36,15 @@ object SettingsScreen {
         val dpF = { v: Float -> ThemeEngine.dpF(ctx, v) }
 
         val scroll = ScrollView(ctx).apply { isVerticalScrollBarEnabled = false }
+        val isFloating = host.prefs.dockStyle != "classic"
+        val pos = host.prefs.dockPosition
+        val extraTop = if (isFloating && pos == "top") 86f else 14f
+        val extraBot = if (isFloating && pos == "bottom") 108f else 28f
+        val extraLeft = if (isFloating && pos == "left") 86f else 16f
+        val extraRight = if (isFloating && pos == "right") 86f else 16f
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16f), dp(14f), dp(16f), dp(28f))
+            setPadding(dp(extraLeft), dp(extraTop), dp(extraRight), dp(extraBot))
         }
         scroll.addView(root)
 
@@ -221,6 +227,77 @@ object SettingsScreen {
             host.onPrefsUpdated(rebuildAll = true)
         }
         root.addView(c1)
+        root.addView(gap())
+
+        // ======================================================
+        // CARD 1.5: NAVIGATION DOCK CUSTOMIZATION (v3.2.0)
+        // ======================================================
+        val cDock = ThemeEngine.makeCard(ctx, tc)
+        sectionHeader(cDock, "dock", "set_dock_title", "set_dock_sub")
+
+        fieldLabel(cDock, "dock_style_label")
+        segmentedRow(
+            cDock,
+            listOf(
+                "liquid" to Strings.t("dock_style_liquid", lang),
+                "floating" to Strings.t("dock_style_floating", lang),
+                "classic" to Strings.t("dock_style_classic", lang)
+            ),
+            host.prefs.dockStyle
+        ) { picked ->
+            host.prefs.dockStyle = picked
+            host.onPrefsUpdated(rebuildAll = true)
+        }
+
+        switchRow(cDock, "dock_show_labels", "dock_show_labels_sub", host.prefs.dockShowLabels) {
+            host.prefs.dockShowLabels = !host.prefs.dockShowLabels
+            host.onPrefsUpdated(rebuildAll = true)
+        }
+
+        fieldLabel(cDock, "dock_shape_label")
+        segmentedRow(
+            cDock,
+            listOf(
+                "pill" to Strings.t("dock_shape_pill", lang),
+                "rounded" to Strings.t("dock_shape_rounded", lang),
+                "compact" to Strings.t("dock_shape_compact", lang)
+            ),
+            host.prefs.dockShape
+        ) { picked ->
+            host.prefs.dockShape = picked
+            host.onPrefsUpdated(rebuildAll = true)
+        }
+
+        fieldLabel(cDock, "dock_pos_label")
+        segmentedRow(
+            cDock,
+            listOf(
+                "bottom" to Strings.t("dock_pos_bottom", lang),
+                "top" to Strings.t("dock_pos_top", lang),
+                "left" to Strings.t("dock_pos_left", lang),
+                "right" to Strings.t("dock_pos_right", lang)
+            ),
+            host.prefs.dockPosition
+        ) { picked ->
+            host.prefs.dockPosition = picked
+            host.onPrefsUpdated(rebuildAll = true)
+        }
+
+        fieldLabel(cDock, "dock_size_label")
+        segmentedRow(
+            cDock,
+            listOf(
+                "small" to Strings.t("dock_size_small", lang),
+                "medium" to Strings.t("dock_size_medium", lang),
+                "large" to Strings.t("dock_size_large", lang)
+            ),
+            host.prefs.dockSize
+        ) { picked ->
+            host.prefs.dockSize = picked
+            host.onPrefsUpdated(rebuildAll = true)
+        }
+
+        root.addView(cDock)
         root.addView(gap())
 
         // ======================================================
@@ -471,7 +548,7 @@ object SettingsScreen {
             setTypeface(typeface, Typeface.BOLD)
         })
         titleLine.addView(
-            ThemeEngine.makeChip(ctx, "v3.1.0", tc.primarySoft, tc.primaryOnSoft, tc),
+            ThemeEngine.makeChip(ctx, "v3.2.0", tc.primarySoft, tc.primaryOnSoft, tc),
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8f) }
         )
         aboutCol.addView(titleLine)

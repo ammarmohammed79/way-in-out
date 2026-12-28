@@ -23,7 +23,7 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ## Key Features
 
-- **100% Pure Native Kotlin (Zero WebView):** Built natively in Kotlin with Material Design 3 UI, hardware-accelerated 2D Canvas floor plans, native SQLite database + local disk media storage, and background `WalkingService` foreground service.
+- **100% Pure Native Kotlin (Zero WebView):** Built natively in Kotlin with Material Design 3 UI, customizable **Floating Liquid Glass Dock** (style, labels, shape, position &amp; size), hardware-accelerated 2D Canvas floor plans, native SQLite database + local disk media storage, and background `WalkingService` foreground service.
 - **Instant No-Preview Camera (Camera2) &amp; Fast Hold-to-Talk Voice:** Optional zero-preview Camera2 snap (&lt;1s with no confirmation screen) right on the walking screen, plus **Hold-to-Talk** instant `.m4a` voice memos and **Auto-Play Voice Notes** in Guide mode.
 - **Bilingual Arabic &amp; English Speech-to-Text (STT):** Selectable STT language (`Auto / العربية / English`) works reliably in Arabic even when the app or phone UI is in English — saving **both** playable audio and transcribed text.
 - **Volume Buttons Hands-Free Mode &amp; Auto-Advance Guide:** Use Volume Up/Down to snap photos or record voice notes while walking (or Next/Prev step in Guide), and optionally auto-advance steps when live Steps reach 100%.
@@ -45,7 +45,7 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ### Option 2: Direct APK Download
 1. Go to the [Releases](https://github.com/ammarmohammed79/way-in-out/releases/latest) page.
-2. Download `WayInOut-v3.1.0.apk` and install it on Android 7.0+ (API 24+).
+2. Download `WayInOut-v3.2.0.apk` and install it on Android 7.0+ (API 24+).
 
 ---
 
@@ -55,10 +55,10 @@ Requires JDK 11+, Kotlin compiler (`kotlinc` or Gradle), and Android SDK (Platfo
 
 ```bash
 chmod +x scripts/build-apk.sh
-./scripts/build-apk.sh build/WayInOut-v3.1.0.apk
+./scripts/build-apk.sh build/WayInOut-v3.2.0.apk
 ```
 
-The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.1.0.apk`.
+The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.2.0.apk`.
 
 ---
 

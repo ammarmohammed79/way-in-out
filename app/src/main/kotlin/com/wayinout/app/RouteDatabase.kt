@@ -146,6 +146,11 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
         p.autoPlayVoiceNotes = prefsStore.getBoolean("autoPlayVoiceNotes", false)
         p.volumeKeysMode = prefsStore.getBoolean("volumeKeysMode", false)
         p.autoAdvanceGuide = prefsStore.getBoolean("autoAdvanceGuide", false)
+        p.dockStyle = prefsStore.getString("dockStyle", "liquid") ?: "liquid"
+        p.dockShowLabels = prefsStore.getBoolean("dockShowLabels", true)
+        p.dockShape = prefsStore.getString("dockShape", "pill") ?: "pill"
+        p.dockPosition = prefsStore.getString("dockPosition", "bottom") ?: "bottom"
+        p.dockSize = prefsStore.getString("dockSize", "medium") ?: "medium"
         return p
     }
 
@@ -171,6 +176,11 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
             .putBoolean("autoPlayVoiceNotes", p.autoPlayVoiceNotes)
             .putBoolean("volumeKeysMode", p.volumeKeysMode)
             .putBoolean("autoAdvanceGuide", p.autoAdvanceGuide)
+            .putString("dockStyle", p.dockStyle)
+            .putBoolean("dockShowLabels", p.dockShowLabels)
+            .putString("dockShape", p.dockShape)
+            .putString("dockPosition", p.dockPosition)
+            .putString("dockSize", p.dockSize)
             .apply()
     }
 
@@ -186,7 +196,7 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
         }
         val root = JSONObject()
         root.put("app", "Way In Out")
-        root.put("version", "3.1.0")
+        root.put("version", "3.2.0")
         root.put("exportedAt", sdf.format(Date()))
         root.put("lang", prefs.lang)
         root.put("sensitivity", prefs.sensitivity)

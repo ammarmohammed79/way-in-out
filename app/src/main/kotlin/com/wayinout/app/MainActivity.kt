@@ -123,7 +123,9 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     private var recAutoTurnTv: TextView? = null
     private var recBaroBanner: LinearLayout? = null
     private var recBaroTv: TextView? = null
-    private var quickHoldBtn: TextView? = null
+    private var quickHoldBtn: LinearLayout? = null
+    private var quickHoldTv: TextView? = null
+    private var quickHoldIv: ImageView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -221,6 +223,23 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         rebuildChrome()
     }
 
+    private fun applyDockContentPadding(target: View, baseH: Float = 16f, baseTop: Float = 14f, baseBot: Float = 28f) {
+        val dp = { v: Float -> ThemeEngine.dp(this, v) }
+        val isFloating = prefs.dockStyle != "classic"
+        val pos = prefs.dockPosition
+        val sizeBoost = when (prefs.dockSize) {
+            "large" -> 16f
+            "small" -> -8f
+            else -> 0f
+        }
+        val labelBoost = if (prefs.dockShowLabels) 10f else 0f
+        val topPad = if (isFloating && pos == "top") baseTop + 68f + sizeBoost + labelBoost else baseTop
+        val botPad = if (isFloating && pos == "bottom") baseBot + 72f + sizeBoost + labelBoost else baseBot
+        val leftPad = if (isFloating && pos == "left") baseH + 72f + sizeBoost else baseH
+        val rightPad = if (isFloating && pos == "right") baseH + 72f + sizeBoost else baseH
+        target.setPadding(dp(leftPad), dp(topPad), dp(rightPad), dp(botPad))
+    }
+
     private fun rebuildChrome() {
         tc = ThemeEngine.colors(prefs, ThemeEngine.isSystemNight(this))
         ThemeEngine.applySystemBars(this, tc)
@@ -266,21 +285,129 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1f).coerceAtLeast(1))
         })
 
-        // Main Content Host
-        contentHost = FrameLayout(this)
-        rootLayout.addView(contentHost, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        // Dock Geometry & Styling
+        val isVerticalDock = prefs.dockPosition == "left" || prefs.dockPosition == "right"
+        val isFloating = prefs.dockStyle != "classic"
+        val showLabels = prefs.dockShowLabels
 
-        // Bottom Navigation Divider + Bar
-        rootLayout.addView(View(this).apply {
-            setBackgroundColor(tc.outline)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1f).coerceAtLeast(1))
-        })
-        bottomNavBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(tc.surface)
-            setPadding(dp(8f), dp(6f), dp(8f), dp(8f))
+        val barThicknessDp = when (prefs.dockSize) {
+            "small" -> if (showLabels) 56f else 48f
+            "large" -> if (showLabels) 76f else 66f
+            else -> if (showLabels) 66f else 56f
         }
-        rootLayout.addView(bottomNavBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(68f)))
+        val railWidthDp = when (prefs.dockSize) {
+            "small" -> if (showLabels) 62f else 52f
+            "large" -> if (showLabels) 82f else 68f
+            else -> if (showLabels) 72f else 60f
+        }
+        val radiusPx = when {
+            !isFloating -> 0f
+            prefs.dockShape == "rounded" -> dpF(20f)
+            else -> dpF(99f)
+        }
+
+        contentHost = FrameLayout(this)
+        bottomNavBar = LinearLayout(this).apply {
+            orientation = if (isVerticalDock) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            val hPad = dp(if (prefs.dockShape == "compact" && isFloating) 10f else 8f)
+            val vPad = dp(if (isFloating) 6f else 6f)
+            setPadding(hPad, vPad, hPad, vPad)
+            when (prefs.dockStyle) {
+                "liquid" -> {
+                    background = ThemeEngine.makeLiquidGlassBg(this@MainActivity, tc, radiusPx)
+                    elevation = dpF(14f)
+                }
+                "floating" -> {
+                    background = ThemeEngine.roundedBg(tc.surface, radiusPx, tc.outlineStrong, dp(1f).coerceAtLeast(1))
+                    elevation = dpF(10f)
+                }
+                else -> {
+                    setBackgroundColor(tc.surface)
+                    elevation = 0f
+                }
+            }
+        }
+
+        if (!isFloating) {
+            // Classic edge-to-edge Dock (Bottom / Top / Left / Right)
+            val divider = View(this).apply { setBackgroundColor(tc.outline) }
+            if (isVerticalDock) {
+                val hWrap = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutDirection = View.LAYOUT_DIRECTION_LTR
+                }
+                val divLp = LinearLayout.LayoutParams(dp(1f).coerceAtLeast(1), LinearLayout.LayoutParams.MATCH_PARENT)
+                val dockLp = LinearLayout.LayoutParams(dp(railWidthDp), LinearLayout.LayoutParams.MATCH_PARENT)
+                val contLp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                if (prefs.dockPosition == "left") {
+                    hWrap.addView(bottomNavBar, dockLp)
+                    hWrap.addView(divider, divLp)
+                    hWrap.addView(contentHost, contLp)
+                } else {
+                    hWrap.addView(contentHost, contLp)
+                    hWrap.addView(divider, divLp)
+                    hWrap.addView(bottomNavBar, dockLp)
+                }
+                rootLayout.addView(hWrap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            } else {
+                val divLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1f).coerceAtLeast(1))
+                val dockLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(barThicknessDp))
+                val contLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+                if (prefs.dockPosition == "top") {
+                    rootLayout.addView(bottomNavBar, dockLp)
+                    rootLayout.addView(divider, divLp)
+                    rootLayout.addView(contentHost, contLp)
+                } else {
+                    rootLayout.addView(contentHost, contLp)
+                    rootLayout.addView(divider, divLp)
+                    rootLayout.addView(bottomNavBar, dockLp)
+                }
+            }
+        } else {
+            // Floating / Liquid Glass Overlay Dock so content glides underneath!
+            val bodyFrame = FrameLayout(this).apply {
+                clipChildren = false
+                clipToPadding = false
+            }
+            bodyFrame.addView(contentHost, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+            val isCompact = prefs.dockShape == "compact"
+            val dockLp = when (prefs.dockPosition) {
+                "top" -> FrameLayout.LayoutParams(
+                    if (isCompact) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(barThicknessDp),
+                    Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                ).apply {
+                    val side = dp(if (isCompact) 24f else 14f)
+                    setMargins(side, dp(10f), side, 0)
+                }
+                "left" -> FrameLayout.LayoutParams(
+                    dp(railWidthDp),
+                    if (isCompact) ViewGroup.LayoutParams.WRAP_CONTENT else dp(320f),
+                    Gravity.LEFT or Gravity.CENTER_VERTICAL
+                ).apply {
+                    setMargins(dp(10f), dp(14f), 0, dp(14f))
+                }
+                "right" -> FrameLayout.LayoutParams(
+                    dp(railWidthDp),
+                    if (isCompact) ViewGroup.LayoutParams.WRAP_CONTENT else dp(320f),
+                    Gravity.RIGHT or Gravity.CENTER_VERTICAL
+                ).apply {
+                    setMargins(0, dp(14f), dp(10f), dp(14f))
+                }
+                else -> FrameLayout.LayoutParams(
+                    if (isCompact) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(barThicknessDp),
+                    Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                ).apply {
+                    val side = dp(if (isCompact) 24f else 14f)
+                    setMargins(side, 0, side, dp(12f))
+                }
+            }
+            bodyFrame.addView(bottomNavBar, dockLp)
+            rootLayout.addView(bodyFrame, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
     }
 
     private fun renderBottomNav() {
@@ -288,6 +415,32 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         val dpF = { v: Float -> ThemeEngine.dpF(this, v) }
         val lang = prefs.lang
         bottomNavBar.removeAllViews()
+
+        val isVerticalDock = prefs.dockPosition == "left" || prefs.dockPosition == "right"
+        val isCompact = prefs.dockStyle != "classic" && prefs.dockShape == "compact"
+        val isLiquid = prefs.dockStyle == "liquid"
+        val showLabels = prefs.dockShowLabels
+
+        val iconDp = when (prefs.dockSize) {
+            "small" -> 18f
+            "large" -> 24f
+            else -> 20f
+        }
+        val pillW = when (prefs.dockSize) {
+            "small" -> if (isVerticalDock) 40f else 48f
+            "large" -> if (isVerticalDock) 52f else 62f
+            else -> if (isVerticalDock) 46f else 54f
+        }
+        val pillH = when (prefs.dockSize) {
+            "small" -> 26f
+            "large" -> 36f
+            else -> 30f
+        }
+        val labelSp = when (prefs.dockSize) {
+            "small" -> 10.5f
+            "large" -> 12.5f
+            else -> 11.5f
+        }
 
         val tabs = listOf(
             Triple("guide", "guide", "nav_guide"),
@@ -301,14 +454,23 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 isClickable = true
+                isFocusable = true
+                if (isCompact) {
+                    val cp = dp(if (isVerticalDock) 6f else 10f)
+                    setPadding(cp, dp(4f), cp, dp(4f))
+                }
                 setOnClickListener { switchTab(id) }
             }
             val pill = FrameLayout(this).apply {
-                background = if (active) ThemeEngine.roundedBg(tc.primarySoft, dpF(99f)) else null
+                background = when {
+                    !active -> null
+                    isLiquid -> ThemeEngine.makeLiquidActivePillBg(this@MainActivity, tc, dpF(99f))
+                    else -> ThemeEngine.roundedBg(tc.primarySoft, dpF(99f))
+                }
             }
             pill.addView(ImageView(this).apply {
-                setImageDrawable(AppIcons.create(this@MainActivity, icon, if (active) tc.primaryOnSoft else tc.textMuted, 20f))
-            }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
+                setImageDrawable(AppIcons.create(this@MainActivity, icon, if (active) tc.primaryOnSoft else tc.textMuted, iconDp))
+            }, FrameLayout.LayoutParams(dp(iconDp), dp(iconDp), Gravity.CENTER))
 
             if (id == "library") {
                 val badge = TextView(this).apply {
@@ -322,18 +484,42 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     minWidth = dp(16f)
                 }
                 pill.addView(badge, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(16f), Gravity.TOP or Gravity.END).apply {
-                    marginEnd = dp(6f)
+                    marginEnd = dp(3f)
                 })
             }
-            btn.addView(pill, LinearLayout.LayoutParams(dp(58f), dp(30f)))
-            btn.addView(TextView(this).apply {
-                text = Strings.t(key, lang)
-                setTextColor(if (active) tc.text else tc.textMuted)
-                textSize = 11.5f * tc.textScaleMul
-                setTypeface(typeface, Typeface.BOLD)
-                setPadding(0, dp(2f), 0, 0)
+            btn.addView(pill, LinearLayout.LayoutParams(dp(pillW), dp(pillH)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
             })
-            bottomNavBar.addView(btn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+
+            if (showLabels) {
+                val titleTv = TextView(this).apply {
+                    text = Strings.t(key, lang)
+                    setTextColor(if (active) tc.text else tc.textMuted)
+                    textSize = labelSp * tc.textScaleMul
+                    setTypeface(typeface, Typeface.BOLD)
+                    gravity = Gravity.CENTER
+                    textAlignment = View.TEXT_ALIGNMENT_CENTER
+                    maxLines = 1
+                    isSingleLine = true
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }
+                btn.addView(titleTv, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    topMargin = dp(2f)
+                })
+            }
+
+            val itemLp = when {
+                isCompact -> LinearLayout.LayoutParams(
+                    if (isVerticalDock) LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT,
+                    if (isVerticalDock) LinearLayout.LayoutParams.WRAP_CONTENT else LinearLayout.LayoutParams.MATCH_PARENT
+                ).apply {
+                    if (isVerticalDock) { topMargin = dp(4f); bottomMargin = dp(4f) }
+                }
+                isVerticalDock -> LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+                else -> LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+            }
+            bottomNavBar.addView(btn, itemLp)
         }
     }
 
@@ -377,6 +563,8 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         recBaroBanner = null
         recBaroTv = null
         quickHoldBtn = null
+        quickHoldTv = null
+        quickHoldIv = null
     }
 
     // =========================================================================
@@ -434,7 +622,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16f), dp(14f), dp(16f), dp(28f))
+            applyDockContentPadding(this)
         }
         scroll.addView(root)
 
@@ -986,7 +1174,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16f), dp(14f), dp(16f), dp(28f))
+            applyDockContentPadding(this)
         }
         scroll.addView(root)
 
@@ -1263,49 +1451,87 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         })
         root.addView(baroBox, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
 
-        // Fast Capture Bar (v3.1.0): Instant No-Preview Snap + Hold-to-Talk Voice + AR/EN STT
-        val fastCard = ThemeEngine.makeCard(this, tc, 10f)
-        val fastRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        fastRow.addView(
-            ThemeEngine.makePillButton(this, Strings.t("instant_snap", lang), tc.primarySoft, tc.primaryOnSoft, tc, 40f, iconName = "camera") {
-                triggerQuickRecordInstantSnap()
-            },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        )
-        val holdBtn = TextView(this).apply {
-            text = "🎙 ${Strings.t(if (media.isRecordingAudio) "release_to_save" else "hold_to_talk", lang)}"
-            gravity = Gravity.CENTER
-            setTextColor(if (media.isRecordingAudio) Color.WHITE else tc.goOnSoft)
-            textSize = 12f * tc.textScaleMul
-            setTypeface(typeface, Typeface.BOLD)
-            background = ThemeEngine.roundedBg(if (media.isRecordingAudio) tc.danger else tc.goSoft, dpF(99f))
-            setPadding(dp(10f), dp(10f), dp(10f), dp(10f))
-            setOnTouchListener { v, event ->
-                when (event.action) {
-                    MotionEvent.ACTION_DOWN -> {
-                        v.parent?.requestDisallowInterceptTouchEvent(true)
-                        startQuickHoldVoice()
-                        true
+        // Fast Capture Bar (v3.2.0): Uniform 44dp single-line Instant Snap + Hold-to-Talk + AR/EN STT
+        val fastCard = ThemeEngine.makeCard(this, tc, 8f)
+        val fastRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val barBtnH = dp(44f)
+        val fastRipple = if (tc.isDark) 0x33FFFFFF else 0x22000000
+
+        fun makeFastPill(
+            bg: Int,
+            fg: Int,
+            label: String,
+            iconName: String? = null
+        ): Triple<LinearLayout, TextView, ImageView?> {
+            var iconView: ImageView? = null
+            val tv = TextView(this).apply {
+                text = label
+                setTextColor(fg)
+                textSize = 12f * tc.textScaleMul
+                setTypeface(typeface, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                maxLines = 1
+                isSingleLine = true
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                background = ThemeEngine.rippleBg(bg, dpF(99f), fastRipple)
+                setPadding(dp(10f), 0, dp(10f), 0)
+                if (iconName != null) {
+                    val iv = ImageView(this@MainActivity).apply {
+                        setImageDrawable(AppIcons.create(this@MainActivity, iconName, fg, 15f))
                     }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        v.parent?.requestDisallowInterceptTouchEvent(false)
-                        stopQuickHoldVoice()
-                        true
-                    }
-                    else -> false
+                    iconView = iv
+                    addView(iv, LinearLayout.LayoutParams(dp(16f), dp(16f)).apply { marginEnd = dp(5f) })
                 }
+                addView(tv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+            return Triple(box, tv, iconView)
+        }
+
+        val (snapBtn, _, _) = makeFastPill(tc.primarySoft, tc.primaryOnSoft, Strings.t("instant_snap", lang), "camera")
+        snapBtn.setOnClickListener { triggerQuickRecordInstantSnap() }
+        fastRow.addView(snapBtn, LinearLayout.LayoutParams(0, barBtnH, 1.05f))
+
+        val recNow = media.isRecordingAudio
+        val (holdBox, holdTv, holdIv) = makeFastPill(
+            if (recNow) tc.danger else tc.goSoft,
+            if (recNow) Color.WHITE else tc.goOnSoft,
+            Strings.t(if (recNow) "release_to_save" else "hold_to_talk", lang),
+            "mic"
+        )
+        holdBox.setOnTouchListener { v, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                    startQuickHoldVoice()
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.parent?.requestDisallowInterceptTouchEvent(false)
+                    stopQuickHoldVoice()
+                    true
+                }
+                else -> false
             }
         }
-        quickHoldBtn = holdBtn
-        fastRow.addView(holdBtn, LinearLayout.LayoutParams(0, dp(40f), 1.15f).apply { marginStart = dp(6f) })
+        quickHoldBtn = holdBox
+        quickHoldTv = holdTv
+        quickHoldIv = holdIv
+        fastRow.addView(holdBox, LinearLayout.LayoutParams(0, barBtnH, 1.15f).apply { marginStart = dp(6f) })
 
         val isArStt = media.resolveSttIsArabic(prefs.sttLang, lang)
-        fastRow.addView(
-            ThemeEngine.makePillButton(this, if (isArStt) "ع STT" else "EN STT", tc.surfaceTonal, tc.text, tc, 40f) {
-                triggerQuickRecordStt()
-            },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) }
-        )
+        val (sttBtn, _, _) = makeFastPill(tc.surfaceTonal, tc.text, if (isArStt) "ع STT" else "EN STT", null)
+        sttBtn.setOnClickListener { triggerQuickRecordStt() }
+        fastRow.addView(sttBtn, LinearLayout.LayoutParams(0, barBtnH, 0.72f).apply { marginStart = dp(6f) })
+
         fastCard.addView(fastRow)
         root.addView(fastCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
 
@@ -1494,14 +1720,21 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         val dp = { v: Float -> ThemeEngine.dp(this, v) }
         val dpF = { v: Float -> ThemeEngine.dpF(this, v) }
 
+        val isFloating = prefs.dockStyle != "classic"
+        val dockPos = prefs.dockPosition
+        val topPad = if (isFloating && dockPos == "top") 86f else 14f
+        val leftPad = if (isFloating && dockPos == "left") 86f else 16f
+        val rightPad = if (isFloating && dockPos == "right") 86f else 16f
+        val botPad = if (isFloating && dockPos == "bottom") 108f else 28f
+
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16f), dp(14f), dp(16f), 0)
+            setPadding(dp(leftPad), dp(topPad), dp(rightPad), 0)
         }
 
         val listContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(10f), 0, dp(28f))
+            setPadding(0, dp(10f), 0, dp(botPad))
         }
 
         fun populateList() {
@@ -1843,22 +2076,26 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }
         if (media.startVoiceRecording()) {
             media.vibrate("tick")
-            quickHoldBtn?.apply {
-                text = "🎙 ${Strings.t("release_to_save", prefs.lang)}"
+            val ripple = if (tc.isDark) 0x33FFFFFF else 0x22000000
+            quickHoldBtn?.background = ThemeEngine.rippleBg(tc.danger, ThemeEngine.dpF(this, 99f), ripple)
+            quickHoldTv?.apply {
+                text = Strings.t("release_to_save", prefs.lang)
                 setTextColor(Color.WHITE)
-                background = ThemeEngine.roundedBg(tc.danger, ThemeEngine.dpF(this@MainActivity, 99f))
             }
+            quickHoldIv?.setImageDrawable(AppIcons.create(this, "mic", Color.WHITE, 15f))
         }
     }
 
     private fun stopQuickHoldVoice() {
         if (!media.isRecordingAudio) return
         val saved = media.stopVoiceRecording(true)
-        quickHoldBtn?.apply {
-            text = "🎙 ${Strings.t("hold_to_talk", prefs.lang)}"
+        val ripple = if (tc.isDark) 0x33FFFFFF else 0x22000000
+        quickHoldBtn?.background = ThemeEngine.rippleBg(tc.goSoft, ThemeEngine.dpF(this, 99f), ripple)
+        quickHoldTv?.apply {
+            text = Strings.t("hold_to_talk", prefs.lang)
             setTextColor(tc.goOnSoft)
-            background = ThemeEngine.roundedBg(tc.goSoft, ThemeEngine.dpF(this@MainActivity, 99f))
         }
+        quickHoldIv?.setImageDrawable(AppIcons.create(this, "mic", tc.goOnSoft, 15f))
         if (saved != null) {
             attachQuickMediaToRecord(photoPath = null, audioPath = saved, noteText = null)
         }

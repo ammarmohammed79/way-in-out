@@ -199,7 +199,29 @@ object Strings {
         "cat_government" to "Government",
         "cat_mall" to "Mall",
         "cat_work" to "Office / Work",
-        "listening_now" to "Listening... Speak now"
+        "listening_now" to "Listening... Speak now",
+        // v3.2.0 Navigation Dock Customization
+        "set_dock_title" to "Navigation Dock",
+        "set_dock_sub" to "Liquid glass floating dock, icon labels, shape, position & size",
+        "dock_style_label" to "Dock Style",
+        "dock_style_liquid" to "Liquid Glass",
+        "dock_style_floating" to "Floating Card",
+        "dock_style_classic" to "Classic Bar",
+        "dock_show_labels" to "Show Icon Titles",
+        "dock_show_labels_sub" to "Hide text labels for a minimal icon-only dock",
+        "dock_shape_label" to "Dock Shape",
+        "dock_shape_pill" to "Capsule",
+        "dock_shape_rounded" to "Rounded",
+        "dock_shape_compact" to "Island",
+        "dock_pos_label" to "Dock Position",
+        "dock_pos_bottom" to "Bottom",
+        "dock_pos_top" to "Top",
+        "dock_pos_left" to "Left",
+        "dock_pos_right" to "Right",
+        "dock_size_label" to "Dock Size",
+        "dock_size_small" to "Small",
+        "dock_size_medium" to "Medium",
+        "dock_size_large" to "Large"
     )
 
     private val ar = mapOf(
@@ -400,7 +422,29 @@ object Strings {
         "cat_government" to "دائرة حكومية",
         "cat_mall" to "مول / سوق",
         "cat_work" to "عمل / مكتب",
-        "listening_now" to "جارٍ الاستماع... تحدّث الآن"
+        "listening_now" to "جارٍ الاستماع... تحدّث الآن",
+        // v3.2.0 Navigation Dock Customization
+        "set_dock_title" to "شريط التنقل السفلي (Dock)",
+        "set_dock_sub" to "الزجاج المائي العائم، إخفاء العناوين، الشكل، المكان والحجم",
+        "dock_style_label" to "نمط الشريط (Dock Style)",
+        "dock_style_liquid" to "زجاجي مائي",
+        "dock_style_floating" to "عائم صلب",
+        "dock_style_classic" to "كلاسيكي",
+        "dock_show_labels" to "إظهار عناوين الرموز",
+        "dock_show_labels_sub" to "أطفئه لعرض الرموز فقط بمظهر أنيق ومضغوط",
+        "dock_shape_label" to "شكل الـ Dock",
+        "dock_shape_pill" to "كبسولي",
+        "dock_shape_rounded" to "زوايا ناعمة",
+        "dock_shape_compact" to "جزيرة مدمجة",
+        "dock_pos_label" to "مكان الـ Dock",
+        "dock_pos_bottom" to "الأسفل",
+        "dock_pos_top" to "الأعلى",
+        "dock_pos_left" to "اليسار",
+        "dock_pos_right" to "اليمين",
+        "dock_size_label" to "حجم الـ Dock",
+        "dock_size_small" to "صغير",
+        "dock_size_medium" to "متوسط",
+        "dock_size_large" to "كبير"
     )
 
     fun t(key: String, lang: String): String =

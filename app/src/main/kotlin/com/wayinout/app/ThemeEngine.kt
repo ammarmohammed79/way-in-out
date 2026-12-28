@@ -157,6 +157,136 @@ object ThemeEngine {
         return RippleDrawable(ColorStateList.valueOf(rippleColor), base, mask)
     }
 
+    /**
+     * Translucent Liquid Glass Drawable with frosted water refraction sheen,
+     * specular top highlight rim, inner luminance bloom, and glossy glass border.
+     */
+    fun makeLiquidGlassBg(ctx: Context, tc: ThemeColors, radiusPx: Float): Drawable {
+        val strokeW = dpF(ctx, 1.25f)
+        val innerPad = dpF(ctx, 1.5f)
+        return object : Drawable() {
+            private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val glossPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = strokeW
+            }
+            private val specLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = dpF(ctx, 1.1f)
+            }
+
+            override fun draw(canvas: Canvas) {
+                val b = bounds
+                if (b.width() <= 0 || b.height() <= 0) return
+                val rf = RectF(b.left + strokeW / 2f, b.top + strokeW / 2f, b.right - strokeW / 2f, b.bottom - strokeW / 2f)
+                val r = minOf(radiusPx, minOf(rf.width(), rf.height()) / 2f)
+
+                // 1. Frosted liquid translucent base gradient
+                val topBase = if (tc.isDark) {
+                    Color.argb(206, Color.red(tc.surfaceHigh), Color.green(tc.surfaceHigh), Color.blue(tc.surfaceHigh))
+                } else {
+                    Color.argb(214, 255, 255, 255)
+                }
+                val midBase = if (tc.isDark) {
+                    Color.argb(188, Color.red(tc.surface), Color.green(tc.surface), Color.blue(tc.surface))
+                } else {
+                    Color.argb(194, Color.red(tc.surface), Color.green(tc.surface), Color.blue(tc.surface))
+                }
+                val botBase = if (tc.isDark) {
+                    Color.argb(212, Color.red(tc.surface), Color.green(tc.surface), Color.blue(tc.surface))
+                } else {
+                    Color.argb(208, Color.red(tc.surfaceTonal), Color.green(tc.surfaceTonal), Color.blue(tc.surfaceTonal))
+                }
+                fillPaint.shader = android.graphics.LinearGradient(
+                    rf.left, rf.top, rf.left, rf.bottom,
+                    intArrayOf(topBase, midBase, botBase),
+                    floatArrayOf(0f, 0.45f, 1f),
+                    android.graphics.Shader.TileMode.CLAMP
+                )
+                canvas.drawRoundRect(rf, r, r, fillPaint)
+
+                // 2. Soft liquid specular top water-sheen reflection
+                val glossRect = RectF(rf.left + innerPad, rf.top + innerPad, rf.right - innerPad, rf.top + rf.height() * 0.52f)
+                val gTop = if (tc.isDark) Color.argb(56, 255, 255, 255) else Color.argb(135, 255, 255, 255)
+                val gBot = Color.argb(0, 255, 255, 255)
+                glossPaint.shader = android.graphics.LinearGradient(
+                    glossRect.left, glossRect.top, glossRect.left, glossRect.bottom,
+                    gTop, gBot, android.graphics.Shader.TileMode.CLAMP
+                )
+                canvas.drawRoundRect(glossRect, r, r, glossPaint)
+
+                // 3. Subtle chromatic accent caustics along bottom edge
+                val causticColor = Color.argb(if (tc.isDark) 34 else 24, Color.red(tc.primary), Color.green(tc.primary), Color.blue(tc.primary))
+                val causticRect = RectF(rf.left + innerPad, rf.bottom - rf.height() * 0.42f, rf.right - innerPad, rf.bottom - innerPad)
+                glossPaint.shader = android.graphics.LinearGradient(
+                    causticRect.left, causticRect.top, causticRect.left, causticRect.bottom,
+                    Color.argb(0, Color.red(tc.primary), Color.green(tc.primary), Color.blue(tc.primary)),
+                    causticColor,
+                    android.graphics.Shader.TileMode.CLAMP
+                )
+                canvas.drawRoundRect(causticRect, r, r, glossPaint)
+
+                // 4. Crisp luminous refraction border (brighter at top-left, softer at bottom-right)
+                val rimTop = if (tc.isDark) Color.argb(120, 255, 255, 255) else Color.argb(235, 255, 255, 255)
+                val rimMid = if (tc.isDark) Color.argb(46, 255, 255, 255) else Color.argb(64, 28, 25, 23)
+                val rimBot = if (tc.isDark) Color.argb(72, Color.red(tc.primary), Color.green(tc.primary), Color.blue(tc.primary)) else Color.argb(48, 28, 25, 23)
+                rimPaint.shader = android.graphics.LinearGradient(
+                    rf.left, rf.top, rf.right, rf.bottom,
+                    intArrayOf(rimTop, rimMid, rimBot),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    android.graphics.Shader.TileMode.CLAMP
+                )
+                canvas.drawRoundRect(rf, r, r, rimPaint)
+
+                // 5. Inner micro-specular rim
+                val innerRf = RectF(rf.left + strokeW, rf.top + strokeW, rf.right - strokeW, rf.bottom - strokeW)
+                specLinePaint.color = if (tc.isDark) Color.argb(24, 255, 255, 255) else Color.argb(90, 255, 255, 255)
+                canvas.drawRoundRect(innerRf, maxOf(0f, r - strokeW), maxOf(0f, r - strokeW), specLinePaint)
+            }
+
+            override fun setAlpha(alpha: Int) = Unit
+            override fun setColorFilter(cf: ColorFilter?) = Unit
+            @Deprecated("Deprecated in Java")
+            override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+        }
+    }
+
+    /**
+     * Liquid droplet active tab indicator with translucent theme tint and glass top rim.
+     */
+    fun makeLiquidActivePillBg(ctx: Context, tc: ThemeColors, radiusPx: Float): Drawable {
+        val strokeW = dpF(ctx, 1f)
+        return object : Drawable() {
+            private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = strokeW
+            }
+
+            override fun draw(canvas: Canvas) {
+                val b = bounds
+                if (b.width() <= 0 || b.height() <= 0) return
+                val rf = RectF(b.left + strokeW / 2f, b.top + strokeW / 2f, b.right - strokeW / 2f, b.bottom - strokeW / 2f)
+                val r = minOf(radiusPx, minOf(rf.width(), rf.height()) / 2f)
+                val cTop = Color.argb(if (tc.isDark) 96 else 56, Color.red(tc.primary), Color.green(tc.primary), Color.blue(tc.primary))
+                val cBot = Color.argb(if (tc.isDark) 52 else 30, Color.red(tc.primary), Color.green(tc.primary), Color.blue(tc.primary))
+                fillPaint.shader = android.graphics.LinearGradient(
+                    rf.left, rf.top, rf.left, rf.bottom,
+                    cTop, cBot, android.graphics.Shader.TileMode.CLAMP
+                )
+                canvas.drawRoundRect(rf, r, r, fillPaint)
+                rimPaint.color = if (tc.isDark) Color.argb(92, 255, 255, 255) else Color.argb(175, 255, 255, 255)
+                canvas.drawRoundRect(rf, r, r, rimPaint)
+            }
+
+            override fun setAlpha(alpha: Int) = Unit
+            override fun setColorFilter(cf: ColorFilter?) = Unit
+            @Deprecated("Deprecated in Java")
+            override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+        }
+    }
+
     fun makeCard(ctx: Context, tc: ThemeColors, padDp: Float = 16f): LinearLayout = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
         background = roundedBg(tc.surface, dpF(ctx, 22f), tc.outline, dp(ctx, 1f).coerceAtLeast(1))
@@ -446,6 +576,13 @@ object AppIcons {
                         canvas.drawCircle(12f, 12f, 7.5f, paint)
                         canvas.drawCircle(12f, 12f, 2.5f, fill)
                         path { moveTo(12f, 2f); lineTo(12f, 5f); moveTo(12f, 19f); lineTo(12f, 22f); moveTo(2f, 12f); lineTo(5f, 12f); moveTo(19f, 12f); lineTo(22f, 12f) }
+                    }
+                    "dock" -> {
+                        canvas.drawRoundRect(RectF(2.5f, 13.5f, 21.5f, 20.5f), 3.5f, 3.5f, paint)
+                        canvas.drawCircle(7f, 17f, 1.4f, fill)
+                        canvas.drawCircle(12f, 17f, 1.4f, fill)
+                        canvas.drawCircle(17f, 17f, 1.4f, fill)
+                        path { moveTo(6f, 8.5f); lineTo(18f, 8.5f); moveTo(9f, 4.5f); lineTo(15f, 4.5f) }
                     }
                     else -> {
                         canvas.drawCircle(12f, 12f, 8.5f, paint)
