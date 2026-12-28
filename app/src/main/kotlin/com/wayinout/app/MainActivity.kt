@@ -523,20 +523,42 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }
     }
 
+    private val tabScrollY = HashMap<String, Int>()
+
+    private fun findScrollView(v: View?): ScrollView? {
+        if (v == null) return null
+        if (v is ScrollView) return v
+        if (v is ViewGroup) {
+            for (i in 0 until v.childCount) {
+                findScrollView(v.getChildAt(i))?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun saveCurrentTabScroll() {
+        if (!::contentHost.isInitialized || contentHost.childCount == 0) return
+        val sv = findScrollView(contentHost.getChildAt(0)) ?: return
+        tabScrollY[activeTab] = sv.scrollY
+    }
+
     private fun refreshThemeAndUi() {
+        saveCurrentTabScroll()
         rebuildChrome()
-        renderActiveTab()
+        renderActiveTab(captureCurrentScroll = false)
     }
 
     private fun switchTab(tab: String) {
+        if (tab != activeTab) saveCurrentTabScroll()
         activeTab = tab
         syncSensors()
         syncWakeLock()
         syncLiveNotification()
-        renderActiveTab()
+        renderActiveTab(captureCurrentScroll = false)
     }
 
-    private fun renderActiveTab() {
+    private fun renderActiveTab(captureCurrentScroll: Boolean = true) {
+        if (captureCurrentScroll) saveCurrentTabScroll()
         renderBottomNav()
         clearLiveRefs()
         contentHost.removeAllViews()
@@ -547,6 +569,21 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             else -> buildGuideView()
         }
         contentHost.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        val savedY = tabScrollY[activeTab] ?: 0
+        if (savedY > 0) {
+            findScrollView(view)?.let { sv ->
+                val vto = sv.viewTreeObserver
+                vto.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                    override fun onPreDraw(): Boolean {
+                        if (sv.viewTreeObserver.isAlive) sv.viewTreeObserver.removeOnPreDrawListener(this)
+                        sv.scrollTo(0, savedY)
+                        return true
+                    }
+                })
+                sv.post { sv.scrollTo(0, savedY) }
+            }
+        }
         syncLiveNotification()
     }
 

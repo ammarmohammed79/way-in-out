@@ -548,7 +548,7 @@ object SettingsScreen {
             setTypeface(typeface, Typeface.BOLD)
         })
         titleLine.addView(
-            ThemeEngine.makeChip(ctx, "v3.2.0", tc.primarySoft, tc.primaryOnSoft, tc),
+            ThemeEngine.makeChip(ctx, "v3.2.1", tc.primarySoft, tc.primaryOnSoft, tc),
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8f) }
         )
         aboutCol.addView(titleLine)
