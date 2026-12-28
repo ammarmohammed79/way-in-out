@@ -23,17 +23,14 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ## Key Features
 
-- **15 Walking Actions &amp; 1-Tap Fast Mode:** Instantly log corridors, left/right/slight/U-turns, elevators, stairs, escalators, ramps, doors, security gates, reception desks, and landmarks with a single tap (long-press any tile for full details).
-- **Hardware-Fused Step Counter:** Uses Android `TYPE_STEP_DETECTOR` with automatic `TYPE_LINEAR_ACCELERATION` / filtered accelerometer fallback, plus real-time step progress and **Haptic Approaching-Turn Alerts** (double-pulse vibration at 85% of recorded steps).
-- **Live Compass &amp; Barometer Floor Detector:** Shows live heading (`TYPE_ROTATION_VECTOR` / magnetometer), suggests turns automatically when you rotate ≥ 65°, plots true headings on the 2D floor map, and detects floor changes via barometric pressure (`TYPE_PRESSURE`).
-- **Dual Voice Notes (Audio + Text):** Record offline voice audio notes alongside Speech-to-Text dictation — saving **both** the playable audio clip and transcribed text on every step.
-- **Quick Car Parking Mode:** Save your parking pillar photo, garage level, and spot in seconds, then reverse the route straight back to your car.
-- **Instant Quick Camera:** Snap building entrances and indoor landmarks directly with the native camera (with automatic EXIF orientation fix).
-- **Bilingual English &amp; Arabic (`EN / عربي`):** One-tap language switch with full LTR/RTL layout mirroring and bilingual offline voice guidance.
-- **Offline QR Code Sharing &amp; `WIO1:` Route Codes:** Generate scannable offline QR codes to share indoor routes with colleagues or visitors without internet.
-- **Keep Screen Awake &amp; Live Notification:** Prevents the screen from dimming while navigating and shows the current turn right in the Android notification shade.
-- **Automatic Smart Exit Reversal &amp; Interactive Floor Maps:** Mirrors turns, floor transitions, and landmark sides, with live 2D floor plans and a vertical **Floor Stack** view.
-- **100% Offline &amp; Private:** Works inside basements, elevators, and airplane mode. No internet permission, no trackers, no accounts required.
+- **100% Pure Native Kotlin (Zero WebView):** Built natively in Kotlin with Material Design 3 UI, hardware-accelerated 2D Canvas floor plans, native SQLite database + local disk media storage, and background `WalkingService` foreground service.
+- **Settings &amp; 6 Material 3 Color Themes:** Switch Language (`EN / عربي` with native RTL), `Auto / Light / Night` mode, 6 color themes (`Coral`, `Ocean`, `Emerald`, `Violet`, `Rose`, `Gold`), Normal/Large text scale, and full `.json` Backup &amp; Restore (Merge or Replace).
+- **15 Walking Actions &amp; 1-Tap Fast Mode:** Instantly log corridors, left/right/U-turns, elevators, stairs, escalators, ramps, doors, bridges, junctions, security gates, lobbies, parking, and landmarks (long-press for full details).
+- **Hybrid Vertical-IMU + Hardware Steps Counter:** Fuses Android `TYPE_STEP_DETECTOR`/`TYPE_STEP_COUNTER` with gravity-projected vertical IMU and selectable sensitivity (`Low / Normal / High`), plus **Haptic Approaching-Turn Alerts**.
+- **Live Compass &amp; Barometer Floor Detector:** Shows live heading (`TYPE_ROTATION_VECTOR` / magnetometer), suggests turns automatically, plots true headings on the 2D floor map, and detects floor changes via barometric pressure (`TYPE_PRESSURE`).
+- **Dual Voice Notes (Audio + Text):** Record offline voice notes (`AAC .m4a`) alongside Speech-to-Text dictation — saving **both** playable audio and transcribed text on every step.
+- **Quick Car Parking Mode, Quick Camera &amp; Offline QR Sharing:** Save your parking pillar photo &amp; level, snap building/landmark photos directly, and share routes offline via native QR Bitmaps &amp; `WIO1:` codes.
+- **100% Offline &amp; Private:** Works inside basements, elevators, and airplane mode. Zero internet permission, zero trackers, no accounts required.
 
 ---
 
@@ -46,23 +43,23 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ### Option 2: Direct APK Download
 1. Go to the [Releases](https://github.com/ammarmohammed79/way-in-out/releases/latest) page.
-2. Download `WayInOut-v2.1.0.apk` and install it on Android 7.0+ (API 24+).
+2. Download `WayInOut-v3.0.0.apk` and install it on Android 7.0+ (API 24+).
 
-### Option 3: Web / Desktop Browser
+### Option 3: Web / Desktop Browser Preview
 Open `docs/index.html` locally in any modern browser (completely offline, no server needed).
 
 ---
 
-## Building From Source
+## Building From Source (100% Native Kotlin)
 
-Requires JDK 11+ and Android SDK (Platform 35 &amp; Build-Tools 35.0.0):
+Requires JDK 11+, Kotlin compiler (`kotlinc` or Gradle), and Android SDK (Platform 35 &amp; Build-Tools 35.0.0):
 
 ```bash
 chmod +x scripts/build-apk.sh
-./scripts/build-apk.sh build/WayInOut-v2.1.0.apk
+./scripts/build-apk.sh build/WayInOut-v3.0.0.apk
 ```
 
-The signed, zipaligned APK is produced at `build/WayInOut-v2.1.0.apk`.
+The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.0.0.apk`.
 
 ---
 

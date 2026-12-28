@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v2.0.0)'
+        description: 'Release tag (e.g. v3.0.0)'
         required: true
-        default: 'v2.0.0'
+        default: 'v3.0.0'
 
 permissions:
   contents: write
@@ -40,7 +40,7 @@ jobs:
             printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "${HOME}/.android/wayinout-release.jks"
           fi
 
-      - name: Build and sign APK
+      - name: Build and sign Native Kotlin APK
         id: build
         env:
           TAG_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
@@ -68,18 +68,16 @@ jobs:
         run: |
           python3 - <<'PY' > build/release-notes.md
           import os
-          print(f"""## Way In Out {os.environ['TAG_NAME']}
+          print(f"""## Way In Out {os.environ['TAG_NAME']} — 100% Native Kotlin
 
-          **Offline Multi-Story Indoor Building Navigator, Sensor-Fused Step Counter & Smart Exit Path Reverser**
+          **Native Kotlin Multi-Story Indoor Building Navigator, Offline SQLite Storage, Background Steps & Smart Exit Path Reverser**
 
           ### Highlights
-          - **Complete Settings Screen & 6 Color Themes:** Customize Light / Night / Auto mode, choose from 6 Material Design 3 color themes (Coral Orange, Ocean Blue, Emerald Forest, Royal Violet, Crimson Rose, Midnight Gold), switch language (`EN / عربي`), adjust text size, and configure all sensors & alerts from one clean Settings tab.
-          - **Full Backup & Restore:** Save `.json` backups directly to your phone storage, share backup files cleanly with zero size limits, and restore with Merge or Replace options (including photos, voice notes, and preferences).
-          - **Hybrid Vertical-IMU + Hardware Steps Counter:** Combines Android `STEP_DETECTOR`/`STEP_COUNTER` with gravity-projected vertical IMU and configurable sensitivity (`Normal`, `High`, `Low`), plus haptic turn alerts.
-          - **Live Compass + Auto-Turn & Barometer Floor Detection:** Real-time compass heading, automatic turn prompts when turning corridors, and altitude pressure change detection for elevators & stairs.
-          - **Voice Note + Speech-to-Text (Both Saved!):** Record an offline voice memo AND transcribe speech to text (English & Arabic) — both audio playback and text are saved together on each step.
-          - **Instant 1-Tap Fast Mode + Quick Car Parking Mode + Offline QR Sharing:** One-tap logging while walking, car parking pillar saver, offline QR code sharing, keep screen awake, and live notification.
-          - **Permanent Signing Keystore:** Signed with a permanent release key so Komi Store auto-updates cleanly across future releases.
+          - **100% Pure Native Kotlin Architecture (Zero WebView):** Rewritten completely in Kotlin with native Material Design 3 UI, hardware-accelerated 2D Canvas floor maps, crisp DPI-independent vector icons, instant launch, and low memory usage.
+          - **Native SQLite Database + File Media Storage:** Stores buildings, routes, photos (`.jpg`), and voice notes (`.m4a`) natively on disk without WebView `localStorage` size limits.
+          - **Background Steps Foreground Service + Hybrid Sensor Fusion:** Combines Android `STEP_DETECTOR`/`STEP_COUNTER` with gravity-projected vertical IMU, `Low / Normal / High` sensitivity, live compass auto-turn detection, barometer floor detection, and ongoing live notifications even when the screen turns off.
+          - **Complete Settings & 6 Material 3 Color Themes:** Switch Language (`English / العربية` with native RTL), `Auto / Light / Night` mode, 6 color palettes (`Coral`, `Ocean`, `Emerald`, `Violet`, `Rose`, `Gold`), text scale, and full `.json` Backup & Restore (Merge or Replace).
+          - **Voice Notes + Speech-to-Text (Both Saved!), Quick Camera, Car Parking Mode & Offline QR Sharing:** Full native Android experience with zero internet permission and permanent Komi Store signing key.
 
           ### Verification
           - **Minimum Android:** Android 7.0 (API 24) · **Target:** Android 15 (API 35)
