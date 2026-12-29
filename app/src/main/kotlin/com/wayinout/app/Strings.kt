@@ -236,7 +236,16 @@ object Strings {
         "cat_step_free" to "♿ Step-Free",
         "btn_clean_media" to "Clean Unused Media",
         "btn_clean_media_sub" to "Delete orphan photos & voice memos from deleted routes",
-        "clean_short" to "Clean"
+        "clean_short" to "Clean",
+        // v3.4.0 Figma App Layouts & Themes
+        "set_layout_title" to "App Layout (Figma Templates)",
+        "set_layout_sub" to "Switch the entire app structure & card geometry — inspired by Figma UI kits",
+        "layout_active_badge" to "Active",
+        "bento_floor" to "Floor",
+        "bento_progress" to "Progress",
+        "bento_eta" to "Walk ETA",
+        "bento_steps" to "Steps",
+        "cockpit_live_map" to "Live Cockpit 2D Map"
     )
 
     private val ar = mapOf(
@@ -474,7 +483,16 @@ object Strings {
         "cat_step_free" to "♿ بدون درج",
         "btn_clean_media" to "تنظيف الوسائط غير المستخدمة",
         "btn_clean_media_sub" to "حذف الصور والتسجيلات اليتيمة من المسارات المحذوفة",
-        "clean_short" to "تنظيف"
+        "clean_short" to "تنظيف",
+        // v3.4.0 Figma App Layouts & Themes
+        "set_layout_title" to "تخطيط التطبيق (قوالب Figma)",
+        "set_layout_sub" to "غيّر شكل وتخطيط البطاقات والشاشات بالكامل من قوالب Figma",
+        "layout_active_badge" to "مفعّل",
+        "bento_floor" to "الطابق",
+        "bento_progress" to "التقدّم",
+        "bento_eta" to "الوقت التقديري",
+        "bento_steps" to "الخطوات",
+        "cockpit_live_map" to "خريطة القمرة الحية 2D"
     )
 
     fun t(key: String, lang: String): String =

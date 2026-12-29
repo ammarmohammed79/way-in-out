@@ -235,11 +235,13 @@ data class AppPrefs(
     var dockShowLabels: Boolean = true,
     var dockShape: String = "pill", // "pill" | "rounded" | "compact"
     var dockPosition: String = "bottom", // "bottom" | "top" | "left" | "right"
-    var dockSize: String = "medium" // "small" | "medium" | "large"
+    var dockSize: String = "medium", // "small" | "medium" | "large"
+    var appLayout: String = "classic" // "classic" | "bento" | "glass" | "map_first" | "compact" | "brutalist"
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("themeMode", themeMode)
         put("palette", palette)
+        put("appLayout", appLayout)
         put("textScale", textScale)
         put("hapticTurnAlert", hapticTurnAlert)
         put("turnAlertPct", turnAlertPct)
@@ -265,7 +267,8 @@ data class AppPrefs(
 
     fun applyFromJson(o: JSONObject, langOverride: String? = null, sensOverride: String? = null) {
         o.optString("themeMode", "").takeIf { it in setOf("auto", "light", "dark") }?.let { themeMode = it }
-        o.optString("palette", "").takeIf { it in setOf("coral", "ocean", "emerald", "violet", "rose", "gold") }?.let { palette = it }
+        o.optString("palette", "").takeIf { it in ThemeEngine.PALETTE_IDS }?.let { palette = it }
+        o.optString("appLayout", "").takeIf { it in ThemeEngine.LAYOUT_IDS }?.let { appLayout = it }
         o.optString("textScale", "").takeIf { it in setOf("normal", "large") }?.let { textScale = it }
         if (o.has("hapticTurnAlert")) hapticTurnAlert = o.optBoolean("hapticTurnAlert", true)
         if (o.has("turnAlertPct")) turnAlertPct = o.optInt("turnAlertPct", 85).coerceIn(70, 95)

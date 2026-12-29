@@ -151,6 +151,7 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
         p.dockShape = prefsStore.getString("dockShape", "pill") ?: "pill"
         p.dockPosition = prefsStore.getString("dockPosition", "bottom") ?: "bottom"
         p.dockSize = prefsStore.getString("dockSize", "medium") ?: "medium"
+        p.appLayout = prefsStore.getString("appLayout", "classic") ?: "classic"
         return p
     }
 
@@ -181,6 +182,7 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
             .putString("dockShape", p.dockShape)
             .putString("dockPosition", p.dockPosition)
             .putString("dockSize", p.dockSize)
+            .putString("appLayout", p.appLayout)
             .apply()
     }
 
@@ -239,7 +241,7 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
         }
         val root = JSONObject()
         root.put("app", "Way In Out")
-        root.put("version", "3.3.0")
+        root.put("version", "3.4.0")
         root.put("exportedAt", sdf.format(Date()))
         root.put("lang", prefs.lang)
         root.put("sensitivity", prefs.sensitivity)

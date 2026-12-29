@@ -254,25 +254,41 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         val dp = { v: Float -> ThemeEngine.dp(this, v) }
         val dpF = { v: Float -> ThemeEngine.dpF(this, v) }
 
-        // Top App Bar
+        // Top App Bar (layout-aware)
+        val isCompactLayout = tc.layout == "compact"
+        val isBrutalist = tc.layout == "brutalist"
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(tc.bg)
-            setPadding(dp(16f), dp(10f), dp(16f), dp(10f))
+            setPadding(dp(16f), dp(if (isCompactLayout) 6f else 10f), dp(16f), dp(if (isCompactLayout) 6f else 10f))
         }
         topBar.addView(ImageView(this).apply {
             setImageResource(R.mipmap.ic_launcher)
             scaleType = ImageView.ScaleType.CENTER_CROP
-        }, LinearLayout.LayoutParams(dp(34f), dp(34f)).apply { marginEnd = dp(10f) })
+        }, LinearLayout.LayoutParams(dp(if (isCompactLayout) 30f else 34f), dp(if (isCompactLayout) 30f else 34f)).apply { marginEnd = dp(10f) })
         topBar.addView(TextView(this).apply {
             text = "Way In Out"
             setTextColor(tc.text)
-            textSize = 18f * tc.textScaleMul
+            textSize = (if (isCompactLayout) 16.5f else 18f) * tc.textScaleMul
             setTypeface(typeface, Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val newBtnRadius = when (tc.layout) {
+            "brutalist" -> dpF(8f)
+            "compact" -> dpF(10f)
+            else -> dpF(99f)
+        }
         val newBtn = FrameLayout(this).apply {
-            background = ThemeEngine.rippleBg(tc.surfaceTonal, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x22000000)
+            background = if (tc.layout == "glass") {
+                ThemeEngine.makeLiquidGlassBg(this@MainActivity, tc, dpF(99f))
+            } else {
+                ThemeEngine.rippleBg(
+                    tc.surfaceTonal, newBtnRadius,
+                    if (tc.isDark) 0x33FFFFFF else 0x22000000,
+                    if (isBrutalist) tc.outlineStrong else 0,
+                    if (isBrutalist) dp(2f) else 0
+                )
+            }
             isClickable = true
             addView(ImageView(this@MainActivity).apply {
                 setImageDrawable(AppIcons.create(this@MainActivity, "plus", tc.text, 20f))
@@ -282,11 +298,11 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 switchTab("record")
             }
         }
-        topBar.addView(newBtn, LinearLayout.LayoutParams(dp(40f), dp(40f)))
+        topBar.addView(newBtn, LinearLayout.LayoutParams(dp(if (isCompactLayout) 36f else 40f), dp(if (isCompactLayout) 36f else 40f)))
         rootLayout.addView(topBar)
         rootLayout.addView(View(this).apply {
-            setBackgroundColor(tc.outline)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1f).coerceAtLeast(1))
+            setBackgroundColor(if (isBrutalist) tc.primary else tc.outline)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(if (isBrutalist) 2.5f else 1f).coerceAtLeast(1))
         })
 
         // Dock Geometry & Styling
@@ -812,6 +828,78 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         val cur = guided[guideStepIdx]
         val accent = if (guideMode == "go") tc.go else tc.primary
         val accentFg = if (guideMode == "go") tc.goFg else tc.primaryFg
+        val accentSoft = if (guideMode == "go") tc.goSoft else tc.primarySoft
+        val accentOnSoft = if (guideMode == "go") tc.goOnSoft else tc.primaryOnSoft
+
+        // Layout-specific Guide enhancements (Figma Templates)
+        if (tc.layout == "map_first") {
+            val cockpitCard = ThemeEngine.makeCard(this, tc, 12f)
+            val cTop = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, 0, 0, dp(8f))
+            }
+            cTop.addView(TextView(this).apply {
+                text = Strings.t("cockpit_live_map", lang)
+                setTextColor(tc.text); textSize = 13f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val cockpitMap = FloorMapView(this)
+            activeMapView = cockpitMap
+            cTop.addView(ThemeEngine.makeChip(
+                this,
+                "🧭 ${Strings.t(if (mapHeadingUp) "map_heading_up" else "map_north_up", lang)}",
+                if (mapHeadingUp) tc.primarySoft else tc.surfaceTonal,
+                if (mapHeadingUp) tc.primaryOnSoft else tc.text,
+                tc
+            ).apply {
+                setOnClickListener {
+                    mapHeadingUp = !mapHeadingUp
+                    cockpitMap.headingUp = mapHeadingUp
+                    cockpitMap.updateLiveHeading(currentHeading)
+                    renderActiveTab()
+                }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5f) })
+            cTop.addView(ThemeEngine.makeChip(this, "−", tc.surfaceTonal, tc.text, tc).apply {
+                setOnClickListener { cockpitMap.zoomBy(0.78f) }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(4f) })
+            cTop.addView(ThemeEngine.makeChip(this, "+", tc.surfaceTonal, tc.text, tc).apply {
+                setOnClickListener { cockpitMap.zoomBy(1.28f) }
+            })
+            cockpitCard.addView(cTop)
+
+            val doneIndices = (0 until guideStepIdx).map { guided[it].sourceStepIndex }.toSet()
+            cockpitMap.background = ThemeEngine.roundedBg(tc.bg, dpF(14f), tc.outline, dp(1f))
+            cockpitMap.headingUp = mapHeadingUp
+            cockpitMap.updateLiveHeading(currentHeading)
+            cockpitMap.setMapData(route, cur.floor, cur.sourceStepIndex, guideMode, doneIndices, lang, tc)
+            cockpitCard.addView(cockpitMap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(200f)))
+            root.addView(cockpitCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
+        } else if (tc.layout == "bento") {
+            val bentoRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val progPct = if (guided.size > 1) ((guideStepIdx * 100) / (guided.size - 1)) else 100
+            val tiles = listOf(
+                Triple(Strings.formatFloorShort(cur.floor, lang), Strings.t("bento_floor", lang), accentSoft to accentOnSoft),
+                Triple("$progPct%", Strings.t("bento_progress", lang), tc.surfaceTonal to tc.text),
+                Triple("~${route.estimateWalkMinutes()}m", Strings.t("bento_eta", lang), tc.goSoft to tc.goOnSoft),
+                Triple("${route.totalStepsCount()}", Strings.t("bento_steps", lang), tc.warnSoft to tc.warnOnSoft)
+            )
+            tiles.forEachIndexed { idx, (v, l, cols) ->
+                val box = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                    background = ThemeEngine.roundedBg(cols.first, dpF(16f), tc.outlineStrong, dp(1f))
+                    setPadding(dp(6f), dp(9f), dp(6f), dp(9f))
+                    addView(TextView(this@MainActivity).apply {
+                        text = v; setTextColor(cols.second); textSize = 15f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD); maxLines = 1
+                    })
+                    addView(TextView(this@MainActivity).apply {
+                        text = l; setTextColor(tc.textMuted); textSize = 10.5f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD); maxLines = 1
+                    })
+                }
+                bentoRow.addView(box, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (idx > 0) marginStart = dp(6f)
+                })
+            }
+            root.addView(bentoRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
+        }
 
         val swipeDetector = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent): Boolean = true
@@ -827,8 +915,16 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 return false
             }
         })
-        val heroCard = ThemeEngine.makeCard(this, tc, 18f).apply {
+        val heroCard = ThemeEngine.makeCard(this, tc, if (tc.layout == "map_first") 14f else 18f).apply {
+            if (tc.layout == "brutalist") {
+                background = ThemeEngine.makeCardBg(this@MainActivity, tc, accent)
+            }
             setOnTouchListener { _, ev -> swipeDetector.onTouchEvent(ev) }
+        }
+        if (tc.layout == "brutalist") {
+            heroCard.addView(View(this).apply {
+                background = ThemeEngine.roundedBg(accent, dpF(3f))
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(5f)).apply { bottomMargin = dp(10f) })
         }
         val topRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         topRow.addView(TextView(this).apply {
@@ -1662,7 +1758,25 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         fastCard.addView(fastRow)
         root.addView(fastCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
 
-        // 15-Tile Walking Action Pad (3x5 Grid) + 1-Tap Toggle
+        // Map-First Cockpit: Live 2D Floor Map right above Action Pad
+        if (tc.layout == "map_first") {
+            val recCockpit = ThemeEngine.makeCard(this, tc, 10f)
+            val recMap = FloorMapView(this)
+            activeMapView = recMap
+            val tmpRoute = BuildingRoute(
+                id = "draft", isDemo = false, building = draftBuilding, destination = "",
+                entrance = draftEntrance, buildingPhotoPath = draftBuildingPhoto,
+                startFloor = draftStartFloor, updatedAt = "", steps = draftSteps
+            )
+            recMap.background = ThemeEngine.roundedBg(tc.bg, dpF(12f), tc.outline, dp(1f))
+            recMap.headingUp = mapHeadingUp
+            recMap.updateLiveHeading(currentHeading)
+            recMap.setMapData(tmpRoute, curF, draftSteps.lastIndex.takeIf { it >= 0 }, "go", emptySet(), lang, tc)
+            recCockpit.addView(recMap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(155f)))
+            root.addView(recCockpit, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
+        }
+
+        // 15-Tile Walking Action Pad (3-col or 4-col depending on Figma Layout) + 1-Tap Toggle
         val padCard = ThemeEngine.makeCard(this, tc, 14f)
         val padHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, 0, 0, dp(10f)) }
         padHead.addView(TextView(this).apply {
@@ -1687,10 +1801,16 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         })
         padCard.addView(padHead)
 
-        StepAction.values().toList().chunked(3).forEachIndexed { rIdx, rowActs ->
+        val padCols = if (tc.layout == "compact" || tc.layout == "map_first") 4 else 3
+        val tileRadius = dpF(ThemeEngine.tileRadiusDp(tc))
+        val tileHeight = dp(if (padCols == 4) 62f else 72f)
+        val tileStroke = if (tc.layout == "brutalist") dp(1.6f).coerceAtLeast(2) else 0
+        val tileGap = dp(if (padCols == 4) 6f else 8f)
+
+        StepAction.values().toList().chunked(padCols).forEachIndexed { rIdx, rowActs ->
             val r = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                if (rIdx > 0) setPadding(0, dp(8f), 0, 0)
+                if (rIdx > 0) setPadding(0, tileGap, 0, 0)
             }
             rowActs.forEachIndexed { cIdx, act ->
                 val (bg, fg) = when (act.padTone) {
@@ -1702,14 +1822,14 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 val tile = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                     isClickable = true; isLongClickable = true
-                    background = ThemeEngine.rippleBg(bg, dpF(14f), if (tc.isDark) 0x33FFFFFF else 0x22000000)
-                    setPadding(dp(4f), dp(10f), dp(4f), dp(10f))
+                    background = ThemeEngine.rippleBg(bg, tileRadius, if (tc.isDark) 0x33FFFFFF else 0x22000000, if (tileStroke > 0) tc.outlineStrong else 0, tileStroke)
+                    setPadding(dp(3f), dp(if (padCols == 4) 7f else 10f), dp(3f), dp(if (padCols == 4) 7f else 10f))
                     addView(ImageView(this@MainActivity).apply {
-                        setImageDrawable(AppIcons.create(this@MainActivity, act.id, fg, 21f))
-                    }, LinearLayout.LayoutParams(dp(22f), dp(22f)).apply { bottomMargin = dp(5f) })
+                        setImageDrawable(AppIcons.create(this@MainActivity, act.id, fg, if (padCols == 4) 19f else 21f))
+                    }, LinearLayout.LayoutParams(dp(if (padCols == 4) 20f else 22f), dp(if (padCols == 4) 20f else 22f)).apply { bottomMargin = dp(4f) })
                     addView(TextView(this@MainActivity).apply {
                         text = Strings.actionLabel(act.id, lang)
-                        setTextColor(fg); textSize = 11.5f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+                        setTextColor(fg); textSize = (if (padCols == 4) 10.5f else 11.5f) * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
                         gravity = Gravity.CENTER; maxLines = 2
                     })
                     setOnClickListener {
@@ -1721,7 +1841,11 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                         true
                     }
                 }
-                r.addView(tile, LinearLayout.LayoutParams(0, dp(72f), 1f).apply { if (cIdx > 0) marginStart = dp(8f) })
+                r.addView(tile, LinearLayout.LayoutParams(0, tileHeight, 1f).apply { if (cIdx > 0) marginStart = tileGap })
+            }
+            // Pad trailing empty slots on last row of 4-col grid so tiles keep uniform width
+            for (extra in rowActs.size until padCols) {
+                r.addView(View(this), LinearLayout.LayoutParams(0, tileHeight, 1f).apply { marginStart = tileGap })
             }
             padCard.addView(r)
         }
@@ -1952,76 +2076,179 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 bHead.addView(ThemeEngine.makeChip(this, list.size.toString(), tc.surfaceTonal, tc.textMuted, tc))
                 listContainer.addView(bHead)
 
-                for (r in list) {
-                    val card = ThemeEngine.makeCard(this, tc, 14f)
-                    val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
-                    val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                    col.addView(TextView(this).apply {
-                        text = r.destination; setTextColor(tc.text); textSize = 15f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
-                    })
-                    col.addView(TextView(this).apply {
-                        text = "${Strings.formatFloorShort(r.startFloor, lang)} → ${Strings.formatFloorShort(r.endFloor(), lang)} · ${Strings.formatEta(r, lang)} · ${r.entrance}"
-                        setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; setPadding(0, dp(3f), 0, 0)
-                    })
-                    val badges = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6f), 0, 0) }
-                    if (r.category != "general") {
-                        badges.addView(ThemeEngine.makeChip(this, Strings.categoryLabel(r.category, lang), tc.surfaceTonal, tc.textMuted, tc),
-                            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
-                    }
-                    if (r.isStepFree()) {
-                        badges.addView(ThemeEngine.makeChip(this, Strings.t("step_free_badge", lang), tc.goSoft, tc.goOnSoft, tc),
-                            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
-                    }
-                    Strings.formatElapsedParking(r.parkedAtMs, lang)?.let { pt ->
-                        badges.addView(ThemeEngine.makeChip(this, pt, tc.okSoft, tc.okOnSoft, tc))
-                    }
-                    if (badges.childCount > 0) col.addView(badges)
+                fun openRouteMenu(r: BuildingRoute) {
+                    Dialogs.showActionSheet(this@MainActivity, tc, lang, r.destination, listOf(
+                        Dialogs.ActionItem(Strings.t("export_pdf", lang)) { shareRouteAsPdf(r, "exit") },
+                        Dialogs.ActionItem(Strings.t("share_qr", lang)) { Dialogs.showQrShare(this@MainActivity, tc, lang, r) { code -> sharePlainText("Way In Out Route Code", code) } },
+                        Dialogs.ActionItem(Strings.t("duplicate_branch", lang)) { duplicateAndBranchRoute(r) },
+                        Dialogs.ActionItem(if (ar) "تعديل المسار" else "Edit Route") { editRoute(r) },
+                        Dialogs.ActionItem(if (ar) "مشاركة طريق الخروج" else "Share Exit Directions") { sharePlainText(r.destination, RouteEngine.buildDirectionsText(r, "exit", lang)) },
+                        Dialogs.ActionItem(if (ar) "مشاركة طريق الذهاب" else "Share Go Directions") { sharePlainText(r.destination, RouteEngine.buildDirectionsText(r, "go", lang)) },
+                        Dialogs.ActionItem(if (ar) "حذف المسار" else "Delete Route", danger = true) { confirmDeleteRoute(r) }
+                    ))
+                }
 
-                    top.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                fun launchRoute(r: BuildingRoute, mode: String) {
+                    selectedRouteId = r.id; guideMode = mode; guideStepIdx = 0; selectedMapFloor = null
+                    pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1; guideBaroConfirmed = false
+                    switchTab("guide")
+                }
 
-                    // Favorite Star Toggle
-                    top.addView(FrameLayout(this).apply {
-                        isClickable = true
-                        addView(ImageView(this@MainActivity).apply {
-                            setImageDrawable(AppIcons.create(this@MainActivity, if (r.isFavorite) "star" else "star_outline", if (r.isFavorite) tc.warn else tc.textMuted, 19f))
-                        }, FrameLayout.LayoutParams(dp(19f), dp(19f), Gravity.CENTER))
-                        setOnClickListener {
-                            r.isFavorite = !r.isFavorite
-                            db.saveAllRoutes(routes)
-                            populateList()
-                        }
-                    }, LinearLayout.LayoutParams(dp(34f), dp(36f)))
-
-                    top.addView(FrameLayout(this).apply {
-                        isClickable = true
-                        addView(ImageView(this@MainActivity).apply { setImageDrawable(AppIcons.create(this@MainActivity, "menu", tc.textMuted, 18f)) }, FrameLayout.LayoutParams(dp(18f), dp(18f), Gravity.CENTER))
-                        setOnClickListener {
-                            Dialogs.showActionSheet(this@MainActivity, tc, lang, r.destination, listOf(
-                                Dialogs.ActionItem(Strings.t("export_pdf", lang)) { shareRouteAsPdf(r, "exit") },
-                                Dialogs.ActionItem(Strings.t("share_qr", lang)) { Dialogs.showQrShare(this@MainActivity, tc, lang, r) { code -> sharePlainText("Way In Out Route Code", code) } },
-                                Dialogs.ActionItem(Strings.t("duplicate_branch", lang)) { duplicateAndBranchRoute(r) },
-                                Dialogs.ActionItem(if (ar) "تعديل المسار" else "Edit Route") { editRoute(r) },
-                                Dialogs.ActionItem(if (ar) "مشاركة طريق الخروج" else "Share Exit Directions") { sharePlainText(r.destination, RouteEngine.buildDirectionsText(r, "exit", lang)) },
-                                Dialogs.ActionItem(if (ar) "مشاركة طريق الذهاب" else "Share Go Directions") { sharePlainText(r.destination, RouteEngine.buildDirectionsText(r, "go", lang)) },
-                                Dialogs.ActionItem(if (ar) "حذف المسار" else "Delete Route", danger = true) { confirmDeleteRoute(r) }
+                if (tc.layout == "bento") {
+                    // Figma Bento 2-Column Modular Grid
+                    list.chunked(2).forEach { pair ->
+                        val gridRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                        pair.forEachIndexed { idx, r ->
+                            val tile = ThemeEngine.makeCard(this, tc, 12f)
+                            val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                            head.addView(ThemeEngine.makeChip(
+                                this,
+                                "${Strings.formatFloorShort(r.startFloor, lang)}→${Strings.formatFloorShort(r.endFloor(), lang)}",
+                                tc.primarySoft, tc.primaryOnSoft, tc
                             ))
-                        }
-                    }, LinearLayout.LayoutParams(dp(34f), dp(36f)))
-                    card.addView(top)
+                            head.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+                            head.addView(FrameLayout(this).apply {
+                                isClickable = true
+                                addView(ImageView(this@MainActivity).apply {
+                                    setImageDrawable(AppIcons.create(this@MainActivity, if (r.isFavorite) "star" else "star_outline", if (r.isFavorite) tc.warn else tc.textMuted, 16f))
+                                }, FrameLayout.LayoutParams(dp(16f), dp(16f), Gravity.CENTER))
+                                setOnClickListener { r.isFavorite = !r.isFavorite; db.saveAllRoutes(routes); populateList() }
+                            }, LinearLayout.LayoutParams(dp(26f), dp(26f)))
+                            head.addView(FrameLayout(this).apply {
+                                isClickable = true
+                                addView(ImageView(this@MainActivity).apply {
+                                    setImageDrawable(AppIcons.create(this@MainActivity, "menu", tc.textMuted, 16f))
+                                }, FrameLayout.LayoutParams(dp(16f), dp(16f), Gravity.CENTER))
+                                setOnClickListener { openRouteMenu(r) }
+                            }, LinearLayout.LayoutParams(dp(26f), dp(26f)))
+                            tile.addView(head)
 
-                    val acts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10f), 0, 0) }
-                    acts.addView(ThemeEngine.makePillButton(this, Strings.t("exit_path", lang), tc.primarySoft, tc.primaryOnSoft, tc, 38f) {
-                        selectedRouteId = r.id; guideMode = "exit"; guideStepIdx = 0; selectedMapFloor = null
-                        pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1; guideBaroConfirmed = false
-                        switchTab("guide")
-                    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                    acts.addView(ThemeEngine.makePillButton(this, Strings.t("go_path", lang), tc.goSoft, tc.goOnSoft, tc, 38f) {
-                        selectedRouteId = r.id; guideMode = "go"; guideStepIdx = 0; selectedMapFloor = null
-                        pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1; guideBaroConfirmed = false
-                        switchTab("guide")
-                    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) })
-                    card.addView(acts)
-                    listContainer.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10f) })
+                            tile.addView(TextView(this).apply {
+                                text = r.destination; setTextColor(tc.text); textSize = 14f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+                                maxLines = 2; setPadding(0, dp(6f), 0, dp(2f))
+                            })
+                            tile.addView(TextView(this).apply {
+                                text = Strings.formatEta(r, lang) + if (r.isStepFree()) " · ♿" else ""
+                                setTextColor(tc.textMuted); textSize = 11f * tc.textScaleMul; maxLines = 1
+                            })
+                            tile.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+
+                            val bActs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8f), 0, 0) }
+                            bActs.addView(ThemeEngine.makePillButton(this, if (ar) "خروج" else "Exit", tc.primarySoft, tc.primaryOnSoft, tc, 34f) {
+                                launchRoute(r, "exit")
+                            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                            bActs.addView(ThemeEngine.makePillButton(this, if (ar) "ذهاب" else "Go", tc.goSoft, tc.goOnSoft, tc, 34f) {
+                                launchRoute(r, "go")
+                            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(5f) })
+                            tile.addView(bActs)
+
+                            gridRow.addView(tile, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                                if (idx > 0) marginStart = dp(8f)
+                            })
+                        }
+                        if (pair.size == 1) {
+                            gridRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8f) })
+                        }
+                        listContainer.addView(gridRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8f) })
+                    }
+                } else if (tc.layout == "compact") {
+                    // Figma Swiss Minimal Dense Single-Row List
+                    for (r in list) {
+                        val rowCard = ThemeEngine.makeCard(this, tc, 10f).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                        }
+                        val col = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            isClickable = true
+                            setOnClickListener { launchRoute(r, "exit") }
+                        }
+                        col.addView(TextView(this).apply {
+                            text = (if (r.isFavorite) "★ " else "") + r.destination
+                            setTextColor(tc.text); textSize = 14f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD); maxLines = 1
+                        })
+                        col.addView(TextView(this).apply {
+                            text = "${Strings.formatFloorShort(r.startFloor, lang)}→${Strings.formatFloorShort(r.endFloor(), lang)} · ${Strings.formatEta(r, lang)}" +
+                                (if (r.isStepFree()) " · ♿" else "")
+                            setTextColor(tc.textMuted); textSize = 11.5f * tc.textScaleMul; maxLines = 1
+                        })
+                        rowCard.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6f) })
+                        rowCard.addView(ThemeEngine.makeChip(this, if (ar) "خروج" else "Exit", tc.primarySoft, tc.primaryOnSoft, tc).apply {
+                            setOnClickListener { launchRoute(r, "exit") }
+                        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5f) })
+                        rowCard.addView(ThemeEngine.makeChip(this, if (ar) "ذهاب" else "Go", tc.goSoft, tc.goOnSoft, tc).apply {
+                            setOnClickListener { launchRoute(r, "go") }
+                        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(4f) })
+                        rowCard.addView(FrameLayout(this).apply {
+                            isClickable = true
+                            addView(ImageView(this@MainActivity).apply { setImageDrawable(AppIcons.create(this@MainActivity, "menu", tc.textMuted, 17f)) }, FrameLayout.LayoutParams(dp(17f), dp(17f), Gravity.CENTER))
+                            setOnClickListener { openRouteMenu(r) }
+                        }, LinearLayout.LayoutParams(dp(28f), dp(30f)))
+                        listContainer.addView(rowCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) })
+                    }
+                } else {
+                    for (r in list) {
+                        val card = ThemeEngine.makeCard(this, tc, 14f)
+                        if (tc.layout == "brutalist") {
+                            card.addView(View(this).apply {
+                                background = ThemeEngine.roundedBg(if (r.isFavorite) tc.warn else tc.primary, dpF(2f))
+                            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(4f)).apply { bottomMargin = dp(8f) })
+                        }
+                        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
+                        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                        col.addView(TextView(this).apply {
+                            text = r.destination; setTextColor(tc.text); textSize = 15f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+                        })
+                        col.addView(TextView(this).apply {
+                            text = "${Strings.formatFloorShort(r.startFloor, lang)} → ${Strings.formatFloorShort(r.endFloor(), lang)} · ${Strings.formatEta(r, lang)} · ${r.entrance}"
+                            setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; setPadding(0, dp(3f), 0, 0)
+                        })
+                        val badges = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6f), 0, 0) }
+                        if (r.category != "general") {
+                            badges.addView(ThemeEngine.makeChip(this, Strings.categoryLabel(r.category, lang), tc.surfaceTonal, tc.textMuted, tc),
+                                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+                        }
+                        if (r.isStepFree()) {
+                            badges.addView(ThemeEngine.makeChip(this, Strings.t("step_free_badge", lang), tc.goSoft, tc.goOnSoft, tc),
+                                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+                        }
+                        Strings.formatElapsedParking(r.parkedAtMs, lang)?.let { pt ->
+                            badges.addView(ThemeEngine.makeChip(this, pt, tc.okSoft, tc.okOnSoft, tc))
+                        }
+                        if (badges.childCount > 0) col.addView(badges)
+
+                        top.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+                        // Favorite Star Toggle
+                        top.addView(FrameLayout(this).apply {
+                            isClickable = true
+                            addView(ImageView(this@MainActivity).apply {
+                                setImageDrawable(AppIcons.create(this@MainActivity, if (r.isFavorite) "star" else "star_outline", if (r.isFavorite) tc.warn else tc.textMuted, 19f))
+                            }, FrameLayout.LayoutParams(dp(19f), dp(19f), Gravity.CENTER))
+                            setOnClickListener {
+                                r.isFavorite = !r.isFavorite
+                                db.saveAllRoutes(routes)
+                                populateList()
+                            }
+                        }, LinearLayout.LayoutParams(dp(34f), dp(36f)))
+
+                        top.addView(FrameLayout(this).apply {
+                            isClickable = true
+                            addView(ImageView(this@MainActivity).apply { setImageDrawable(AppIcons.create(this@MainActivity, "menu", tc.textMuted, 18f)) }, FrameLayout.LayoutParams(dp(18f), dp(18f), Gravity.CENTER))
+                            setOnClickListener { openRouteMenu(r) }
+                        }, LinearLayout.LayoutParams(dp(34f), dp(36f)))
+                        card.addView(top)
+
+                        val acts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10f), 0, 0) }
+                        acts.addView(ThemeEngine.makePillButton(this, Strings.t("exit_path", lang), tc.primarySoft, tc.primaryOnSoft, tc, 38f) {
+                            launchRoute(r, "exit")
+                        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                        acts.addView(ThemeEngine.makePillButton(this, Strings.t("go_path", lang), tc.goSoft, tc.goOnSoft, tc, 38f) {
+                            launchRoute(r, "go")
+                        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) })
+                        card.addView(acts)
+                        listContainer.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10f) })
+                    }
                 }
             }
         }

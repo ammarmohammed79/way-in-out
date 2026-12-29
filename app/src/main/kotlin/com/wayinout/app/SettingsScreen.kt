@@ -232,6 +232,93 @@ object SettingsScreen {
         root.addView(gap())
 
         // ======================================================
+        // CARD 1.2: FIGMA APP LAYOUTS (v3.4.0)
+        // ======================================================
+        val cLayout = ThemeEngine.makeCard(ctx, tc)
+        sectionHeader(cLayout, "layout", "set_layout_title", "set_layout_sub")
+        cLayout.addView(gap(10f))
+
+        ThemeEngine.LAYOUTS.chunked(2).forEachIndexed { rIdx, rowLayouts ->
+            val lRow = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                if (rIdx > 0) setPadding(0, dp(8f), 0, 0)
+            }
+            rowLayouts.forEachIndexed { cIdx, spec ->
+                val active = host.prefs.appLayout == spec.id
+                val tile = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(10f), dp(10f), dp(10f), dp(10f))
+                    background = ThemeEngine.roundedBg(
+                        if (active) tc.primarySoft else tc.surfaceTonal,
+                        dpF(16f),
+                        if (active) tc.primary else tc.outline,
+                        if (active) dp(2f) else dp(1f).coerceAtLeast(1)
+                    )
+                    setOnClickListener {
+                        if (host.prefs.appLayout != spec.id) {
+                            host.prefs.appLayout = spec.id
+                            // Pair Liquid Glass layout with Liquid Glass dock smoothly if user was on classic dock
+                            if (spec.id == "glass" && host.prefs.dockStyle == "classic") {
+                                host.prefs.dockStyle = "liquid"
+                            }
+                            host.onPrefsUpdated(rebuildAll = true)
+                        }
+                    }
+                }
+                // Live Figma Wireframe Canvas Preview
+                tile.addView(
+                    ThemeEngine.makeLayoutPreviewView(ctx, spec.id, tc, active),
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(76f)).apply { bottomMargin = dp(8f) }
+                )
+                // Tag + Active checkmark row
+                val tagRow = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                tagRow.addView(TextView(ctx).apply {
+                    text = if (lang == "ar") spec.tagAr else spec.tagEn
+                    setTextColor(if (active) tc.primaryFg else tc.primaryOnSoft)
+                    textSize = 10f * tc.textScaleMul
+                    setTypeface(typeface, Typeface.BOLD)
+                    background = ThemeEngine.roundedBg(if (active) tc.primary else tc.primarySoft, dpF(99f))
+                    setPadding(dp(7f), dp(2f), dp(7f), dp(2f))
+                    maxLines = 1
+                })
+                if (active) {
+                    tagRow.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f))
+                    tagRow.addView(TextView(ctx).apply {
+                        text = "✓"
+                        setTextColor(tc.primary)
+                        textSize = 13f * tc.textScaleMul
+                        setTypeface(typeface, Typeface.BOLD)
+                    })
+                }
+                tile.addView(tagRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(4f) })
+
+                tile.addView(TextView(ctx).apply {
+                    text = if (lang == "ar") spec.ar else spec.en
+                    setTextColor(if (active) tc.primaryOnSoft else tc.text)
+                    textSize = 13.5f * tc.textScaleMul
+                    setTypeface(typeface, Typeface.BOLD)
+                    maxLines = 1
+                })
+                tile.addView(TextView(ctx).apply {
+                    text = if (lang == "ar") spec.descAr else spec.descEn
+                    setTextColor(tc.textMuted)
+                    textSize = 11f * tc.textScaleMul
+                    maxLines = 2
+                    setPadding(0, dp(2f), 0, 0)
+                })
+                lRow.addView(tile, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                    if (cIdx > 0) marginStart = dp(8f)
+                })
+            }
+            cLayout.addView(lRow)
+        }
+        root.addView(cLayout)
+        root.addView(gap())
+
+        // ======================================================
         // CARD 1.5: NAVIGATION DOCK CUSTOMIZATION (v3.2.0)
         // ======================================================
         val cDock = ThemeEngine.makeCard(ctx, tc)
@@ -588,7 +675,7 @@ object SettingsScreen {
             setTypeface(typeface, Typeface.BOLD)
         })
         titleLine.addView(
-            ThemeEngine.makeChip(ctx, "v3.3.0", tc.primarySoft, tc.primaryOnSoft, tc),
+            ThemeEngine.makeChip(ctx, "v3.4.0", tc.primarySoft, tc.primaryOnSoft, tc),
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8f) }
         )
         aboutCol.addView(titleLine)
