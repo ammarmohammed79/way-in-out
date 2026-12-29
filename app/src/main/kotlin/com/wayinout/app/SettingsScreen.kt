@@ -29,6 +29,7 @@ object SettingsScreen {
         fun getOrphanStats(): RouteDatabase.OrphanStats
         fun onResetDemos()
         fun onClearAllRoutes()
+        fun onOpenExternalUrl(url: String)
     }
 
     fun build(ctx: Context, host: Host): View {
@@ -658,9 +659,27 @@ object SettingsScreen {
         root.addView(gap())
 
         // ======================================================
-        // CARD 5: ABOUT WAY IN OUT
+        // CARD 5: ABOUT WAY IN OUT (Dynamic Version + Updates + Source Code)
         // ======================================================
         val c5 = ThemeEngine.makeCard(ctx, tc)
+        sectionHeader(c5, "info", "about_title", "about_sub")
+        c5.addView(gap(12f))
+
+        val (appVerName, appVerCode) = try {
+            @Suppress("DEPRECATION")
+            val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+            val vName = pi.versionName ?: "3.4.1"
+            val vCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                pi.longVersionCode
+            } else {
+                @Suppress("DEPRECATION")
+                pi.versionCode.toLong()
+            }
+            vName to vCode
+        } catch (_: Exception) {
+            "3.4.1" to 13L
+        }
+
         val aboutRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         aboutRow.addView(ImageView(ctx).apply {
             setImageResource(R.mipmap.ic_launcher)
@@ -671,22 +690,81 @@ object SettingsScreen {
         titleLine.addView(TextView(ctx).apply {
             text = "Way In Out"
             setTextColor(tc.text)
-            textSize = 16f * tc.textScaleMul
+            textSize = 16.5f * tc.textScaleMul
             setTypeface(typeface, Typeface.BOLD)
         })
         titleLine.addView(
-            ThemeEngine.makeChip(ctx, "v3.4.0", tc.primarySoft, tc.primaryOnSoft, tc),
+            ThemeEngine.makeChip(ctx, "v$appVerName", tc.primarySoft, tc.primaryOnSoft, tc),
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8f) }
         )
         aboutCol.addView(titleLine)
         aboutCol.addView(TextView(ctx).apply {
-            text = Strings.t("about_desc", lang)
+            text = "${Strings.t("about_version_label", lang)}: v$appVerName ($appVerCode) · ${Strings.t("about_desc", lang)}"
             setTextColor(tc.textMuted)
             textSize = 12f * tc.textScaleMul
             setPadding(0, dp(3f), 0, 0)
         })
         aboutRow.addView(aboutCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         c5.addView(aboutRow)
+
+        fun aboutLinkRow(iconName: String, titleKey: String, subText: String, accentBg: Int, accentFg: Int, url: String) {
+            c5.addView(View(ctx).apply {
+                setBackgroundColor(tc.outline)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1f).coerceAtLeast(1)).apply {
+                    topMargin = dp(12f); bottomMargin = dp(10f)
+                }
+            })
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                isClickable = true
+                setOnClickListener { host.onOpenExternalUrl(url) }
+            }
+            val ico = LinearLayout(ctx).apply {
+                gravity = Gravity.CENTER
+                background = ThemeEngine.roundedBg(accentBg, dpF(10f))
+                addView(ImageView(ctx).apply { setImageDrawable(AppIcons.create(ctx, iconName, accentFg, 17f)) })
+            }
+            row.addView(ico, LinearLayout.LayoutParams(dp(34f), dp(34f)).apply { marginEnd = dp(10f) })
+            val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(TextView(ctx).apply {
+                text = Strings.t(titleKey, lang)
+                setTextColor(tc.text)
+                textSize = 14f * tc.textScaleMul
+                setTypeface(typeface, Typeface.BOLD)
+            })
+            col.addView(TextView(ctx).apply {
+                text = subText
+                setTextColor(tc.textMuted)
+                textSize = 12f * tc.textScaleMul
+                maxLines = 1
+            })
+            row.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8f) })
+            row.addView(
+                ThemeEngine.makePillButton(ctx, Strings.t("about_open_btn", lang), accentBg, accentFg, tc, 34f) {
+                    host.onOpenExternalUrl(url)
+                }
+            )
+            c5.addView(row)
+        }
+
+        aboutLinkRow(
+            "update",
+            "about_check_updates",
+            "v$appVerName · ${Strings.t("about_check_updates_sub", lang)}",
+            tc.primarySoft,
+            tc.primaryOnSoft,
+            "https://github.com/ammarmohammed79/way-in-out/releases/latest"
+        )
+        aboutLinkRow(
+            "code",
+            "about_source_code",
+            Strings.t("about_source_code_sub", lang),
+            tc.goSoft,
+            tc.goOnSoft,
+            "https://github.com/ammarmohammed79/way-in-out"
+        )
+
         root.addView(c5)
 
         return scroll

@@ -50,7 +50,7 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ### Option 2: Direct APK Download
 1. Go to the [Releases](https://github.com/ammarmohammed79/way-in-out/releases/latest) page.
-2. Download `WayInOut-v3.4.0.apk` and install it on Android 7.0+ (API 24+).
+2. Download `WayInOut-v3.4.1.apk` and install it on Android 7.0+ (API 24+).
 
 ---
 
@@ -60,10 +60,10 @@ Requires JDK 11+, Kotlin compiler (`kotlinc` or Gradle), and Android SDK (Platfo
 
 ```bash
 chmod +x scripts/build-apk.sh
-./scripts/build-apk.sh build/WayInOut-v3.4.0.apk
+./scripts/build-apk.sh build/WayInOut-v3.4.1.apk
 ```
 
-The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.4.0.apk`.
+The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.4.1.apk`.
 
 ---
 

@@ -245,7 +245,16 @@ object Strings {
         "bento_progress" to "Progress",
         "bento_eta" to "Walk ETA",
         "bento_steps" to "Steps",
-        "cockpit_live_map" to "Live Cockpit 2D Map"
+        "cockpit_live_map" to "Live Cockpit 2D Map",
+        // v3.4.1 About Section
+        "about_title" to "About",
+        "about_sub" to "App version, updates & open-source repository",
+        "about_version_label" to "Version",
+        "about_check_updates" to "Check for Updates",
+        "about_check_updates_sub" to "GitHub Releases · Komi Store",
+        "about_source_code" to "Source Code",
+        "about_source_code_sub" to "github.com/ammarmohammed79/way-in-out",
+        "about_open_btn" to "Open"
     )
 
     private val ar = mapOf(
@@ -492,7 +501,16 @@ object Strings {
         "bento_progress" to "التقدّم",
         "bento_eta" to "الوقت التقديري",
         "bento_steps" to "الخطوات",
-        "cockpit_live_map" to "خريطة القمرة الحية 2D"
+        "cockpit_live_map" to "خريطة القمرة الحية 2D",
+        // v3.4.1 About Section
+        "about_title" to "حول التطبيق",
+        "about_sub" to "إصدار التطبيق، التحديثات، والكود المصدري المفتوح",
+        "about_version_label" to "الإصدار",
+        "about_check_updates" to "التحقق من التحديثات",
+        "about_check_updates_sub" to "إصدارات GitHub · متجر Komi Store",
+        "about_source_code" to "الكود المصدري",
+        "about_source_code_sub" to "github.com/ammarmohammed79/way-in-out",
+        "about_open_btn" to "فتح"
     )
 
     fun t(key: String, lang: String): String =

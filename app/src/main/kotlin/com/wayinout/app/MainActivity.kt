@@ -3016,6 +3016,15 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }
     }
 
+    override fun onOpenExternalUrl(url: String) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            startActivity(intent)
+        } catch (_: Exception) {
+            toast(if (prefs.lang == "ar") "تعذّر فتح الرابط في المتصفح" else "Could not open link in browser")
+        }
+    }
+
     override fun onResetDemos() {
         val ids = routes.map { it.id }.toSet()
         var added = 0

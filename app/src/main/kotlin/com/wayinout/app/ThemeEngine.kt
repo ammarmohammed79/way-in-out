@@ -888,6 +888,21 @@ object AppIcons {
                         canvas.drawRoundRect(RectF(13.5f, 12f, 21f, 21f), 2f, 2f, paint)
                         canvas.drawRoundRect(RectF(3f, 16f, 10.5f, 21f), 2f, 2f, paint)
                     }
+                    "info" -> {
+                        canvas.drawCircle(12f, 12f, 9f, paint)
+                        canvas.drawCircle(12f, 8f, 1.1f, fill)
+                        path { moveTo(12f, 11.5f); lineTo(12f, 16.5f) }
+                    }
+                    "update" -> path {
+                        moveTo(20f, 12f)
+                        addArc(RectF(4f, 4f, 20f, 20f), 0f, 285f)
+                        moveTo(16.5f, 3.5f); lineTo(20.5f, 4.5f); lineTo(19.5f, 8.5f)
+                    }
+                    "code" -> path {
+                        moveTo(8.5f, 7f); lineTo(3.5f, 12f); lineTo(8.5f, 17f)
+                        moveTo(15.5f, 7f); lineTo(20.5f, 12f); lineTo(15.5f, 17f)
+                        moveTo(13.5f, 5.5f); lineTo(10.5f, 18.5f)
+                    }
                     else -> {
                         canvas.drawCircle(12f, 12f, 8.5f, paint)
                         canvas.drawPath(Path().apply { moveTo(10f, 8f); lineTo(16f, 12f); lineTo(10f, 16f); close() }, fill)
