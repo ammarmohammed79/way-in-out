@@ -190,13 +190,56 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
         return total
     }
 
+    data class OrphanStats(val fileCount: Int, val bytes: Long)
+
+    private fun referencedMediaPaths(routes: List<BuildingRoute>, extraKeep: Set<String>): Set<String> {
+        val refs = HashSet<String>(extraKeep)
+        for (r in routes) {
+            r.buildingPhotoPath?.takeIf { it.isNotEmpty() }?.let { refs.add(File(it).absolutePath) }
+            for (s in r.steps) {
+                s.photoPath?.takeIf { it.isNotEmpty() }?.let { refs.add(File(it).absolutePath) }
+                s.audioPath?.takeIf { it.isNotEmpty() }?.let { refs.add(File(it).absolutePath) }
+            }
+        }
+        return refs
+    }
+
+    fun scanOrphanMedia(routes: List<BuildingRoute>, extraKeep: Set<String> = emptySet()): OrphanStats {
+        val refs = referencedMediaPaths(routes, extraKeep)
+        var count = 0
+        var bytes = 0L
+        mediaDir().listFiles()?.forEach { f ->
+            if (f.isFile && !refs.contains(f.absolutePath)) {
+                count++
+                bytes += f.length()
+            }
+        }
+        return OrphanStats(count, bytes)
+    }
+
+    fun cleanOrphanMedia(routes: List<BuildingRoute>, extraKeep: Set<String> = emptySet()): OrphanStats {
+        val refs = referencedMediaPaths(routes, extraKeep)
+        var count = 0
+        var bytes = 0L
+        mediaDir().listFiles()?.forEach { f ->
+            if (f.isFile && !refs.contains(f.absolutePath)) {
+                val len = f.length()
+                if (f.delete()) {
+                    count++
+                    bytes += len
+                }
+            }
+        }
+        return OrphanStats(count, bytes)
+    }
+
     fun buildBackupJson(routes: List<BuildingRoute>, prefs: AppPrefs): String {
         val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }
         val root = JSONObject()
         root.put("app", "Way In Out")
-        root.put("version", "3.2.0")
+        root.put("version", "3.3.0")
         root.put("exportedAt", sdf.format(Date()))
         root.put("lang", prefs.lang)
         root.put("sensitivity", prefs.sensitivity)

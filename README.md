@@ -23,14 +23,18 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ## Key Features
 
-- **100% Pure Native Kotlin (Zero WebView):** Built natively in Kotlin with Material Design 3 UI, customizable **Floating Liquid Glass Dock** (style, labels, shape, position &amp; size), hardware-accelerated 2D Canvas floor plans, native SQLite database + local disk media storage, and background `WalkingService` foreground service.
+- **100% Pure Native Kotlin (Zero WebView):** Built natively in Kotlin with Material Design 3 UI, customizable **Floating Liquid Glass Dock** (style, labels, shape, position &amp; size), hardware-accelerated interactive 2D Canvas floor plans, native SQLite database + local disk media storage, and background `WalkingService` foreground service.
+- **Interactive 2D Floor Map (Pinch-Zoom, Pan &amp; Live Heading-Up):** Pinch to zoom (`0.7x–3.6x`), drag to pan, double-tap to reset, and toggle **Heading-Up** live compass rotation with always-upright floor labels.
+- **One-Handed Swipe Guide &amp; Barometer Auto-Floor Check:** Swipe left/right on the turn-by-turn card to advance/rewind steps (RTL/LTR-aware), with live barometer floor-shift confirmation on elevators, stairs, escalators, and ramps (plus optional auto-advance).
+- **Offline Visual PDF Route Cards:** Export any route as a clean multi-page A4 PDF featuring the building photo, embedded 2D floor schematic, Walk ETA, Step-Free badge, and step-by-step cards with photo thumbnails — shareable offline via WhatsApp, Telegram, or email.
+- **Duplicate &amp; Branch Routes + Step-Free Accessibility (`♿`):** Clone any saved route to edit only its final destination steps for another office in the same building, and filter your library for **Step-Free** routes (elevators/ramps with no stairs).
 - **Instant No-Preview Camera (Camera2) &amp; Fast Hold-to-Talk Voice:** Optional zero-preview Camera2 snap (&lt;1s with no confirmation screen) right on the walking screen, plus **Hold-to-Talk** instant `.m4a` voice memos and **Auto-Play Voice Notes** in Guide mode.
 - **Bilingual Arabic &amp; English Speech-to-Text (STT):** Selectable STT language (`Auto / العربية / English`) works reliably in Arabic even when the app or phone UI is in English — saving **both** playable audio and transcribed text.
 - **Volume Buttons Hands-Free Mode &amp; Auto-Advance Guide:** Use Volume Up/Down to snap photos or record voice notes while walking (or Next/Prev step in Guide), and optionally auto-advance steps when live Steps reach 100%.
 - **Edit &amp; Reorder Steps + Visual Photo Trail + "Where Am I?" Recalibration:** Tap any logged step to edit or reorder (`▲/▼`), browse a horizontal photo breadcrumb strip in Guide mode, recalibrate instantly with **Where Am I?**, or attach a **+ Quick Note** mid-exit.
 - **Favorites (★), Building Categories, Walk ETA, Parking Timer &amp; App Shortcuts:** Organize routes by category (`Hospital`, `Parking`, `Government`, `Mall`, `Work`), track elapsed parking time, view estimated walk minutes, and launch **Park Car / New Route / Last Exit** directly from the launcher icon.
 - **Built-in 100% Offline QR Camera Scanner:** Scan and share `WIO1:` route QR codes directly with the built-in Camera2 pure-Kotlin Reed-Solomon QR decoder.
-- **Settings &amp; 6 Material 3 Color Themes:** Switch Language (`EN / عربي` with native RTL), `Auto / Light / Night` mode, 6 color themes (`Coral`, `Ocean`, `Emerald`, `Violet`, `Rose`, `Gold`), Normal/Large text scale, and full `.json` Backup &amp; Restore.
+- **Settings, 6 Material 3 Themes &amp; Smart Orphan Media Cleaner:** Switch Language (`EN / عربي` with native RTL), `Auto / Light / Night` mode, 6 color themes (`Coral`, `Ocean`, `Emerald`, `Violet`, `Rose`, `Gold`), Normal/Large text scale, full `.json` Backup &amp; Restore, and 1-tap cleanup of unused media files.
 - **Hybrid Vertical-IMU + Hardware Steps Counter, Live Compass &amp; Barometer:** Fuses Android `TYPE_STEP_DETECTOR`/`TYPE_STEP_COUNTER` with gravity-projected vertical IMU, compass heading + auto-turn, and barometric floor detection.
 - **100% Offline &amp; Private:** Works inside basements, elevators, and airplane mode. Zero internet permission, zero trackers, no accounts required.
 
@@ -45,7 +49,7 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ### Option 2: Direct APK Download
 1. Go to the [Releases](https://github.com/ammarmohammed79/way-in-out/releases/latest) page.
-2. Download `WayInOut-v3.2.0.apk` and install it on Android 7.0+ (API 24+).
+2. Download `WayInOut-v3.3.0.apk` and install it on Android 7.0+ (API 24+).
 
 ---
 
@@ -55,10 +59,10 @@ Requires JDK 11+, Kotlin compiler (`kotlinc` or Gradle), and Android SDK (Platfo
 
 ```bash
 chmod +x scripts/build-apk.sh
-./scripts/build-apk.sh build/WayInOut-v3.2.0.apk
+./scripts/build-apk.sh build/WayInOut-v3.3.0.apk
 ```
 
-The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.2.0.apk`.
+The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.3.0.apk`.
 
 ---
 

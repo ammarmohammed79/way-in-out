@@ -49,8 +49,12 @@ class CameraFileProvider : ContentProvider() {
     }
 
     override fun getType(uri: Uri): String {
-        val seg = uri.lastPathSegment
-        return if (seg != null && seg.endsWith(".json", ignoreCase = true)) "application/json" else "image/jpeg"
+        val seg = uri.lastPathSegment ?: return "image/jpeg"
+        return when {
+            seg.endsWith(".pdf", ignoreCase = true) -> "application/pdf"
+            seg.endsWith(".json", ignoreCase = true) -> "application/json"
+            else -> "image/jpeg"
+        }
     }
 
     override fun query(

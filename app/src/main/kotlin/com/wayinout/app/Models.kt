@@ -133,6 +133,8 @@ data class BuildingRoute(
         else maxOf(1, kotlin.math.ceil(steps.size / 3.0).toInt())
     }
 
+    fun isStepFree(): Boolean = steps.none { it.type == "stairs" || it.type == "escalator" }
+
     fun toJson(embedMedia: ((String) -> String?)? = null): JSONObject {
         val o = JSONObject()
         o.put("id", id)

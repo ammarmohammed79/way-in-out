@@ -25,6 +25,8 @@ object SettingsScreen {
         fun onBackupRestorePick()
         fun onImportQrCode()
         fun onScanQrCamera()
+        fun onCleanUnusedMedia()
+        fun getOrphanStats(): RouteDatabase.OrphanStats
         fun onResetDemos()
         fun onClearAllRoutes()
     }
@@ -525,6 +527,44 @@ object SettingsScreen {
             c4.addView(row)
         }
 
+        val orphans = host.getOrphanStats()
+        val orphanSummary = if (orphans.fileCount > 0) {
+            if (lang == "ar") "${orphans.fileCount} ملف غير مستخدم (${Strings.formatBytesHuman(orphans.bytes)})"
+            else "${orphans.fileCount} unused file(s) (${Strings.formatBytesHuman(orphans.bytes)})"
+        } else {
+            if (lang == "ar") "التخزين نظيف — لا توجد ملفات يتيمة" else "Storage is clean — no orphan files"
+        }
+        // Smart Media Cleaner Row
+        run {
+            c4.addView(View(ctx).apply {
+                setBackgroundColor(tc.outline)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1f).coerceAtLeast(1)).apply {
+                    topMargin = dp(12f); bottomMargin = dp(12f)
+                }
+            })
+            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(TextView(ctx).apply {
+                text = Strings.t("btn_clean_media", lang)
+                setTextColor(tc.text); textSize = 14f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+            })
+            col.addView(TextView(ctx).apply {
+                text = orphanSummary
+                setTextColor(if (orphans.fileCount > 0) tc.primary else tc.textMuted)
+                textSize = 12f * tc.textScaleMul
+            })
+            row.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(10f) })
+            row.addView(
+                ThemeEngine.makePillButton(
+                    ctx, Strings.t("clean_short", lang),
+                    if (orphans.fileCount > 0) tc.primarySoft else tc.surfaceTonal,
+                    if (orphans.fileCount > 0) tc.primaryOnSoft else tc.textMuted,
+                    tc, 36f
+                ) { host.onCleanUnusedMedia() }
+            )
+            c4.addView(row)
+        }
+
         actionRow("btn_reset_demos", "btn_reset_demos_sub", "restore_short", false) { host.onResetDemos() }
         actionRow("btn_clear_all", "btn_clear_all_sub", "clear_short", true) { host.onClearAllRoutes() }
         root.addView(c4)
@@ -548,7 +588,7 @@ object SettingsScreen {
             setTypeface(typeface, Typeface.BOLD)
         })
         titleLine.addView(
-            ThemeEngine.makeChip(ctx, "v3.2.1", tc.primarySoft, tc.primaryOnSoft, tc),
+            ThemeEngine.makeChip(ctx, "v3.3.0", tc.primarySoft, tc.primaryOnSoft, tc),
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8f) }
         )
         aboutCol.addView(titleLine)

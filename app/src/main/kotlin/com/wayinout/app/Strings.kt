@@ -221,7 +221,22 @@ object Strings {
         "dock_size_label" to "Dock Size",
         "dock_size_small" to "Small",
         "dock_size_medium" to "Medium",
-        "dock_size_large" to "Large"
+        "dock_size_large" to "Large",
+        // v3.3.0 Features
+        "map_heading_up" to "Heading-Up",
+        "map_north_up" to "Fixed Map",
+        "map_reset" to "Reset",
+        "map_zoom_hint" to "Pinch to zoom · Drag to pan · Double-tap to reset",
+        "swipe_hint" to "Swipe card ← / →",
+        "baro_guide_detected" to "Floor change detected! Ready for next step?",
+        "baro_guide_advance" to "Next Step",
+        "export_pdf" to "Export Visual PDF Card",
+        "duplicate_branch" to "Duplicate & Edit End",
+        "step_free_badge" to "♿ Step-Free",
+        "cat_step_free" to "♿ Step-Free",
+        "btn_clean_media" to "Clean Unused Media",
+        "btn_clean_media_sub" to "Delete orphan photos & voice memos from deleted routes",
+        "clean_short" to "Clean"
     )
 
     private val ar = mapOf(
@@ -444,7 +459,22 @@ object Strings {
         "dock_size_label" to "حجم الـ Dock",
         "dock_size_small" to "صغير",
         "dock_size_medium" to "متوسط",
-        "dock_size_large" to "كبير"
+        "dock_size_large" to "كبير",
+        // v3.3.0 Features
+        "map_heading_up" to "تدوير مع البوصلة",
+        "map_north_up" to "خريطة ثابتة",
+        "map_reset" to "إعادة ضبط",
+        "map_zoom_hint" to "قرّب بإصبعين · اسحب للتحريك · نقر مزدوج للإعادة",
+        "swipe_hint" to "اسحب البطاقة يميناً / يساراً",
+        "baro_guide_detected" to "رُصد تغيّر الطابق! الانتقال للخطوة التالية؟",
+        "baro_guide_advance" to "التالية",
+        "export_pdf" to "تصدير كبطاقة PDF مرئية",
+        "duplicate_branch" to "نسخ المسار وتعديل نهايته",
+        "step_free_badge" to "♿ بدون درج",
+        "cat_step_free" to "♿ بدون درج",
+        "btn_clean_media" to "تنظيف الوسائط غير المستخدمة",
+        "btn_clean_media_sub" to "حذف الصور والتسجيلات اليتيمة من المسارات المحذوفة",
+        "clean_short" to "تنظيف"
     )
 
     fun t(key: String, lang: String): String =

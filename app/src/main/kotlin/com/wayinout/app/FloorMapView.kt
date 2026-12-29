@@ -1,12 +1,16 @@
 package com.wayinout.app
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.view.GestureDetector
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -34,6 +38,36 @@ class FloorMapView(context: Context) : View(context) {
     private var lang: String = "en"
     private var colors: ThemeColors = ThemeEngine.colors(AppPrefs(), false)
 
+    // Interactive Pinch-Zoom, Pan & Heading-Up Compass Rotation (v3.3.0)
+    var interactive: Boolean = true
+    var headingUp: Boolean = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+    private var liveHeadingDeg: Int? = null
+    private var userZoom = 1f
+    private var panX = 0f
+    private var panY = 0f
+    private var lastTouchX = 0f
+    private var lastTouchY = 0f
+    private var isDragging = false
+
+    private val scaleDetector = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScale(detector: ScaleGestureDetector): Boolean {
+            userZoom = (userZoom * detector.scaleFactor).coerceIn(0.7f, 3.6f)
+            invalidate()
+            return true
+        }
+    })
+
+    private val gestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDoubleTap(e: MotionEvent): Boolean {
+            resetTransform()
+            return true
+        }
+    })
+
     private val wallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -58,6 +92,7 @@ class FloorMapView(context: Context) : View(context) {
         lang: String,
         colors: ThemeColors
     ) {
+        val floorChanged = this.targetFloor != targetFloor || this.route?.id != route?.id
         this.route = route
         this.targetFloor = targetFloor
         this.activeSourceIdx = activeSourceIdx
@@ -65,10 +100,80 @@ class FloorMapView(context: Context) : View(context) {
         this.doneSourceIndices = doneSourceIndices
         this.lang = lang
         this.colors = colors
+        if (floorChanged) {
+            userZoom = 1f
+            panX = 0f
+            panY = 0f
+        }
         invalidate()
     }
 
+    fun updateLiveHeading(degrees: Int?) {
+        liveHeadingDeg = degrees
+        if (headingUp) invalidate()
+    }
+
+    fun zoomBy(factor: Float) {
+        userZoom = (userZoom * factor).coerceIn(0.7f, 3.6f)
+        invalidate()
+    }
+
+    fun resetTransform() {
+        userZoom = 1f
+        panX = 0f
+        panY = 0f
+        invalidate()
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!interactive) return super.onTouchEvent(event)
+        parent?.requestDisallowInterceptTouchEvent(true)
+        scaleDetector.onTouchEvent(event)
+        gestureDetector.onTouchEvent(event)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                lastTouchX = event.x
+                lastTouchY = event.y
+                isDragging = true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (isDragging && !scaleDetector.isInProgress && event.pointerCount == 1) {
+                    val dx = event.x - lastTouchX
+                    val dy = event.y - lastTouchY
+                    panX = (panX + dx).coerceIn(-width * 1.4f, width * 1.4f)
+                    panY = (panY + dy).coerceIn(-height * 1.4f, height * 1.4f)
+                    lastTouchX = event.x
+                    lastTouchY = event.y
+                    invalidate()
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                isDragging = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                val other = if (event.actionIndex == 0) 1 else 0
+                if (other < event.pointerCount) {
+                    lastTouchX = event.getX(other)
+                    lastTouchY = event.getY(other)
+                }
+            }
+        }
+        return true
+    }
+
     fun getFloorsInRoute(r: BuildingRoute): List<Int> = buildGeometry(r).keys.toList()
+
+    fun renderSnapshotBitmap(widthPx: Int, heightPx: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(colors.bg)
+        val savedZoom = userZoom; val savedPanX = panX; val savedPanY = panY; val savedHeadingUp = headingUp
+        userZoom = 1f; panX = 0f; panY = 0f; headingUp = false
+        drawFloorOnto(c, widthPx.toFloat(), heightPx.toFloat(), resources.displayMetrics.density)
+        userZoom = savedZoom; panX = savedPanX; panY = savedPanY; headingUp = savedHeadingUp
+        return bmp
+    }
 
     private fun buildGeometry(r: BuildingRoute): LinkedHashMap<Int, FloorGeom> {
         val map = LinkedHashMap<Int, FloorGeom>()
@@ -169,15 +274,18 @@ class FloorMapView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        drawFloorOnto(canvas, width.toFloat(), height.toFloat(), resources.displayMetrics.density)
+    }
+
+    private fun drawFloorOnto(canvas: Canvas, w: Float, h: Float, dp: Float) {
         val r = route ?: return
         val geom = buildGeometry(r)[targetFloor]
-        val dp = resources.displayMetrics.density
 
         if (geom == null || geom.nodes.isEmpty()) {
             textPaint.color = colors.textMuted
             textPaint.textSize = 13f * dp
             val msg = if (lang == "ar") "سجّل خطوات لمعاينة المخطط" else "Log Steps to preview the floor schematic"
-            canvas.drawText(msg, width / 2f, height / 2f, textPaint)
+            canvas.drawText(msg, w / 2f, h / 2f, textPaint)
             return
         }
 
@@ -198,16 +306,38 @@ class FloorMapView(context: Context) : View(context) {
         val padY = 48f
         val spanW = max(180f, (maxX - minX) + padX * 2f)
         val spanH = max(140f, (maxY - minY) + padY * 2f)
-        val scale = min((width - 24f * dp) / spanW, (height - 24f * dp) / spanH)
+        val baseScale = min((w - 24f * dp) / spanW, (h - 24f * dp) / spanH)
+        val scale = baseScale * userZoom
         val cxWorld = (minX + maxX) / 2f
         val cyWorld = (minY + maxY) / 2f
-        val cxView = width / 2f
-        val cyView = height / 2f
+        val cxView = w / 2f + panX
+        val cyView = h / 2f + panY
 
         fun sx(wx: Float): Float = cxView + (wx - cxWorld) * scale
         fun sy(wy: Float): Float = cyView + (wy - cyWorld) * scale
 
+        val baseHeading = r.steps.firstOrNull { it.heading != null }?.heading ?: 0
+        val mapRotDeg = if (headingUp && liveHeadingDeg != null) {
+            -((liveHeadingDeg!! - baseHeading).toFloat())
+        } else 0f
+
+        fun drawUprightText(label: String, x: Float, y: Float) {
+            if (mapRotDeg == 0f) {
+                canvas.drawText(label, x, y, textPaint)
+            } else {
+                canvas.save()
+                canvas.rotate(-mapRotDeg, x, y)
+                canvas.drawText(label, x, y, textPaint)
+                canvas.restore()
+            }
+        }
+
         val accent = if (mode == "go") colors.go else colors.primary
+
+        canvas.save()
+        if (mapRotDeg != 0f) {
+            canvas.rotate(mapRotDeg, w / 2f, h / 2f)
+        }
 
         // 1. Corridor background walls
         wallPaint.color = colors.surfaceHigh
@@ -272,7 +402,7 @@ class FloorMapView(context: Context) : View(context) {
             strokePaint.strokeWidth = 2.3f * dp
             canvas.drawCircle(lx, ly, rad, strokePaint)
             textPaint.color = colors.text
-            canvas.drawText(lm.label, lx, ly - 10f * dp, textPaint)
+            drawUprightText(lm.label, lx, ly - 10f * dp)
         }
 
         // 4. Nodes (Entrance, Destination, Portals, Doors, Active)
@@ -292,7 +422,7 @@ class FloorMapView(context: Context) : View(context) {
                     strokePaint.color = colors.bg; strokePaint.strokeWidth = 2.2f * dp
                     canvas.drawCircle(nx, ny, 7.5f * dp, strokePaint)
                     textPaint.color = colors.text
-                    canvas.drawText(if (mode == "exit") (if (ar) "المخرج" else "Exit") else (if (ar) "المدخل" else "Entrance"), nx, ny + 20f * dp, textPaint)
+                    drawUprightText(if (mode == "exit") (if (ar) "المخرج" else "Exit") else (if (ar) "المدخل" else "Entrance"), nx, ny + 20f * dp)
                 }
                 "destination" -> {
                     fillPaint.color = if (mode == "exit") colors.warn else colors.ok
@@ -300,7 +430,7 @@ class FloorMapView(context: Context) : View(context) {
                     strokePaint.color = colors.bg; strokePaint.strokeWidth = 2.2f * dp
                     canvas.drawCircle(nx, ny, 7.5f * dp, strokePaint)
                     textPaint.color = colors.text
-                    canvas.drawText(if (ar) "الوجهة" else "Destination", nx, ny - 12f * dp, textPaint)
+                    drawUprightText(if (ar) "الوجهة" else "Destination", nx, ny - 12f * dp)
                 }
                 "portal-out", "portal-in" -> {
                     val half = 7.5f * dp
@@ -311,7 +441,7 @@ class FloorMapView(context: Context) : View(context) {
                     canvas.drawRoundRect(rect, 3.5f * dp, 3.5f * dp, strokePaint)
                     textPaint.color = colors.text
                     val ty = if (node.kind == "portal-out") ny - 12f * dp else ny + 20f * dp
-                    canvas.drawText(node.label, nx, ty, textPaint)
+                    drawUprightText(node.label, nx, ty)
                 }
                 "door" -> {
                     val overlaps = geom.nodes.any {
@@ -324,7 +454,7 @@ class FloorMapView(context: Context) : View(context) {
                     canvas.drawCircle(nx, ny, 5.5f * dp, strokePaint)
                     if (node.label.isNotEmpty() && !overlaps) {
                         textPaint.color = colors.textMuted
-                        canvas.drawText(node.label, nx, ny - 10f * dp, textPaint)
+                        drawUprightText(node.label, nx, ny - 10f * dp)
                     }
                 }
                 else -> if (isCur) {
@@ -334,6 +464,37 @@ class FloorMapView(context: Context) : View(context) {
                     canvas.drawCircle(nx, ny, 6.5f * dp, strokePaint)
                 }
             }
+        }
+        canvas.restore()
+
+        // 5. Compass Rose Indicator (when Heading-Up is active)
+        if (headingUp && liveHeadingDeg != null) {
+            val rx = w - 22f * dp
+            val ry = 22f * dp
+            fillPaint.color = colors.surface
+            canvas.drawCircle(rx, ry, 14f * dp, fillPaint)
+            strokePaint.color = colors.outlineStrong
+            strokePaint.strokeWidth = 1.2f * dp
+            canvas.drawCircle(rx, ry, 14f * dp, strokePaint)
+            canvas.save()
+            canvas.rotate(mapRotDeg, rx, ry)
+            fillPaint.color = colors.danger
+            val arrow = Path().apply {
+                moveTo(rx, ry - 9f * dp)
+                lineTo(rx - 3.5f * dp, ry + 1f * dp)
+                lineTo(rx + 3.5f * dp, ry + 1f * dp)
+                close()
+            }
+            canvas.drawPath(arrow, fillPaint)
+            fillPaint.color = colors.textMuted
+            val tail = Path().apply {
+                moveTo(rx, ry + 9f * dp)
+                lineTo(rx - 3f * dp, ry + 1f * dp)
+                lineTo(rx + 3f * dp, ry + 1f * dp)
+                close()
+            }
+            canvas.drawPath(tail, fillPaint)
+            canvas.restore()
         }
     }
 }

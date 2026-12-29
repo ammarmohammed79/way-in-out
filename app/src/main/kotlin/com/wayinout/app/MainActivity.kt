@@ -126,6 +126,10 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     private var quickHoldBtn: LinearLayout? = null
     private var quickHoldTv: TextView? = null
     private var quickHoldIv: ImageView? = null
+    private var mapHeadingUp = false
+    private var guideBaroConfirmed = false
+    private var guideBaroBanner: LinearLayout? = null
+    private var activeMapView: FloorMapView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -602,6 +606,8 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         quickHoldBtn = null
         quickHoldTv = null
         quickHoldIv = null
+        guideBaroBanner = null
+        activeMapView = null
     }
 
     // =========================================================================
@@ -637,12 +643,14 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             pedGuideStepStart = pedGuideSteps
             alertedForStepIdx = -1
             autoAdvancedForStepIdx = -1
+            guideBaroConfirmed = false
             media.vibrate("tick")
             renderActiveTab()
             announceGuideStep(guided[guideStepIdx])
         } else if (delta > 0 && guideMode == "go") {
             guideMode = "exit"; guideStepIdx = 0; selectedMapFloor = null
             pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
+            guideBaroConfirmed = false
             toast(if (prefs.lang == "ar") "طريق الخروج جاهز" else "Exit path is ready")
             renderActiveTab()
         } else if (delta > 0) {
@@ -740,15 +748,20 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }, LinearLayout.LayoutParams(dp(40f), dp(40f)))
         headerCard.addView(headerTop)
 
-        // Optional Parking Timer & Category chip bar
+        // Optional Parking Timer, Category & Step-Free Accessibility chip bar
         val parkTimerText = Strings.formatElapsedParking(route.parkedAtMs, lang)
-        if (parkTimerText != null || route.category != "general") {
+        val stepFree = route.isStepFree()
+        if (parkTimerText != null || route.category != "general" || stepFree) {
             val metaRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(8f), 0, 0)
             }
             if (route.category != "general") {
                 metaRow.addView(ThemeEngine.makeChip(this, Strings.categoryLabel(route.category, lang), tc.surfaceTonal, tc.textMuted, tc),
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+            }
+            if (stepFree) {
+                metaRow.addView(ThemeEngine.makeChip(this, Strings.t("step_free_badge", lang), tc.goSoft, tc.goOnSoft, tc),
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
             }
             if (parkTimerText != null) {
@@ -772,7 +785,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 tc, 38f, iconName = "exit"
             ) {
                 guideMode = "exit"; guideStepIdx = 0; selectedMapFloor = null
-                pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
+                pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1; guideBaroConfirmed = false
                 renderActiveTab()
             },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -785,7 +798,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 tc, 38f, iconName = "guide"
             ) {
                 guideMode = "go"; guideStepIdx = 0; selectedMapFloor = null
-                pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
+                pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1; guideBaroConfirmed = false
                 renderActiveTab()
             },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -793,14 +806,30 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         headerCard.addView(modeBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
         root.addView(headerCard)
 
-        // 2. Hero Turn-by-Turn Card
+        // 2. Hero Turn-by-Turn Card (with Swipe ← / → Gesture Support!)
         val guided = RouteEngine.buildGuidedSteps(route, guideMode, lang)
         guideStepIdx = guideStepIdx.coerceIn(0, guided.lastIndex)
         val cur = guided[guideStepIdx]
         val accent = if (guideMode == "go") tc.go else tc.primary
         val accentFg = if (guideMode == "go") tc.goFg else tc.primaryFg
 
-        val heroCard = ThemeEngine.makeCard(this, tc, 18f)
+        val swipeDetector = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent): Boolean = true
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                if (e1 == null) return false
+                val dx = e2.x - e1.x
+                val dy = e2.y - e1.y
+                if (abs(dx) > dp(46f) && abs(dx) > abs(dy) * 1.25f) {
+                    val forward = if (ar) dx > 0 else dx < 0
+                    advanceGuideStep(if (forward) 1 else -1)
+                    return true
+                }
+                return false
+            }
+        })
+        val heroCard = ThemeEngine.makeCard(this, tc, 18f).apply {
+            setOnTouchListener { _, ev -> swipeDetector.onTouchEvent(ev) }
+        }
         val topRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         topRow.addView(TextView(this).apply {
             text = if (ar) "الخطوة ${guideStepIdx + 1} من ${guided.size}" else "Step ${guideStepIdx + 1} of ${guided.size}"
@@ -870,7 +899,27 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }
         guideTurnAlertBox = alertBanner
         heroCard.addView(alertBanner, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            bottomMargin = dp(12f)
+            bottomMargin = dp(10f)
+        })
+
+        // Barometer Auto-Floor Confirmation Banner (for Elevator / Stairs / Escalator / Ramp steps)
+        val gBaroBanner = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = ThemeEngine.roundedBg(tc.okSoft, dpF(12f))
+            setPadding(dp(12f), dp(8f), dp(10f), dp(8f))
+            visibility = if (guideBaroConfirmed) View.VISIBLE else View.GONE
+            addView(TextView(this@MainActivity).apply {
+                text = "✓  ${Strings.t("baro_guide_detected", lang)}"
+                setTextColor(tc.okOnSoft); textSize = 12.5f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8f) })
+            addView(ThemeEngine.makePillButton(this@MainActivity, Strings.t("baro_guide_advance", lang), tc.ok, Color.WHITE, tc, 32f) {
+                advanceGuideStep(1)
+            })
+        }
+        guideBaroBanner = gBaroBanner
+        heroCard.addView(gBaroBanner, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(10f)
         })
 
         // Hero Body (Icon + Title + Detail + Voice Audio + Landmark Photo)
@@ -1116,6 +1165,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             }
             "map2d" -> {
                 val mapView = FloorMapView(this)
+                activeMapView = mapView
                 val floors = mapView.getFloorsInRoute(route)
                 val dispF = if (selectedMapFloor != null && floors.contains(selectedMapFloor)) selectedMapFloor!! else cur.floor
                 val fRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -1132,10 +1182,48 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 }
                 subCard.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(fRow) })
 
+                // Interactive Map Controls Bar (Heading-Up Compass Rotation + Zoom + / - / Reset)
+                val mapCtrl = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(8f), 0, 0)
+                }
+                mapCtrl.addView(ThemeEngine.makeChip(
+                    this,
+                    "🧭 ${Strings.t(if (mapHeadingUp) "map_heading_up" else "map_north_up", lang)}",
+                    if (mapHeadingUp) tc.primarySoft else tc.surfaceTonal,
+                    if (mapHeadingUp) tc.primaryOnSoft else tc.text,
+                    tc
+                ).apply {
+                    setOnClickListener {
+                        mapHeadingUp = !mapHeadingUp
+                        mapView.headingUp = mapHeadingUp
+                        mapView.updateLiveHeading(currentHeading)
+                        renderActiveTab()
+                    }
+                })
+                mapCtrl.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+                mapCtrl.addView(ThemeEngine.makeChip(this, "−", tc.surfaceTonal, tc.text, tc).apply {
+                    setOnClickListener { mapView.zoomBy(0.78f) }
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5f) })
+                mapCtrl.addView(ThemeEngine.makeChip(this, "+", tc.surfaceTonal, tc.text, tc).apply {
+                    setOnClickListener { mapView.zoomBy(1.28f) }
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5f) })
+                mapCtrl.addView(ThemeEngine.makeChip(this, Strings.t("map_reset", lang), tc.surfaceTonal, tc.textMuted, tc).apply {
+                    setOnClickListener { mapView.resetTransform() }
+                })
+                subCard.addView(mapCtrl)
+
                 val doneSet = (0 until guideStepIdx).map { guided[it].sourceStepIndex }.toSet()
                 mapView.background = ThemeEngine.roundedBg(tc.bg, dpF(16f), tc.outline, dp(1f))
+                mapView.headingUp = mapHeadingUp
+                mapView.updateLiveHeading(currentHeading)
                 mapView.setMapData(route, dispF, cur.sourceStepIndex, guideMode, doneSet, lang, tc)
-                subCard.addView(mapView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(260f)).apply { topMargin = dp(10f) })
+                subCard.addView(mapView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(290f)).apply { topMargin = dp(8f) })
+                subCard.addView(TextView(this).apply {
+                    text = Strings.t("map_zoom_hint", lang)
+                    setTextColor(tc.textMuted); textSize = 11f * tc.textScaleMul; gravity = Gravity.CENTER
+                    setPadding(0, dp(6f), 0, 0)
+                })
             }
             "stack" -> {
                 val mapView = FloorMapView(this)
@@ -1176,15 +1264,17 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         Dialogs.showActionSheet(
             this, tc, lang, route.destination, listOf(
                 Dialogs.ActionItem(if (ar) "إعادة من الخطوة 1" else "Restart from Step 1") {
-                    guideStepIdx = 0; selectedMapFloor = null; pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1
+                    guideStepIdx = 0; selectedMapFloor = null; pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1; guideBaroConfirmed = false
                     renderActiveTab()
                 },
+                Dialogs.ActionItem(Strings.t("export_pdf", lang)) { shareRouteAsPdf(route, guideMode) },
                 Dialogs.ActionItem(Strings.t("share_qr", lang)) {
                     Dialogs.showQrShare(this, tc, lang, route) { code -> sharePlainText("Way In Out Route Code", code) }
                 },
                 Dialogs.ActionItem(if (ar) "مشاركة التعليمات كنص" else "Share Directions as Text") {
                     sharePlainText(route.destination, RouteEngine.buildDirectionsText(route, guideMode, lang))
                 },
+                Dialogs.ActionItem(Strings.t("duplicate_branch", lang)) { duplicateAndBranchRoute(route) },
                 Dialogs.ActionItem(if (ar) "تعديل هذا المسار" else "Edit This Route") { editRoute(route) },
                 Dialogs.ActionItem(if (ar) "حذف المسار" else "Delete Route", danger = true) { confirmDeleteRoute(route) }
             )
@@ -1735,14 +1825,47 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             }
         } else {
             val liveMap = FloorMapView(this)
+            activeMapView = liveMap
             val tmpRoute = BuildingRoute(
                 id = "draft", isDemo = false, building = draftBuilding, destination = "",
                 entrance = draftEntrance, buildingPhotoPath = draftBuildingPhoto,
                 startFloor = draftStartFloor, updatedAt = "", steps = draftSteps
             )
             liveMap.background = ThemeEngine.roundedBg(tc.bg, dpF(14f), tc.outline, dp(1f))
+            liveMap.headingUp = mapHeadingUp
+            liveMap.updateLiveHeading(currentHeading)
             liveMap.setMapData(tmpRoute, curF, draftSteps.lastIndex.takeIf { it >= 0 }, "go", emptySet(), lang, tc)
-            logCard.addView(liveMap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(220f)))
+
+            val mapTools = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            mapTools.addView(ThemeEngine.makeChip(
+                this,
+                "🧭 ${Strings.t(if (mapHeadingUp) "map_heading_up" else "map_north_up", lang)}",
+                if (mapHeadingUp) tc.primarySoft else tc.surfaceTonal,
+                if (mapHeadingUp) tc.primaryOnSoft else tc.text,
+                tc
+            ).apply {
+                setOnClickListener {
+                    mapHeadingUp = !mapHeadingUp
+                    liveMap.headingUp = mapHeadingUp
+                    liveMap.updateLiveHeading(currentHeading)
+                    renderActiveTab()
+                }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+            mapTools.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+            mapTools.addView(ThemeEngine.makeChip(this, "−", tc.surfaceTonal, tc.text, tc).apply {
+                setOnClickListener { liveMap.zoomBy(0.78f) }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(4f) })
+            mapTools.addView(ThemeEngine.makeChip(this, "+", tc.surfaceTonal, tc.text, tc).apply {
+                setOnClickListener { liveMap.zoomBy(1.28f) }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(4f) })
+            mapTools.addView(ThemeEngine.makeChip(this, Strings.t("map_reset", lang), tc.surfaceTonal, tc.textMuted, tc).apply {
+                setOnClickListener { liveMap.resetTransform() }
+            })
+            logCard.addView(mapTools, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8f) })
+            logCard.addView(liveMap, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(240f)))
         }
         root.addView(logCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) })
         return scroll
@@ -1781,6 +1904,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 val matchCat = when (libraryFilter) {
                     "all" -> true
                     "fav" -> r.isFavorite
+                    "step_free" -> r.isStepFree()
                     else -> r.category == libraryFilter
                 }
                 val matchQ = if (q.isEmpty()) true else {
@@ -1844,6 +1968,10 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                         badges.addView(ThemeEngine.makeChip(this, Strings.categoryLabel(r.category, lang), tc.surfaceTonal, tc.textMuted, tc),
                             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
                     }
+                    if (r.isStepFree()) {
+                        badges.addView(ThemeEngine.makeChip(this, Strings.t("step_free_badge", lang), tc.goSoft, tc.goOnSoft, tc),
+                            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+                    }
                     Strings.formatElapsedParking(r.parkedAtMs, lang)?.let { pt ->
                         badges.addView(ThemeEngine.makeChip(this, pt, tc.okSoft, tc.okOnSoft, tc))
                     }
@@ -1869,7 +1997,9 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                         addView(ImageView(this@MainActivity).apply { setImageDrawable(AppIcons.create(this@MainActivity, "menu", tc.textMuted, 18f)) }, FrameLayout.LayoutParams(dp(18f), dp(18f), Gravity.CENTER))
                         setOnClickListener {
                             Dialogs.showActionSheet(this@MainActivity, tc, lang, r.destination, listOf(
+                                Dialogs.ActionItem(Strings.t("export_pdf", lang)) { shareRouteAsPdf(r, "exit") },
                                 Dialogs.ActionItem(Strings.t("share_qr", lang)) { Dialogs.showQrShare(this@MainActivity, tc, lang, r) { code -> sharePlainText("Way In Out Route Code", code) } },
+                                Dialogs.ActionItem(Strings.t("duplicate_branch", lang)) { duplicateAndBranchRoute(r) },
                                 Dialogs.ActionItem(if (ar) "تعديل المسار" else "Edit Route") { editRoute(r) },
                                 Dialogs.ActionItem(if (ar) "مشاركة طريق الخروج" else "Share Exit Directions") { sharePlainText(r.destination, RouteEngine.buildDirectionsText(r, "exit", lang)) },
                                 Dialogs.ActionItem(if (ar) "مشاركة طريق الذهاب" else "Share Go Directions") { sharePlainText(r.destination, RouteEngine.buildDirectionsText(r, "go", lang)) },
@@ -1882,12 +2012,12 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     val acts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10f), 0, 0) }
                     acts.addView(ThemeEngine.makePillButton(this, Strings.t("exit_path", lang), tc.primarySoft, tc.primaryOnSoft, tc, 38f) {
                         selectedRouteId = r.id; guideMode = "exit"; guideStepIdx = 0; selectedMapFloor = null
-                        pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
+                        pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1; guideBaroConfirmed = false
                         switchTab("guide")
                     }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                     acts.addView(ThemeEngine.makePillButton(this, Strings.t("go_path", lang), tc.goSoft, tc.goOnSoft, tc, 38f) {
                         selectedRouteId = r.id; guideMode = "go"; guideStepIdx = 0; selectedMapFloor = null
-                        pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
+                        pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1; guideBaroConfirmed = false
                         switchTab("guide")
                     }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) })
                     card.addView(acts)
@@ -1934,12 +2064,15 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }, LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginStart = dp(6f) })
         outer.addView(tb)
 
-        // Category & Favorites Filter Strip
+        // Category, Favorites & Step-Free Accessibility Filter Strip
         val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10f), 0, dp(4f)) }
         fun renderFilters() {
             filterRow.removeAllViews()
-            val chips = listOf("all" to Strings.t("cat_all", lang), "fav" to Strings.t("cat_fav", lang)) +
-                BuildingRoute.CATEGORIES.map { it to Strings.categoryLabel(it, lang) }
+            val chips = listOf(
+                "all" to Strings.t("cat_all", lang),
+                "fav" to Strings.t("cat_fav", lang),
+                "step_free" to Strings.t("cat_step_free", lang)
+            ) + BuildingRoute.CATEGORIES.map { it to Strings.categoryLabel(it, lang) }
             chips.forEach { (id, lbl) ->
                 val act = libraryFilter == id
                 filterRow.addView(TextView(this).apply {
@@ -2302,6 +2435,48 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         switchTab("record")
     }
 
+    private fun duplicateAndBranchRoute(r: BuildingRoute) {
+        val ar = prefs.lang == "ar"
+        editingRouteId = null // Creates a brand-new branched route without overwriting the original!
+        draftBuilding = r.building
+        draftDestination = "${r.destination} (${if (ar) "نسخة" else "Copy"})"
+        draftEntrance = r.entrance
+        draftBuildingPhoto = r.buildingPhotoPath
+        draftStartFloor = r.startFloor
+        draftCategory = r.category
+        draftParkedAtMs = null
+        draftSteps = r.steps.map { it.copy(id = "st-${System.nanoTime()}-${(10..99).random()}") }.toMutableList()
+        draftActive = true
+        recSubTab = "steps"
+        pedRecRunning = true
+        pedRecSegment = 0
+        switchTab("record")
+        toast(if (ar) "تم نسخ المسار — عدّل آخر الخطوات واحفظه كوجهة جديدة" else "Route duplicated — edit the last steps & save as a new destination")
+    }
+
+    private fun shareRouteAsPdf(route: BuildingRoute, mode: String) {
+        val ar = prefs.lang == "ar"
+        val res = RoutePdfExporter.exportRoutePdf(this, route, mode, prefs.lang, media)
+        if (res == null) {
+            toast(if (ar) "تعذر تصدير ملف PDF" else "Could not export PDF")
+            return
+        }
+        try {
+            val (_, fileName) = res
+            val uri = CameraFileProvider.getCaptureUri(fileName)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_SUBJECT, "Way In Out — ${route.destination}")
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                clipData = ClipData.newRawUri("route_pdf", uri)
+            }
+            startActivity(Intent.createChooser(send, Strings.t("export_pdf", prefs.lang)))
+        } catch (_: Exception) {
+            toast(if (ar) "تعذرت مشاركة ملف PDF" else "Could not share PDF")
+        }
+    }
+
     private fun confirmDeleteRoute(r: BuildingRoute) {
         val ar = prefs.lang == "ar"
         Dialogs.showConfirm(this, tc, prefs.lang, if (ar) "حذف المسار" else "Delete Route", if (ar) "حذف \"${r.destination}\" نهائياً؟" else "Permanently delete \"${r.destination}\"?") {
@@ -2339,7 +2514,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     private fun syncSensors() {
         val needPed = (activeTab == "record" && draftActive && pedRecRunning) || (activeTab == "guide" && pedGuideRunning)
         val needCompass = prefs.compassEnabled && ((activeTab == "record" && draftActive) || activeTab == "guide")
-        val needBaro = prefs.barometerEnabled && (activeTab == "record" && draftActive)
+        val needBaro = prefs.barometerEnabled && ((activeTab == "record" && draftActive) || activeTab == "guide")
 
         if (needPed && sensors.hasHwStepSensor() && !sensors.hasActivityPermission() && !askedActivityPerm && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             askedActivityPerm = true
@@ -2404,7 +2579,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             }
             // Auto-Advance to Next Step when live Steps reach 100%
             if (prefs.autoAdvanceGuide && activeTab == "guide" && walked >= cur.stepsCount &&
-                autoAdvancedForStepIdx != guideStepIdx && guided != null && guideStepIdx < guided.lastIndex
+                autoAdvancedForStepIdx != guideStepIdx && guideStepIdx < guided.lastIndex
             ) {
                 autoAdvancedForStepIdx = guideStepIdx
                 advanceGuideStep(1)
@@ -2433,6 +2608,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             val lbl = "$degrees° ${Strings.headingCardinal(degrees, prefs.lang)}"
             guideCompassChipTv?.apply { text = lbl; visibility = View.VISIBLE }
             recCompassChipTv?.apply { text = lbl; visibility = View.VISIBLE }
+            activeMapView?.updateLiveHeading(degrees)
 
             if (activeTab == "record" && draftActive) {
                 val ref = refHeading
@@ -2454,12 +2630,28 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     }
 
     override fun onFloorShiftDetected(deltaFloors: Int) {
-        if (!prefs.barometerEnabled || !(activeTab == "record" && draftActive)) return
+        if (!prefs.barometerEnabled) return
         runOnUiThread {
-            pendingBaroDelta = deltaFloors
-            recBaroTv?.text = baroLabel(deltaFloors, prefs.lang)
-            recBaroBanner?.visibility = View.VISIBLE
-            media.vibrate("tick")
+            if (activeTab == "record" && draftActive) {
+                pendingBaroDelta = deltaFloors
+                recBaroTv?.text = baroLabel(deltaFloors, prefs.lang)
+                recBaroBanner?.visibility = View.VISIBLE
+                media.vibrate("tick")
+            } else if (activeTab == "guide") {
+                val r = getSelectedRoute() ?: return@runOnUiThread
+                val guided = RouteEngine.buildGuidedSteps(r, guideMode, prefs.lang)
+                val cur = guided.getOrNull(guideStepIdx) ?: return@runOnUiThread
+                if (StepAction.fromId(cur.type).isVertical && !guideBaroConfirmed) {
+                    guideBaroConfirmed = true
+                    guideBaroBanner?.visibility = View.VISIBLE
+                    media.vibrate("turn")
+                    if (prefs.autoAdvanceGuide && guideStepIdx < guided.lastIndex) {
+                        rootLayout.postDelayed({
+                            if (activeTab == "guide" && guideBaroConfirmed) advanceGuideStep(1)
+                        }, 700L)
+                    }
+                }
+            }
         }
     }
 
@@ -2542,7 +2734,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             routes.add(0, route)
             db.saveAllRoutes(routes)
             selectedRouteId = route.id; guideMode = "go"; guideStepIdx = 0
-            pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
+            pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1; guideBaroConfirmed = false
             media.vibrate("tick")
             switchTab("guide")
             toast(if (prefs.lang == "ar") "تم استيراد المسار بنجاح ✓" else "Route imported ✓")
@@ -2568,6 +2760,33 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             onScanned = { code -> importDecodedShareCode(code) },
             onPasteInstead = { onImportQrCode() }
         )
+    }
+
+    private fun activeDraftMediaPaths(): Set<String> {
+        val keep = HashSet<String>()
+        draftBuildingPhoto?.takeIf { it.isNotEmpty() }?.let { keep.add(java.io.File(it).absolutePath) }
+        for (s in draftSteps) {
+            s.photoPath?.takeIf { it.isNotEmpty() }?.let { keep.add(java.io.File(it).absolutePath) }
+            s.audioPath?.takeIf { it.isNotEmpty() }?.let { keep.add(java.io.File(it).absolutePath) }
+        }
+        return keep
+    }
+
+    override fun getOrphanStats(): RouteDatabase.OrphanStats =
+        db.scanOrphanMedia(routes, activeDraftMediaPaths())
+
+    override fun onCleanUnusedMedia() {
+        val ar = prefs.lang == "ar"
+        val cleaned = db.cleanOrphanMedia(routes, activeDraftMediaPaths())
+        renderActiveTab()
+        if (cleaned.fileCount > 0) {
+            toast(
+                if (ar) "تم تنظيف ${cleaned.fileCount} ملف وتوفير ${Strings.formatBytesHuman(cleaned.bytes)} ✓"
+                else "Cleaned ${cleaned.fileCount} unused file(s), freed ${Strings.formatBytesHuman(cleaned.bytes)} ✓"
+            )
+        } else {
+            toast(if (ar) "لا توجد ملفات غير مستخدمة للتنظيف" else "No unused media files found")
+        }
     }
 
     override fun onResetDemos() {
