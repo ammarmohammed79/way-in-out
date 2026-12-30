@@ -1,0 +1,14 @@
+Way In Out is a 100% offline, privacy-first multi-story indoor building navigator and smart exit path reverser built in pure native Kotlin.
+
+Log your indoor turns, elevators, stairs, doors, photos, and voice notes once as you walk inside hospitals, malls, parking garages, or government complexes. When you are ready to leave, Way In Out automatically generates the exact mirrored exit path — flipping turns, reversing elevator/stair floors, and mirroring landmarks.
+
+Key Features:
+- Auto-Reversed Exit Path & Reusable Saved Library
+- Interactive 2D Floor Map with Pinch-to-Zoom, Pan & Live Heading-Up Compass Rotation
+- Swipe Gestures & Live Barometer Floor Change Detection in Guide Mode
+- Hybrid Vertical-IMU + Hardware Steps Counter & Live Compass
+- Instant No-Preview Camera2 Snap & Fast Hold-to-Talk Voice Notes with Bilingual Arabic/English STT
+- Offline Visual PDF Route Cards & Built-in Offline QR Camera Scanner
+- 15 Light/Dark Designer Themes, 6 Figma-Inspired App Layouts & Floating Liquid Glass Dock
+- Step-Free Accessibility Badge & Filter, Duplicate/Branch Routes & Smart Orphan Media Cleaner
+- 100% Offline: Zero internet permission, zero trackers, no accounts required.

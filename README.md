@@ -21,6 +21,31 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="screenshots/01-guide-exit-path.jpg" alt="Auto-Reversed Exit Guide" width="210" /><br/>
+      <sub><strong>Auto-Reversed Exit Guide</strong></sub>
+    </td>
+    <td align="center">
+      <img src="screenshots/02-record-start-route.jpg" alt="Start a Building Route &amp; Park Car" width="210" /><br/>
+      <sub><strong>Start Route &amp; Park Car</strong></sub>
+    </td>
+    <td align="center">
+      <img src="screenshots/03-saved-library.jpg" alt="Saved Buildings Library" width="210" /><br/>
+      <sub><strong>Saved Buildings Library</strong></sub>
+    </td>
+    <td align="center">
+      <img src="screenshots/04-themes-figma-layouts.jpg" alt="15 Themes &amp; 6 Figma App Layouts" width="210" /><br/>
+      <sub><strong>15 Themes &amp; 6 Figma Layouts</strong></sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Key Features
 
 - **100% Pure Native Kotlin (Zero WebView):** Built natively in Kotlin with Material Design 3 UI, customizable **Floating Liquid Glass Dock** (style, labels, shape, position &amp; size), hardware-accelerated interactive 2D Canvas floor plans, native SQLite database + local disk media storage, and background `WalkingService` foreground service.
