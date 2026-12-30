@@ -668,7 +668,7 @@ object SettingsScreen {
         val (appVerName, appVerCode) = try {
             @Suppress("DEPRECATION")
             val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
-            val vName = pi.versionName ?: "3.4.1"
+            val vName = pi.versionName ?: "3.4.2"
             val vCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 pi.longVersionCode
             } else {
@@ -677,12 +677,12 @@ object SettingsScreen {
             }
             vName to vCode
         } catch (_: Exception) {
-            "3.4.1" to 13L
+            "3.4.2" to 14L
         }
 
         val aboutRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         aboutRow.addView(ImageView(ctx).apply {
-            setImageResource(R.mipmap.ic_launcher)
+            setImageResource(R.drawable.app_brand_icon)
             scaleType = ImageView.ScaleType.CENTER_CROP
         }, LinearLayout.LayoutParams(dp(48f), dp(48f)).apply { marginEnd = dp(12f) })
         val aboutCol = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }

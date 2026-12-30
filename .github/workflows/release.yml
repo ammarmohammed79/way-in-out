@@ -72,12 +72,22 @@ jobs:
 
           **Native Kotlin Multi-Story Indoor Building Navigator, Offline SQLite Storage, Background Steps & Smart Exit Path Reverser**
 
+          ### Screenshots
+          <table>
+            <tr>
+              <td align="center"><img src="https://raw.githubusercontent.com/ammarmohammed79/way-in-out/main/screenshots/01-guide-exit-path.jpg" width="190" alt="Auto-Reversed Exit Guide" /><br/><sub><strong>Exit Guide</strong></sub></td>
+              <td align="center"><img src="https://raw.githubusercontent.com/ammarmohammed79/way-in-out/main/screenshots/02-record-start-route.jpg" width="190" alt="Start Route &amp; Park Car" /><br/><sub><strong>Start Route</strong></sub></td>
+              <td align="center"><img src="https://raw.githubusercontent.com/ammarmohammed79/way-in-out/main/screenshots/03-saved-library.jpg" width="190" alt="Saved Library" /><br/><sub><strong>Saved Library</strong></sub></td>
+              <td align="center"><img src="https://raw.githubusercontent.com/ammarmohammed79/way-in-out/main/screenshots/04-themes-figma-layouts.jpg" width="190" alt="15 Themes &amp; 6 Figma Layouts" /><br/><sub><strong>Themes &amp; Layouts</strong></sub></td>
+            </tr>
+          </table>
+
           ### Highlights
-          - **100% Pure Native Kotlin Architecture (Zero WebView):** Rewritten completely in Kotlin with native Material Design 3 UI, hardware-accelerated 2D Canvas floor maps, crisp DPI-independent vector icons, instant launch, and low memory usage.
-          - **Native SQLite Database + File Media Storage:** Stores buildings, routes, photos (`.jpg`), and voice notes (`.m4a`) natively on disk without WebView `localStorage` size limits.
-          - **Background Steps Foreground Service + Hybrid Sensor Fusion:** Combines Android `STEP_DETECTOR`/`STEP_COUNTER` with gravity-projected vertical IMU, `Low / Normal / High` sensitivity, live compass auto-turn detection, barometer floor detection, and ongoing live notifications even when the screen turns off.
-          - **Complete Settings & 6 Material 3 Color Themes:** Switch Language (`English / العربية` with native RTL), `Auto / Light / Night` mode, 6 color palettes (`Coral`, `Ocean`, `Emerald`, `Violet`, `Rose`, `Gold`), text scale, and full `.json` Backup & Restore (Merge or Replace).
-          - **Voice Notes + Speech-to-Text (Both Saved!), Quick Camera, Car Parking Mode & Offline QR Sharing:** Full native Android experience with zero internet permission and permanent Komi Store signing key.
+          - **15 Designer Color Themes & 6 Figma-Inspired App Layouts:** Material 3 Classic, Bento Grid, Liquid Glass, Map Cockpit, Swiss Minimal, and High-Contrast — with live wireframe previews & customizable Floating Liquid Glass Dock.
+          - **Interactive 2D Floor Map (Zoom, Pan & Heading-Up), Swipe Guide & Barometer Floor Check:** Pinch-zoom, live compass map rotation, one-handed swipe step navigation, and barometer floor verification.
+          - **Offline Visual PDF Route Cards, Route Duplicate/Branch, Step-Free (`♿`) Filter & Orphan Media Cleaner:** Export A4 route cards offline, clone routes for nearby rooms, filter step-free paths, and clean unused media in 1 tap.
+          - **Instant No-Preview Camera2, Fast Hold-to-Talk Voice + Arabic/English STT & Offline QR Scanner:** 100% offline with native SQLite storage and zero internet permission.
+          - **About Section in Settings & Adaptive Icon:** Live auto-synced app version, Check for Updates, Source Code links, and full-bleed Android 8+ Adaptive Launcher Icon.
 
           ### Verification
           - **Minimum Android:** Android 7.0 (API 24) · **Target:** Android 15 (API 35)

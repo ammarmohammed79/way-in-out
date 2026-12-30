@@ -264,7 +264,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             setPadding(dp(16f), dp(if (isCompactLayout) 6f else 10f), dp(16f), dp(if (isCompactLayout) 6f else 10f))
         }
         topBar.addView(ImageView(this).apply {
-            setImageResource(R.mipmap.ic_launcher)
+            setImageResource(R.drawable.app_brand_icon)
             scaleType = ImageView.ScaleType.CENTER_CROP
         }, LinearLayout.LayoutParams(dp(if (isCompactLayout) 30f else 34f), dp(if (isCompactLayout) 30f else 34f)).apply { marginEnd = dp(10f) })
         topBar.addView(TextView(this).apply {
