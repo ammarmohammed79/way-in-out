@@ -60,7 +60,7 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 - **Favorites (★), Building Categories, Walk ETA, Parking Timer &amp; App Shortcuts:** Organize routes by category (`Hospital`, `Parking`, `Government`, `Mall`, `Work`), track elapsed parking time, view estimated walk minutes, and launch **Park Car / New Route / Last Exit** directly from the launcher icon.
 - **Built-in 100% Offline QR Camera Scanner:** Scan and share `WIO1:` route QR codes directly with the built-in Camera2 pure-Kotlin Reed-Solomon QR decoder.
 - **6 Figma-Inspired App Layouts &amp; 15 Designer Color Themes:** Switch the entire app's visual architecture right from Settings with live mini-wireframe previews — **Material 3 Classic**, **Figma Bento Grid** (modular metric tiles + 2-column library grid), **Figma Liquid Glass** (frosted translucent cards everywhere), **Figma Map Cockpit** (live 2D map pinned on top + 4-column action pad), **Figma Swiss Minimal** (sharp edges + dense route list + 4-column pad), and **Figma High-Contrast** (bold frames &amp; color bars) — paired with **15 Light/Dark themes** (`Coral`, `Ocean`, `Emerald`, `Violet`, `Rose`, `Gold`, `AMOLED`, `Nordic`, `Cyber`, `Matcha`, `Sunset`, `Mocha`, `Blueprint`, `Aurora`, `Swiss Mono`).
-- **Settings, Bilingual RTL &amp; Smart Orphan Media Cleaner:** Switch Language (`EN / عربي` with native RTL), `Auto / Light / Night` mode, Normal/Large text scale, full `.json` Backup &amp; Restore, and 1-tap cleanup of unused media files.
+- **60 Interface Languages (with Full 7-Script RTL Support):** Switch the app interface offline across **60 world languages** (English, Arabic, Kurdish Sorani &amp; Kurmanji, Turkish, Persian, Urdu, Hebrew, Pashto, Sindhi, French, Spanish, German, Italian, Portuguese, Russian, Chinese, Japanese, Korean, Hindi, Indonesian, Swahili, and 38+ more) via a searchable instant picker — plus `Auto / Light / Night` mode, Normal/Large text scale, full `.json` Backup &amp; Restore, and 1-tap cleanup of unused media files.
 - **Hybrid Vertical-IMU + Hardware Steps Counter, Live Compass &amp; Barometer:** Fuses Android `TYPE_STEP_DETECTOR`/`TYPE_STEP_COUNTER` with gravity-projected vertical IMU, compass heading + auto-turn, and barometric floor detection.
 - **100% Offline &amp; Private:** Works inside basements, elevators, and airplane mode. Zero internet permission, zero trackers, no accounts required.
 
@@ -75,7 +75,7 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ### Option 2: Direct APK Download
 1. Go to the [Releases](https://github.com/ammarmohammed79/way-in-out/releases/latest) page.
-2. Download `WayInOut-v3.4.2.apk` and install it on Android 7.0+ (API 24+).
+2. Download `WayInOut-v3.5.0.apk` and install it on Android 7.0+ (API 24+).
 
 ---
 
@@ -85,10 +85,10 @@ Requires JDK 11+, Kotlin compiler (`kotlinc` or Gradle), and Android SDK (Platfo
 
 ```bash
 chmod +x scripts/build-apk.sh
-./scripts/build-apk.sh build/WayInOut-v3.4.2.apk
+./scripts/build-apk.sh build/WayInOut-v3.5.0.apk
 ```
 
-The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.4.2.apk`.
+The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.5.0.apk`.
 
 ---
 

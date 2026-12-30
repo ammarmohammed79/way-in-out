@@ -62,9 +62,14 @@ echo "==> 1. Compiling Android resources with aapt2..."
   -o "${RES_ZIP}"
 
 echo "==> 2. Linking resources and manifest..."
+ASSETS_ARGS=()
+if [[ -d "${ROOT_DIR}/app/src/main/assets" ]]; then
+  ASSETS_ARGS=(-A "${ROOT_DIR}/app/src/main/assets")
+fi
 "${BUILD_TOOLS}/aapt2" link \
   -I "${PLATFORM_JAR}" \
   --manifest "${ROOT_DIR}/app/src/main/AndroidManifest.xml" \
+  "${ASSETS_ARGS[@]}" \
   --java "${GEN_DIR}" \
   -o "${UNALIGNED_APK}" \
   "${RES_ZIP}"

@@ -241,7 +241,7 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
         }
         val root = JSONObject()
         root.put("app", "Way In Out")
-        root.put("version", "3.4.2")
+        root.put("version", "3.5.0")
         root.put("exportedAt", sdf.format(Date()))
         root.put("lang", prefs.lang)
         root.put("sensitivity", prefs.sensitivity)

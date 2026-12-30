@@ -27,7 +27,7 @@ object Dialogs {
 
         val outer = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            layoutDirection = if (lang == "ar") View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            layoutDirection = if (Strings.isRtl(lang)) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             background = ThemeEngine.roundedBg(tc.surface, dpF(26f), tc.outline, dp(1f).coerceAtLeast(1))
             setPadding(dp(18f), dp(10f), dp(18f), dp(20f))
         }
@@ -971,6 +971,109 @@ object Dialogs {
             val cur = inp.text.toString().trim()
             inp.setText(if (cur.isEmpty()) txt else "$cur $txt")
             inp.setSelection(inp.text.length)
+        }
+    }
+
+    fun showLanguagePicker(
+        ctx: Context,
+        tc: ThemeColors,
+        currentLang: String,
+        onPicked: (String) -> Unit
+    ) {
+        createBottomSheet(ctx, tc, currentLang, Strings.t("choose_language", currentLang)) { body, dlg ->
+            val dp = { v: Float -> ThemeEngine.dp(ctx, v) }
+            val dpF = { v: Float -> ThemeEngine.dpF(ctx, v) }
+
+            val searchInput = makeInput(ctx, tc, Strings.t("search_lang_ph", currentLang), "").apply {
+                setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
+            }
+            body.addView(searchInput, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(10f)
+            })
+
+            val listScroll = ScrollView(ctx).apply { isVerticalScrollBarEnabled = true }
+            val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            listScroll.addView(listBox)
+
+            fun renderList(q: String) {
+                listBox.removeAllViews()
+                val needle = q.trim().lowercase()
+                val matches = Strings.LANGUAGES.filter { spec ->
+                    needle.isEmpty() ||
+                        spec.nativeName.lowercase().contains(needle) ||
+                        spec.englishName.lowercase().contains(needle) ||
+                        spec.code.lowercase().contains(needle)
+                }
+                for (spec in matches) {
+                    val active = spec.code == currentLang
+                    val row = LinearLayout(ctx).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        isClickable = true
+                        background = ThemeEngine.roundedBg(
+                            if (active) tc.primarySoft else tc.surfaceTonal,
+                            dpF(14f),
+                            if (active) tc.primary else 0,
+                            if (active) dp(1.5f).coerceAtLeast(1) else 0
+                        )
+                        setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+                        setOnClickListener {
+                            dlg.dismiss()
+                            onPicked(spec.code)
+                        }
+                    }
+                    // ISO code badge
+                    row.addView(TextView(ctx).apply {
+                        text = spec.code.uppercase()
+                        setTextColor(if (active) tc.primaryFg else tc.textMuted)
+                        textSize = 10.5f * tc.textScaleMul
+                        setTypeface(typeface, Typeface.BOLD)
+                        gravity = Gravity.CENTER
+                        background = ThemeEngine.roundedBg(if (active) tc.primary else tc.surface, dpF(8f))
+                        setPadding(dp(6f), dp(4f), dp(6f), dp(4f))
+                    }, LinearLayout.LayoutParams(dp(48f), ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(10f) })
+
+                    val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+                    col.addView(TextView(ctx).apply {
+                        text = spec.nativeName
+                        setTextColor(if (active) tc.primaryOnSoft else tc.text)
+                        textSize = 14.5f * tc.textScaleMul
+                        setTypeface(typeface, Typeface.BOLD)
+                        maxLines = 1
+                    })
+                    col.addView(TextView(ctx).apply {
+                        text = spec.englishName + if (spec.rtl) " · RTL" else ""
+                        setTextColor(tc.textMuted)
+                        textSize = 11.5f * tc.textScaleMul
+                        maxLines = 1
+                    })
+                    row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+                    if (active) {
+                        row.addView(TextView(ctx).apply {
+                            text = "✓"
+                            setTextColor(tc.primary)
+                            textSize = 16f * tc.textScaleMul
+                            setTypeface(typeface, Typeface.BOLD)
+                        })
+                    }
+                    listBox.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        bottomMargin = dp(6f)
+                    })
+                }
+            }
+
+            renderList("")
+            searchInput.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    renderList(s?.toString() ?: "")
+                }
+            })
+
+            val maxH = (ctx.resources.displayMetrics.heightPixels * 0.56f).toInt()
+            body.addView(listScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, maxH))
         }
     }
 }

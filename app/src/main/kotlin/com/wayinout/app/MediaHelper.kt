@@ -50,13 +50,17 @@ class MediaHelper(private val activity: Activity, private val db: RouteDatabase)
     }
 
     fun setTtsLanguage(lang: String) {
-        currentLang = if (lang == "ar") "ar" else "en"
+        currentLang = if (lang in Strings.LANGUAGE_CODES) lang else "en"
         val engine = tts ?: return
-        val loc = if (currentLang == "ar") Locale("ar") else Locale.US
+        val loc = Locale.forLanguageTag(currentLang)
         var res = engine.setLanguage(loc)
         ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
         if (!ttsReady && currentLang == "ar") {
             res = engine.setLanguage(Locale("ar", "SA"))
+            ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+        }
+        if (!ttsReady && currentLang != "en") {
+            res = engine.setLanguage(Locale.US)
             ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
         }
     }

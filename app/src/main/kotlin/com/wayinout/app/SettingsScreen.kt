@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -30,6 +31,7 @@ object SettingsScreen {
         fun onResetDemos()
         fun onClearAllRoutes()
         fun onOpenExternalUrl(url: String)
+        fun onOpenLanguagePicker()
     }
 
     fun build(ctx: Context, host: Host): View {
@@ -153,12 +155,73 @@ object SettingsScreen {
         sectionHeader(c1, "palette", "set_appearance", "set_appearance_sub")
 
         fieldLabel(c1, "set_lang_label")
-        segmentedRow(c1, listOf("en" to "English", "ar" to "العربية"), host.prefs.lang) { picked ->
-            if (host.prefs.lang != picked) {
-                host.prefs.lang = picked
-                host.onPrefsUpdated(rebuildAll = true)
-            }
+        val curSpec = Strings.findLanguage(host.prefs.lang)
+        val langBox = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            background = ThemeEngine.roundedBg(tc.surfaceTonal, dpF(16f), tc.outlineStrong, dp(1f).coerceAtLeast(1))
+            setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+            setOnClickListener { host.onOpenLanguagePicker() }
         }
+        langBox.addView(TextView(ctx).apply {
+            text = curSpec.code.uppercase()
+            setTextColor(tc.primaryFg)
+            textSize = 11f * tc.textScaleMul
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            background = ThemeEngine.roundedBg(tc.primary, dpF(9f))
+            setPadding(dp(7f), dp(4f), dp(7f), dp(4f))
+        }, LinearLayout.LayoutParams(dp(48f), ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(10f) })
+        val langCol = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        langCol.addView(TextView(ctx).apply {
+            text = curSpec.nativeName
+            setTextColor(tc.text)
+            textSize = 14.5f * tc.textScaleMul
+            setTypeface(typeface, Typeface.BOLD)
+            maxLines = 1
+        })
+        langCol.addView(TextView(ctx).apply {
+            text = "${curSpec.englishName} · ${Strings.t("all_langs_btn", lang)}"
+            setTextColor(tc.textMuted)
+            textSize = 11.5f * tc.textScaleMul
+            maxLines = 1
+        })
+        langBox.addView(langCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8f) })
+        langBox.addView(ThemeEngine.makeChip(ctx, "${Strings.LANGUAGES.size} ▾", tc.primarySoft, tc.primaryOnSoft, tc))
+        c1.addView(langBox)
+
+        // Quick-switch favorite language chips
+        val qLangScroll = HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false }
+        val qLangRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8f), 0, 0) }
+        listOf("en" to "English", "ar" to "العربية", "ckb" to "کوردی", "tr" to "Türkçe", "fr" to "Français", "es" to "Español").forEach { (code, lbl) ->
+            val act = host.prefs.lang == code
+            qLangRow.addView(TextView(ctx).apply {
+                text = lbl
+                setTextColor(if (act) tc.primaryFg else tc.textMuted)
+                textSize = 11.5f * tc.textScaleMul
+                setTypeface(typeface, Typeface.BOLD)
+                background = ThemeEngine.roundedBg(if (act) tc.primary else tc.surfaceTonal, dpF(99f))
+                setPadding(dp(11f), dp(5f), dp(11f), dp(5f))
+                setOnClickListener {
+                    if (host.prefs.lang != code) {
+                        host.prefs.lang = code
+                        host.onPrefsUpdated(rebuildAll = true)
+                    }
+                }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+        }
+        qLangRow.addView(TextView(ctx).apply {
+            text = "+${Strings.LANGUAGES.size - 6}…"
+            setTextColor(tc.primaryOnSoft)
+            textSize = 11.5f * tc.textScaleMul
+            setTypeface(typeface, Typeface.BOLD)
+            background = ThemeEngine.roundedBg(tc.primarySoft, dpF(99f))
+            setPadding(dp(11f), dp(5f), dp(11f), dp(5f))
+            setOnClickListener { host.onOpenLanguagePicker() }
+        })
+        qLangScroll.addView(qLangRow)
+        c1.addView(qLangScroll)
 
         fieldLabel(c1, "set_mode_label")
         segmentedRow(
@@ -618,9 +681,9 @@ object SettingsScreen {
         val orphans = host.getOrphanStats()
         val orphanSummary = if (orphans.fileCount > 0) {
             if (lang == "ar") "${orphans.fileCount} ملف غير مستخدم (${Strings.formatBytesHuman(orphans.bytes)})"
-            else "${orphans.fileCount} unused file(s) (${Strings.formatBytesHuman(orphans.bytes)})"
+            else "${orphans.fileCount} (${Strings.formatBytesHuman(orphans.bytes)})"
         } else {
-            if (lang == "ar") "التخزين نظيف — لا توجد ملفات يتيمة" else "Storage is clean — no orphan files"
+            Strings.t("storage_clean", lang)
         }
         // Smart Media Cleaner Row
         run {
@@ -668,7 +731,7 @@ object SettingsScreen {
         val (appVerName, appVerCode) = try {
             @Suppress("DEPRECATION")
             val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
-            val vName = pi.versionName ?: "3.4.2"
+            val vName = pi.versionName ?: "3.5.0"
             val vCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 pi.longVersionCode
             } else {
@@ -677,7 +740,7 @@ object SettingsScreen {
             }
             vName to vCode
         } catch (_: Exception) {
-            "3.4.2" to 14L
+            "3.5.0" to 15L
         }
 
         val aboutRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }

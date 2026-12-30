@@ -133,6 +133,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Strings.init(this)
         db = RouteDatabase(this)
         prefs = db.loadPrefs()
         routes = db.loadRoutes()
@@ -211,7 +212,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(tc.bg)
-            layoutDirection = if (prefs.lang == "ar") View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            layoutDirection = if (Strings.isRtl(prefs.lang)) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             setOnApplyWindowInsetsListener { v, insets ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     val bars = insets.getInsets(WindowInsets.Type.systemBars())
@@ -248,7 +249,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         tc = ThemeEngine.colors(prefs, ThemeEngine.isSystemNight(this))
         ThemeEngine.applySystemBars(this, tc)
         rootLayout.setBackgroundColor(tc.bg)
-        rootLayout.layoutDirection = if (prefs.lang == "ar") View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        rootLayout.layoutDirection = if (Strings.isRtl(prefs.lang)) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         rootLayout.removeAllViews()
 
         val dp = { v: Float -> ThemeEngine.dp(this, v) }
@@ -908,7 +909,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 val dx = e2.x - e1.x
                 val dy = e2.y - e1.y
                 if (abs(dx) > dp(46f) && abs(dx) > abs(dy) * 1.25f) {
-                    val forward = if (ar) dx > 0 else dx < 0
+                    val forward = if (Strings.isRtl(lang)) dx > 0 else dx < 0
                     advanceGuideStep(if (forward) 1 else -1)
                     return true
                 }
@@ -928,7 +929,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }
         val topRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         topRow.addView(TextView(this).apply {
-            text = if (ar) "الخطوة ${guideStepIdx + 1} من ${guided.size}" else "Step ${guideStepIdx + 1} of ${guided.size}"
+            text = Strings.tf("step_of", lang, guideStepIdx + 1, guided.size)
             setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
             maxLines = 1
         })
@@ -2134,10 +2135,10 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                             tile.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
 
                             val bActs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8f), 0, 0) }
-                            bActs.addView(ThemeEngine.makePillButton(this, if (ar) "خروج" else "Exit", tc.primarySoft, tc.primaryOnSoft, tc, 34f) {
+                            bActs.addView(ThemeEngine.makePillButton(this, Strings.t("exit_short", lang), tc.primarySoft, tc.primaryOnSoft, tc, 34f) {
                                 launchRoute(r, "exit")
                             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                            bActs.addView(ThemeEngine.makePillButton(this, if (ar) "ذهاب" else "Go", tc.goSoft, tc.goOnSoft, tc, 34f) {
+                            bActs.addView(ThemeEngine.makePillButton(this, Strings.t("go_short", lang), tc.goSoft, tc.goOnSoft, tc, 34f) {
                                 launchRoute(r, "go")
                             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(5f) })
                             tile.addView(bActs)
@@ -2173,10 +2174,10 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                             setTextColor(tc.textMuted); textSize = 11.5f * tc.textScaleMul; maxLines = 1
                         })
                         rowCard.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6f) })
-                        rowCard.addView(ThemeEngine.makeChip(this, if (ar) "خروج" else "Exit", tc.primarySoft, tc.primaryOnSoft, tc).apply {
+                        rowCard.addView(ThemeEngine.makeChip(this, Strings.t("exit_short", lang), tc.primarySoft, tc.primaryOnSoft, tc).apply {
                             setOnClickListener { launchRoute(r, "exit") }
                         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5f) })
-                        rowCard.addView(ThemeEngine.makeChip(this, if (ar) "ذهاب" else "Go", tc.goSoft, tc.goOnSoft, tc).apply {
+                        rowCard.addView(ThemeEngine.makeChip(this, Strings.t("go_short", lang), tc.goSoft, tc.goOnSoft, tc).apply {
                             setOnClickListener { launchRoute(r, "go") }
                         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(4f) })
                         rowCard.addView(FrameLayout(this).apply {
@@ -3022,6 +3023,15 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             startActivity(intent)
         } catch (_: Exception) {
             toast(if (prefs.lang == "ar") "تعذّر فتح الرابط في المتصفح" else "Could not open link in browser")
+        }
+    }
+
+    override fun onOpenLanguagePicker() {
+        Dialogs.showLanguagePicker(this, tc, prefs.lang) { picked ->
+            if (prefs.lang != picked) {
+                prefs.lang = picked
+                onPrefsUpdated(rebuildAll = true)
+            }
         }
     }
 

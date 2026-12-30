@@ -2,3 +2,4 @@
 # so the repository accurately reflects its 100% Native Kotlin Android app codebase.
 docs/** linguist-vendored
 scripts/** linguist-vendored
+app/src/main/assets/** linguist-vendored

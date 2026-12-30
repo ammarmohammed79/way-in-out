@@ -290,7 +290,7 @@ data class AppPrefs(
         o.optString("dockShape", "").takeIf { it in setOf("pill", "rounded", "compact") }?.let { dockShape = it }
         o.optString("dockPosition", "").takeIf { it in setOf("bottom", "top", "left", "right") }?.let { dockPosition = it }
         o.optString("dockSize", "").takeIf { it in setOf("small", "medium", "large") }?.let { dockSize = it }
-        if (langOverride == "ar" || langOverride == "en") lang = langOverride
+        if (langOverride != null && langOverride in Strings.LANGUAGE_CODES) lang = langOverride
         if (sensOverride in setOf("low", "normal", "high") && sensOverride != null) sensitivity = sensOverride
     }
 }
