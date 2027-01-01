@@ -89,13 +89,15 @@ object ThemeEngine {
         PaletteSpec("mono", "Swiss", "سويسري", c("#18181B"), c("#71717A"))
     )
 
-    val PALETTE_IDS: Set<String> = PALETTES.map { it.id }.toSet()
+    val PALETTE_IDS: Set<String> = PALETTES.map { it.id }.toSet() + "dynamic"
+
+    fun supportsDynamicColor(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     val LAYOUTS = listOf(
         LayoutSpec(
-            "classic", "Material 3", "ماتيريال كلاسيك", "Figma M3", "قالب M3",
-            "Balanced rounded cards & 3-column pad",
-            "بطاقات دائرية متوازنة ولوحة ٣ أعمدة"
+            "classic", "M3 Expressive", "M3 إكسبريسيف", "M3 Expressive", "قالب M3E",
+            "8pt grid, tonal surfaces, scallop shapes & split buttons",
+            "شبكة 8pt، تدرّج أسطح، أشكال تعبيرية وأزرار مقسّمة"
         ),
         LayoutSpec(
             "bento", "Bento Grid", "شبكة بنتو", "Figma Bento", "قالب Bento",
@@ -131,7 +133,7 @@ object ThemeEngine {
     fun isSystemNight(ctx: Context): Boolean =
         (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-    fun colors(prefs: AppPrefs, systemNight: Boolean): ThemeColors {
+    fun colors(prefs: AppPrefs, systemNight: Boolean, ctx: Context? = null): ThemeColors {
         val dark = when (prefs.themeMode) {
             "dark" -> true
             "light" -> false
@@ -139,21 +141,84 @@ object ThemeEngine {
         }
         val scale = if (prefs.textScale == "large") 1.14f else 1.0f
         val layout = if (prefs.appLayout in LAYOUT_IDS) prefs.appLayout else "classic"
+
+        // Material You Dynamic Color (Android 12+ wallpaper-derived solid tonal system)
+        if (prefs.palette == "dynamic" && ctx != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                if (!dark) {
+                    val ok = c("#15803D"); val okSoft = c("#DCFCE7"); val okOnSoft = c("#166534")
+                    val warn = c("#D97706"); val warnSoft = c("#FEF3C7"); val warnOnSoft = c("#92400E")
+                    val danger = c("#DC2626"); val dangerSoft = c("#FEE2E2")
+                    return ThemeColors(
+                        isDark = false,
+                        bg = ctx.getColor(android.R.color.system_neutral1_50),
+                        surface = ctx.getColor(android.R.color.system_neutral1_0),
+                        surfaceTonal = ctx.getColor(android.R.color.system_neutral2_100),
+                        surfaceHigh = ctx.getColor(android.R.color.system_neutral2_200),
+                        outline = 0x181C1917,
+                        outlineStrong = 0x321C1917,
+                        text = ctx.getColor(android.R.color.system_neutral1_900),
+                        textMuted = ctx.getColor(android.R.color.system_neutral2_600),
+                        primary = ctx.getColor(android.R.color.system_accent1_600),
+                        primaryFg = Color.WHITE,
+                        primarySoft = ctx.getColor(android.R.color.system_accent1_100),
+                        primaryOnSoft = ctx.getColor(android.R.color.system_accent1_900),
+                        go = ctx.getColor(android.R.color.system_accent2_600),
+                        goFg = Color.WHITE,
+                        goSoft = ctx.getColor(android.R.color.system_accent2_100),
+                        goOnSoft = ctx.getColor(android.R.color.system_accent2_900),
+                        ok = ok, okSoft = okSoft, okOnSoft = okOnSoft,
+                        warn = warn, warnSoft = warnSoft, warnOnSoft = warnOnSoft,
+                        danger = danger, dangerSoft = dangerSoft,
+                        textScaleMul = scale, layout = layout
+                    )
+                } else {
+                    val ok = c("#4ADE80"); val okSoft = c("#122D1C"); val okOnSoft = c("#BBF7D0")
+                    val warn = c("#FBBF24"); val warnSoft = c("#33250E"); val warnOnSoft = c("#FDE68A")
+                    val danger = c("#F87171"); val dangerSoft = c("#3B1717")
+                    return ThemeColors(
+                        isDark = true,
+                        bg = ctx.getColor(android.R.color.system_neutral1_900),
+                        surface = ctx.getColor(android.R.color.system_neutral1_800),
+                        surfaceTonal = ctx.getColor(android.R.color.system_neutral2_800),
+                        surfaceHigh = ctx.getColor(android.R.color.system_neutral2_700),
+                        outline = 0x1EFFFFFF,
+                        outlineStrong = 0x38FFFFFF,
+                        text = ctx.getColor(android.R.color.system_neutral1_50),
+                        textMuted = ctx.getColor(android.R.color.system_neutral2_300),
+                        primary = ctx.getColor(android.R.color.system_accent1_200),
+                        primaryFg = ctx.getColor(android.R.color.system_accent1_900),
+                        primarySoft = ctx.getColor(android.R.color.system_accent1_800),
+                        primaryOnSoft = ctx.getColor(android.R.color.system_accent1_100),
+                        go = ctx.getColor(android.R.color.system_accent2_200),
+                        goFg = ctx.getColor(android.R.color.system_accent2_900),
+                        goSoft = ctx.getColor(android.R.color.system_accent2_800),
+                        goOnSoft = ctx.getColor(android.R.color.system_accent2_100),
+                        ok = ok, okSoft = okSoft, okOnSoft = okOnSoft,
+                        warn = warn, warnSoft = warnSoft, warnOnSoft = warnOnSoft,
+                        danger = danger, dangerSoft = dangerSoft,
+                        textScaleMul = scale, layout = layout
+                    )
+                }
+            } catch (_: Exception) {
+            }
+        }
+
         if (!dark) {
-            val baseOutline = 0x181C1917
-            val baseOutlineStrong = 0x331C1917
+            val baseOutline = 0x161C1917
+            val baseOutlineStrong = 0x301C1917
             val text = c("#1C1917")
-            val muted = c("#6C645E")
+            val muted = c("#655E58")
             val ok = c("#15803D"); val okSoft = c("#DCFCE7"); val okOnSoft = c("#166534")
             val warn = c("#D97706"); val warnSoft = c("#FEF3C7"); val warnOnSoft = c("#92400E")
             val danger = c("#DC2626"); val dangerSoft = c("#FEE2E2")
             return when (prefs.palette) {
-                "ocean" -> ThemeColors(false, c("#F5F8FC"), c("#FFFFFF"), c("#EAEFF8"), c("#DDE6F4"), baseOutline, baseOutlineStrong, text, muted, c("#1D63DC"), Color.WHITE, c("#E6F0FF"), c("#103C8C"), c("#0284C7"), Color.WHITE, c("#E0F2FE"), c("#075985"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
-                "emerald" -> ThemeColors(false, c("#F4FAF7"), c("#FFFFFF"), c("#E6F2EC"), c("#D7E9E0"), baseOutline, baseOutlineStrong, text, muted, c("#0F766E"), Color.WHITE, c("#DFF5F0"), c("#0B4C47"), c("#15803D"), Color.WHITE, c("#DCFCE7"), c("#14532D"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
-                "violet" -> ThemeColors(false, c("#F9F7FC"), c("#FFFFFF"), c("#EFEAF7"), c("#E3DBF2"), baseOutline, baseOutlineStrong, text, muted, c("#6D28D9"), Color.WHITE, c("#EDE9FE"), c("#4C1D95"), c("#0D9488"), Color.WHITE, c("#CCFBF1"), c("#115E59"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
-                "rose" -> ThemeColors(false, c("#FCF7F8"), c("#FFFFFF"), c("#F6EAED"), c("#EDDBE0"), baseOutline, baseOutlineStrong, text, muted, c("#BE123C"), Color.WHITE, c("#FFE4E6"), c("#881337"), c("#0F766E"), Color.WHITE, c("#E6F5F3"), c("#0B5650"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
-                "gold" -> ThemeColors(false, c("#FBF9F4"), c("#FFFFFF"), c("#F2ECE0"), c("#E7DECB"), baseOutline, baseOutlineStrong, text, muted, c("#B45309"), Color.WHITE, c("#FEF3C7"), c("#78350F"), c("#1D4ED8"), Color.WHITE, c("#DBEAFE"), c("#1E3A8A"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
-                "amoled" -> ThemeColors(false, c("#F4F7FA"), c("#FFFFFF"), c("#E8EEF5"), c("#DAE3EE"), 0x1A0F172A, 0x360F172A, c("#0F172A"), c("#526075"), c("#0891B2"), Color.WHITE, c("#CFFAFE"), c("#155E75"), c("#059669"), Color.WHITE, c("#D1FAE5"), c("#065F46"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
+                "ocean" -> ThemeColors(false, c("#F3F6FB"), c("#FFFFFF"), c("#E8EEF8"), c("#DCE5F4"), baseOutline, baseOutlineStrong, text, muted, c("#1D4ED8"), Color.WHITE, c("#DBEAFE"), c("#172554"), c("#0284C7"), Color.WHITE, c("#E0F2FE"), c("#075985"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
+                "emerald" -> ThemeColors(false, c("#F3F8F5"), c("#FFFFFF"), c("#E7F1EC"), c("#DAE8E1"), baseOutline, baseOutlineStrong, text, muted, c("#0F766E"), Color.WHITE, c("#CCFBF1"), c("#083B37"), c("#15803D"), Color.WHITE, c("#DCFCE7"), c("#14532D"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
+                "violet" -> ThemeColors(false, c("#F8F6FC"), c("#FFFFFF"), c("#EDE8F6"), c("#E1D8F0"), baseOutline, baseOutlineStrong, text, muted, c("#6D28D9"), Color.WHITE, c("#EDE9FE"), c("#4C1D95"), c("#0D9488"), Color.WHITE, c("#CCFBF1"), c("#115E59"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
+                "rose" -> ThemeColors(false, c("#FBF6F7"), c("#FFFFFF"), c("#F5E8EC"), c("#ECD8DE"), baseOutline, baseOutlineStrong, text, muted, c("#BE123C"), Color.WHITE, c("#FFE4E6"), c("#881337"), c("#0F766E"), Color.WHITE, c("#E6F5F3"), c("#0B5650"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
+                "gold" -> ThemeColors(false, c("#FAF7F1"), c("#FFFFFF"), c("#F0E9DC"), c("#E5DAC7"), baseOutline, baseOutlineStrong, text, muted, c("#B45309"), Color.WHITE, c("#FEF3C7"), c("#78350F"), c("#1D4ED8"), Color.WHITE, c("#DBEAFE"), c("#1E3A8A"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
+                "amoled" -> ThemeColors(false, c("#F3F6FA"), c("#FFFFFF"), c("#E7EDF5"), c("#D9E2EE"), 0x1A0F172A, 0x360F172A, c("#0F172A"), c("#526075"), c("#0891B2"), Color.WHITE, c("#CFFAFE"), c("#155E75"), c("#059669"), Color.WHITE, c("#D1FAE5"), c("#065F46"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
                 "nord" -> ThemeColors(false, c("#ECEFF4"), c("#F8FAFC"), c("#E5E9F0"), c("#D8DEE9"), 0x1D2E3440, 0x3A2E3440, c("#2E3440"), c("#5E6B7D"), c("#4C6B94"), Color.WHITE, c("#DCE6F2"), c("#2E4360"), c("#5E81AC"), Color.WHITE, c("#E1ECF6"), c("#2E4D6B"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
                 "cyber" -> ThemeColors(false, c("#FAF5FF"), c("#FFFFFF"), c("#F3E8FF"), c("#E9D5FF"), 0x1C3B0764, 0x343B0764, c("#1E1030"), c("#6B5285"), c("#C026D3"), Color.WHITE, c("#FAE8FF"), c("#86198F"), c("#0891B2"), Color.WHITE, c("#CFFAFE"), c("#155E75"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
                 "sage" -> ThemeColors(false, c("#F6F8F3"), c("#FFFFFF"), c("#EBF0E4"), c("#DEE6D4"), 0x181F2918, 0x301F2918, c("#1E2619"), c("#5B6753"), c("#4D7C0F"), Color.WHITE, c("#ECFCCB"), c("#365314"), c("#0F766E"), Color.WHITE, c("#CCFBF1"), c("#115E59"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
@@ -161,20 +226,20 @@ object ThemeEngine {
                 "mocha" -> ThemeColors(false, c("#FAF6F1"), c("#FFFFFF"), c("#F1E8DE"), c("#E5D8C9"), 0x1A291D14, 0x34291D14, c("#261B14"), c("#6F5C4E"), c("#92400E"), Color.WHITE, c("#FDEBD0"), c("#6B2E08"), c("#0F766E"), Color.WHITE, c("#E2F4F1"), c("#0B534D"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
                 "blueprint" -> ThemeColors(false, c("#F1F6FD"), c("#FFFFFF"), c("#E2ECFA"), c("#D0E0F7"), 0x201E3A8A, 0x3C1E3A8A, c("#0F234A"), c("#4B648F"), c("#1D4ED8"), Color.WHITE, c("#DBEAFE"), c("#1E3A8A"), c("#0284C7"), Color.WHITE, c("#E0F2FE"), c("#075985"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
                 "aurora" -> ThemeColors(false, c("#F2FAF9"), c("#FFFFFF"), c("#E2F3F2"), c("#D1EAE8"), 0x180F2D2E, 0x300F2D2E, c("#10262A"), c("#4E6E73"), c("#0D9488"), Color.WHITE, c("#CCFBF1"), c("#115E59"), c("#4F46E5"), Color.WHITE, c("#E0E7FF"), c("#3730A3"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
-                "mono" -> ThemeColors(false, c("#F7F7F8"), c("#FFFFFF"), c("#ECECEF"), c("#DFDFE4"), 0x1C18181B, 0x4218181B, c("#111113"), c("#62626B"), c("#18181B"), Color.WHITE, c("#E4E4E7"), c("#18181B"), c("#3F3F46"), Color.WHITE, c("#E4E4E7"), c("#27272A"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
-                else -> ThemeColors(false, c("#FBF8F6"), c("#FFFFFF"), c("#F3EDE8"), c("#E9E1DA"), baseOutline, baseOutlineStrong, text, muted, c("#E84C1E"), Color.WHITE, c("#FFEFE9"), c("#9C2B0A"), c("#0F766E"), Color.WHITE, c("#E6F5F3"), c("#0B5650"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
+                "mono" -> ThemeColors(false, c("#F4F4F5"), c("#FFFFFF"), c("#E9E9EC"), c("#DDDDE2"), 0x1C18181B, 0x4218181B, c("#09090B"), c("#52525B"), c("#18181B"), Color.WHITE, c("#E4E4E7"), c("#09090B"), c("#EA580C"), Color.WHITE, c("#FFEDD5"), c("#7C2D12"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
+                else -> ThemeColors(false, c("#F7F3EE"), c("#FFFFFF"), c("#F1EAE2"), c("#E7DDD3"), baseOutline, baseOutlineStrong, text, muted, c("#D84315"), Color.WHITE, c("#FFE3D6"), c("#5C1804"), c("#0E7490"), Color.WHITE, c("#D4F1F8"), c("#073B4C"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
             }
         } else {
             val baseOutline = 0x1AFFF8F2
             val baseOutlineStrong = 0x34FFF8F2
-            val text = c("#F5F2EF")
-            val muted = c("#A69E97")
+            val text = c("#F5F0EB")
+            val muted = c("#AEA49B")
             val ok = c("#4ADE80"); val okSoft = c("#122D1C"); val okOnSoft = c("#BBF7D0")
             val warn = c("#FBBF24"); val warnSoft = c("#33250E"); val warnOnSoft = c("#FDE68A")
             val danger = c("#F87171"); val dangerSoft = c("#3B1717")
             return when (prefs.palette) {
-                "ocean" -> ThemeColors(true, c("#0D1117"), c("#161B22"), c("#1F2631"), c("#2A3342"), baseOutline, baseOutlineStrong, text, muted, c("#60A5FA"), c("#081830"), c("#172742"), c("#BFDBFE"), c("#38BDF8"), c("#062133"), c("#102A3C"), c("#BAE6FD"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
-                "emerald" -> ThemeColors(true, c("#0D1412"), c("#141F1C"), c("#1D2B27"), c("#273934"), baseOutline, baseOutlineStrong, text, muted, c("#2DD4BF"), c("#042421"), c("#11302C"), c("#99F6E4"), c("#4ADE80"), c("#052611"), c("#122E1D"), c("#BBF7D0"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
+                "ocean" -> ThemeColors(true, c("#0B101B"), c("#131A29"), c("#1C2538"), c("#26324A"), baseOutline, baseOutlineStrong, text, muted, c("#7EB0FF"), c("#081F52"), c("#173473"), c("#DBEAFE"), c("#38BDF8"), c("#062638"), c("#0D3B54"), c("#BAE6FD"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
+                "emerald" -> ThemeColors(true, c("#0B1310"), c("#131E1A"), c("#1B2A24"), c("#243730"), baseOutline, baseOutlineStrong, text, muted, c("#34D399"), c("#03291E"), c("#0E4234"), c("#C7FCEB"), c("#4ADE80"), c("#052611"), c("#122E1D"), c("#BBF7D0"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
                 "violet" -> ThemeColors(true, c("#120F1A"), c("#1B1726"), c("#252035"), c("#312A45"), baseOutline, baseOutlineStrong, text, muted, c("#A78BFA"), c("#1D0C42"), c("#2A2047"), c("#DDD6FE"), c("#2DD4BF"), c("#06211F"), c("#112F2C"), c("#99F6E4"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
                 "rose" -> ThemeColors(true, c("#160F12"), c("#21171B"), c("#2D1F25"), c("#3B2931"), baseOutline, baseOutlineStrong, text, muted, c("#FB7185"), c("#300610"), c("#3D1621"), c("#FECDD3"), c("#2DD4BF"), c("#06211F"), c("#112F2C"), c("#99F6E4"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
                 "gold" -> ThemeColors(true, c("#14120D"), c("#1E1B14"), c("#29241B"), c("#363024"), baseOutline, baseOutlineStrong, text, muted, c("#FBBF24"), c("#2B1803"), c("#382A0E"), c("#FDE68A"), c("#60A5FA"), c("#081830"), c("#162642"), c("#BFDBFE"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
@@ -186,8 +251,8 @@ object ThemeEngine {
                 "mocha" -> ThemeColors(true, c("#15100D"), c("#201813"), c("#2C221B"), c("#3A2D24"), 0x20F5E6D3, 0x38F5E6D3, c("#F6EDE5"), c("#B39F90"), c("#E29A52"), c("#291605"), c("#3B2512"), c("#FBD8B2"), c("#2DD4BF"), c("#06211F"), c("#112F2C"), c("#99F6E4"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
                 "blueprint" -> ThemeColors(true, c("#08142B"), c("#0E1E3D"), c("#162B54"), c("#203A6E"), 0x2860A5FA, 0x4C60A5FA, c("#EFF6FF"), c("#93B4E0"), c("#60A5FA"), c("#071B3B"), c("#133061"), c("#DBEAFE"), c("#38BDF8"), c("#052236"), c("#0F314C"), c("#BAE6FD"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
                 "aurora" -> ThemeColors(true, c("#0A1217"), c("#111D24"), c("#192933"), c("#233745"), 0x2299F6E4, 0x3E99F6E4, c("#ECFEFF"), c("#94B3BC"), c("#2DD4BF"), c("#042421"), c("#0E3230"), c("#99F6E4"), c("#818CF8"), c("#121540"), c("#1E2252"), c("#C7D2FE"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
-                "mono" -> ThemeColors(true, c("#0C0C0E"), c("#161619"), c("#212126"), c("#2E2E35"), 0x22FFFFFF, 0x44FFFFFF, c("#FAFAFA"), c("#A1A1AA"), c("#F4F4F5"), c("#111113"), c("#27272A"), c("#FAFAFA"), c("#A1A1AA"), c("#111113"), c("#27272A"), c("#E4E4E7"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
-                else -> ThemeColors(true, c("#121110"), c("#1C1A18"), c("#262320"), c("#332F2B"), baseOutline, baseOutlineStrong, text, muted, c("#FF7043"), c("#1A0C08"), c("#381E15"), c("#FFB8A1"), c("#2DD4BF"), c("#06211F"), c("#112F2C"), c("#99F6E4"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
+                "mono" -> ThemeColors(true, c("#000000"), c("#101114"), c("#1A1C21"), c("#262930"), 0x22FFFFFF, 0x44FFFFFF, c("#FAFAFA"), c("#A1A1AA"), c("#F4F4F5"), c("#09090B"), c("#27272A"), c("#FAFAFA"), c("#FB923C"), c("#2E1102"), c("#4A210B"), c("#FFEDD5"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
+                else -> ThemeColors(true, c("#110F0D"), c("#1A1714"), c("#231F1B"), c("#2E2924"), baseOutline, baseOutlineStrong, text, muted, c("#FF8A5B"), c("#3D1000"), c("#5A1F0A"), c("#FFDCCB"), c("#4DD0E1"), c("#00363F"), c("#0B4654"), c("#C5F4FA"), ok, okSoft, okOnSoft, warn, warnSoft, warnOnSoft, danger, dangerSoft, scale, layout)
             }
         }
     }
@@ -363,26 +428,242 @@ object ThemeEngine {
         }
     }
 
+    // 8-Point Grid System constants (exact multiples of 8dp)
+    const val SP_1 = 8f
+    const val SP_2 = 16f
+    const val SP_3 = 24f
+    const val H_CHIP = 32f
+    const val H_BTN = 48f
+    const val H_CTA = 56f
+    const val H_TILE = 72f
+
+    fun concentricRadiusDp(outerDp: Float, insetDp: Float): Float = maxOf(8f, outerDp - insetDp)
+
     fun cardRadiusDp(tc: ThemeColors): Float = when (tc.layout) {
-        "glass" -> 26f
-        "bento" -> 20f
-        "map_first" -> 18f
+        "glass" -> 28f
+        "bento" -> 24f
+        "map_first" -> 20f
         "compact" -> 12f
-        "brutalist" -> 10f
-        else -> 22f
+        "brutalist" -> 12f
+        else -> 24f // M3 Expressive 8pt-aligned 24dp card radius
     }
 
     fun tileRadiusDp(tc: ThemeColors): Float = when (tc.layout) {
-        "glass" -> 18f
-        "bento" -> 15f
-        "map_first" -> 13f
-        "compact" -> 9f
+        "glass" -> 20f
+        "bento" -> 16f
+        "map_first" -> 14f
+        "compact" -> 8f
         "brutalist" -> 8f
-        else -> 14f
+        else -> 16f // Concentric inside 24dp card (24 - 8 = 16dp)
     }
 
-    fun makeCardBg(ctx: Context, tc: ThemeColors, accentBorderColor: Int = 0): Drawable {
-        val r = dpF(ctx, cardRadiusDp(tc))
+    fun applyTabularNums(tv: TextView) {
+        tv.fontFeatureSettings = "tnum"
+    }
+
+    fun animateSpringPop(v: View) {
+        v.animate().cancel()
+        v.scaleX = 0.91f
+        v.scaleY = 0.91f
+        v.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(280L)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.75f))
+            .start()
+    }
+
+    fun shapeForStep(type: String): String = when (type) {
+        "turn_left", "turn_right", "uturn", "intersection" -> "scallop"
+        "elevator", "stairs", "escalator", "ramp" -> "squircle"
+        else -> "circle"
+    }
+
+    /**
+     * Material 3 Expressive Shape-Morphing Drawable:
+     * - "scallop": 10-lobe expressive soft cookie/starburst for Turns
+     * - "squircle": Superellipse squircle for Vertical steps & Detached FAB
+     * - "circle": Pure circle for Landmarks & Checkpoints
+     */
+    fun makeExpressiveShapeBg(
+        ctx: Context,
+        shapeName: String,
+        fillColor: Int,
+        strokeColor: Int = 0,
+        strokeWidthDp: Float = 0f
+    ): Drawable = object : Drawable() {
+        private val fillP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = fillColor
+        }
+        private val strokeP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = strokeColor
+            strokeWidth = dpF(ctx, strokeWidthDp)
+        }
+
+        private fun buildPath(b: android.graphics.Rect): Path {
+            val path = Path()
+            val cx = b.exactCenterX()
+            val cy = b.exactCenterY()
+            val inset = if (strokeWidthDp > 0f) dpF(ctx, strokeWidthDp) else 0f
+            val rx = maxOf(1f, b.width() / 2f - inset)
+            val ry = maxOf(1f, b.height() / 2f - inset)
+            when (shapeName) {
+                "scallop" -> {
+                    val lobes = 10
+                    val samples = 120
+                    for (i in 0..samples) {
+                        val theta = (i.toDouble() / samples) * Math.PI * 2.0
+                        val mod = 0.905 + 0.095 * kotlin.math.cos(lobes * theta)
+                        val px = cx + (rx * mod * kotlin.math.cos(theta)).toFloat()
+                        val py = cy + (ry * mod * kotlin.math.sin(theta)).toFloat()
+                        if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                    }
+                    path.close()
+                }
+                "squircle" -> {
+                    val samples = 96
+                    val n = 3.4 // Smooth superellipse exponent
+                    for (i in 0..samples) {
+                        val theta = (i.toDouble() / samples) * Math.PI * 2.0
+                        val cosT = kotlin.math.cos(theta)
+                        val sinT = kotlin.math.sin(theta)
+                        val px = cx + (rx * kotlin.math.sign(cosT) * Math.pow(kotlin.math.abs(cosT), 2.0 / n)).toFloat()
+                        val py = cy + (ry * kotlin.math.sign(sinT) * Math.pow(kotlin.math.abs(sinT), 2.0 / n)).toFloat()
+                        if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                    }
+                    path.close()
+                }
+                else -> {
+                    path.addOval(RectF(cx - rx, cy - ry, cx + rx, cy + ry), Path.Direction.CW)
+                }
+            }
+            return path
+        }
+
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            if (b.width() <= 0 || b.height() <= 0) return
+            val path = buildPath(b)
+            canvas.drawPath(path, fillP)
+            if (strokeColor != 0 && strokeWidthDp > 0f) canvas.drawPath(path, strokeP)
+        }
+
+        override fun setAlpha(alpha: Int) { fillP.alpha = alpha; strokeP.alpha = alpha }
+        override fun setColorFilter(cf: ColorFilter?) { fillP.colorFilter = cf; strokeP.colorFilter = cf }
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+
+    /**
+     * Asymmetric rounded background helper for Material 3 Expressive Split Buttons (RTL-aware).
+     */
+    fun asymmetricRippleBg(
+        fill: Int,
+        tl: Float, tr: Float, br: Float, bl: Float,
+        rippleColor: Int
+    ): Drawable {
+        val radii = floatArrayOf(tl, tl, tr, tr, br, br, bl, bl)
+        val base = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(fill)
+            cornerRadii = radii
+        }
+        val mask = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(Color.WHITE)
+            cornerRadii = radii
+        }
+        return RippleDrawable(ColorStateList.valueOf(rippleColor), base, mask)
+    }
+
+    /**
+     * Material 3 Expressive Split Button (56dp height = 7×8pt):
+     * Combines the primary CTA capsule + a docked secondary icon cap with 3dp micro-gap and spring feedback.
+     */
+    fun makeSplitButton(
+        ctx: Context,
+        label: String,
+        primaryIcon: String?,
+        secondaryIcon: String,
+        bg: Int,
+        fg: Int,
+        tc: ThemeColors,
+        isRtl: Boolean,
+        heightDp: Float = H_CTA,
+        onPrimaryClick: () -> Unit,
+        onSecondaryClick: () -> Unit
+    ): LinearLayout {
+        val outerR = dpF(ctx, heightDp / 2f)
+        val innerR = dpF(ctx, 8f)
+        val ripple = if (tc.isDark) 0x33FFFFFF else 0x24000000
+        val capBg = Color.argb(
+            232,
+            (Color.red(bg) * 0.90f).toInt().coerceIn(0, 255),
+            (Color.green(bg) * 0.90f).toInt().coerceIn(0, 255),
+            (Color.blue(bg) * 0.90f).toInt().coerceIn(0, 255)
+        )
+
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val mainBtn = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+            background = if (isRtl) {
+                asymmetricRippleBg(bg, innerR, outerR, outerR, innerR, ripple)
+            } else {
+                asymmetricRippleBg(bg, outerR, innerR, innerR, outerR, ripple)
+            }
+            setPadding(dp(ctx, 16f), dp(ctx, 8f), dp(ctx, 16f), dp(ctx, 8f))
+            if (primaryIcon != null) {
+                addView(android.widget.ImageView(ctx).apply {
+                    setImageDrawable(AppIcons.create(ctx, primaryIcon, fg, 18f))
+                }, LinearLayout.LayoutParams(dp(ctx, 18f), dp(ctx, 18f)).apply { marginEnd = dp(ctx, 8f) })
+            }
+            addView(TextView(ctx).apply {
+                text = label
+                setTextColor(fg)
+                textSize = 14.5f * tc.textScaleMul
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                maxLines = 1
+            })
+            setOnClickListener {
+                animateSpringPop(this)
+                onPrimaryClick()
+            }
+        }
+
+        val capBtn = android.widget.FrameLayout(ctx).apply {
+            isClickable = true
+            isFocusable = true
+            background = if (isRtl) {
+                asymmetricRippleBg(capBg, outerR, innerR, innerR, outerR, ripple)
+            } else {
+                asymmetricRippleBg(capBg, innerR, outerR, outerR, innerR, ripple)
+            }
+            addView(android.widget.ImageView(ctx).apply {
+                setImageDrawable(AppIcons.create(ctx, secondaryIcon, fg, 20f))
+            }, android.widget.FrameLayout.LayoutParams(dp(ctx, 20f), dp(ctx, 20f), Gravity.CENTER))
+            setOnClickListener {
+                animateSpringPop(this)
+                onSecondaryClick()
+            }
+        }
+
+        val hPx = dp(ctx, heightDp)
+        row.addView(mainBtn, LinearLayout.LayoutParams(0, hPx, 1f).apply { marginEnd = dp(ctx, 3f) })
+        row.addView(capBtn, LinearLayout.LayoutParams(dp(ctx, 56f), hPx))
+        return row
+    }
+
+    fun makeCardBg(ctx: Context, tc: ThemeColors, accentBorderColor: Int = 0, radiusOverrideDp: Float? = null): Drawable {
+        val r = dpF(ctx, radiusOverrideDp ?: cardRadiusDp(tc))
         return when (tc.layout) {
             "glass" -> makeLiquidGlassBg(ctx, tc, r)
             "brutalist" -> roundedBg(
@@ -408,24 +689,25 @@ object ThemeEngine {
         }
     }
 
-    fun makeCard(ctx: Context, tc: ThemeColors, padDp: Float = 16f): LinearLayout = LinearLayout(ctx).apply {
+    fun makeCard(ctx: Context, tc: ThemeColors, padDp: Float = SP_2, radiusOverrideDp: Float? = null): LinearLayout = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
-        background = makeCardBg(ctx, tc)
+        background = makeCardBg(ctx, tc, 0, radiusOverrideDp)
         val effPad = when (tc.layout) {
             "compact" -> maxOf(8f, padDp - 4f)
-            "bento" -> maxOf(10f, padDp - 2f)
-            "glass" -> padDp + 1f
+            "bento" -> maxOf(12f, padDp)
+            "glass" -> padDp
             else -> padDp
         }
         val p = dp(ctx, effPad)
         setPadding(p, p, p, p)
+        // Tonal surface hierarchy (L0 -> L1) removes muddy drop shadows on solid light surfaces
         elevation = dpF(
             ctx,
             when (tc.layout) {
                 "glass" -> if (tc.isDark) 5f else 4f
                 "brutalist", "compact" -> 0f
-                "bento" -> 1.5f
-                else -> if (tc.isDark) 3f else 2f
+                "bento" -> 0.5f
+                else -> if (tc.isDark) 1.5f else 0f
             }
         )
     }
@@ -903,6 +1185,19 @@ object AppIcons {
                         moveTo(15.5f, 7f); lineTo(20.5f, 12f); lineTo(15.5f, 17f)
                         moveTo(13.5f, 5.5f); lineTo(10.5f, 18.5f)
                     }
+                    "eye" -> {
+                        path {
+                            moveTo(2.5f, 12f); quadTo(12f, 4f, 21.5f, 12f)
+                            quadTo(12f, 20f, 2.5f, 12f)
+                        }
+                        canvas.drawCircle(12f, 12f, 3f, fill)
+                    }
+                    "sparkle" -> canvas.drawPath(Path().apply {
+                        moveTo(12f, 2.5f); quadTo(12f, 12f, 21.5f, 12f)
+                        quadTo(12f, 12f, 12f, 21.5f)
+                        quadTo(12f, 12f, 2.5f, 12f)
+                        quadTo(12f, 12f, 12f, 2.5f); close()
+                    }, fill)
                     else -> {
                         canvas.drawCircle(12f, 12f, 8.5f, paint)
                         canvas.drawPath(Path().apply { moveTo(10f, 8f); lineTo(16f, 12f); lineTo(10f, 16f); close() }, fill)

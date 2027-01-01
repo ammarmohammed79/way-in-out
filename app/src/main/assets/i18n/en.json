@@ -264,5 +264,12 @@
   "exit_short": "Exit",
   "go_short": "Go",
   "step_of": "Step {0} of {1}",
-  "storage_clean": "Storage is clean — no orphan files"
+  "storage_clean": "Storage is clean — no orphan files",
+  "dock_style_expressive": "M3 Expressive + FAB",
+  "dynamic_color_title": "Material You Dynamic Color",
+  "dynamic_color_sub": "Automatically adapt solid tonal surfaces to your Android 12+ wallpaper",
+  "dynamic_color_unavail": "Requires Android 12+ wallpaper palette",
+  "set_glanceable": "Glanceable Walk Mode",
+  "set_glanceable_sub": "Oversized turn emblem & 30sp direction text in thumb zone for 0.5s glances",
+  "glanceable_short": "Glance"
 }

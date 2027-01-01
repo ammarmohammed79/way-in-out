@@ -48,7 +48,8 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ## Key Features
 
-- **100% Pure Native Kotlin (Zero WebView):** Built natively in Kotlin with Material Design 3 UI, customizable **Floating Liquid Glass Dock** (style, labels, shape, position &amp; size), hardware-accelerated interactive 2D Canvas floor plans, native SQLite database + local disk media storage, and background `WalkingService` foreground service.
+- **100% Pure Native Kotlin (Zero WebView):** Built natively in Kotlin with **Material 3 Expressive** UI built on a strict **8-point grid**, **60-30-10 solid tonal surface hierarchy (`L0–L4`)**, **concentric corner radii**, **tabular numerals (`tnum`)**, spring physics, shape-morphing emblems (`Scallop / Squircle / Circle`), Split Buttons (`Next Step | Speak`), customizable **M3E Toolbar + Detached FAB / Liquid Glass Dock**, hardware-accelerated interactive 2D Canvas floor plans, native SQLite database + local disk media storage, and background `WalkingService` foreground service.
+- **Glanceable Walk Mode &amp; One-Handed Thumb-Zone Controls:** 1-tap `👁` toggle in Guide (or Settings) switches to a distraction-free walking view with an `80dp` shape-morphing emblem, `30sp` hero direction title, segmented progress track, and `56dp` Split Button (`Next Step | Speak`).
 - **Interactive 2D Floor Map (Pinch-Zoom, Pan &amp; Live Heading-Up):** Pinch to zoom (`0.7x–3.6x`), drag to pan, double-tap to reset, and toggle **Heading-Up** live compass rotation with always-upright floor labels.
 - **One-Handed Swipe Guide &amp; Barometer Auto-Floor Check:** Swipe left/right on the turn-by-turn card to advance/rewind steps (RTL/LTR-aware), with live barometer floor-shift confirmation on elevators, stairs, escalators, and ramps (plus optional auto-advance).
 - **Offline Visual PDF Route Cards:** Export any route as a clean multi-page A4 PDF featuring the building photo, embedded 2D floor schematic, Walk ETA, Step-Free badge, and step-by-step cards with photo thumbnails — shareable offline via WhatsApp, Telegram, or email.
@@ -59,7 +60,7 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 - **Edit &amp; Reorder Steps + Visual Photo Trail + "Where Am I?" Recalibration:** Tap any logged step to edit or reorder (`▲/▼`), browse a horizontal photo breadcrumb strip in Guide mode, recalibrate instantly with **Where Am I?**, or attach a **+ Quick Note** mid-exit.
 - **Favorites (★), Building Categories, Walk ETA, Parking Timer &amp; App Shortcuts:** Organize routes by category (`Hospital`, `Parking`, `Government`, `Mall`, `Work`), track elapsed parking time, view estimated walk minutes, and launch **Park Car / New Route / Last Exit** directly from the launcher icon.
 - **Built-in 100% Offline QR Camera Scanner:** Scan and share `WIO1:` route QR codes directly with the built-in Camera2 pure-Kotlin Reed-Solomon QR decoder.
-- **6 Figma-Inspired App Layouts &amp; 15 Designer Color Themes:** Switch the entire app's visual architecture right from Settings with live mini-wireframe previews — **Material 3 Classic**, **Figma Bento Grid** (modular metric tiles + 2-column library grid), **Figma Liquid Glass** (frosted translucent cards everywhere), **Figma Map Cockpit** (live 2D map pinned on top + 4-column action pad), **Figma Swiss Minimal** (sharp edges + dense route list + 4-column pad), and **Figma High-Contrast** (bold frames &amp; color bars) — paired with **15 Light/Dark themes** (`Coral`, `Ocean`, `Emerald`, `Violet`, `Rose`, `Gold`, `AMOLED`, `Nordic`, `Cyber`, `Matcha`, `Sunset`, `Mocha`, `Blueprint`, `Aurora`, `Swiss Mono`).
+- **Material You Dynamic Color (Android 12+), 6 Figma-Inspired App Layouts &amp; 15 Designer Color Themes:** Sync the entire solid tonal palette automatically with your Android 12+ wallpaper via **Material You Dynamic Color**, or choose from **15 Light/Dark solid themes** (`Coral`, `Ocean`, `Emerald`, `Violet`, `Rose`, `Gold`, `AMOLED`, `Nordic`, `Cyber`, `Matcha`, `Sunset`, `Mocha`, `Blueprint`, `Aurora`, `Swiss Mono`) paired with **6 live-previewed layouts** (**M3 Expressive**, **Figma Bento Grid**, **Figma Liquid Glass**, **Figma Map Cockpit**, **Figma Swiss Minimal**, and **Figma High-Contrast**).
 - **60 Interface Languages (with Full 7-Script RTL Support):** Switch the app interface offline across **60 world languages** (English, Arabic, Kurdish Sorani &amp; Kurmanji, Turkish, Persian, Urdu, Hebrew, Pashto, Sindhi, French, Spanish, German, Italian, Portuguese, Russian, Chinese, Japanese, Korean, Hindi, Indonesian, Swahili, and 38+ more) via a searchable instant picker — plus `Auto / Light / Night` mode, Normal/Large text scale, full `.json` Backup &amp; Restore, and 1-tap cleanup of unused media files.
 - **Hybrid Vertical-IMU + Hardware Steps Counter, Live Compass &amp; Barometer:** Fuses Android `TYPE_STEP_DETECTOR`/`TYPE_STEP_COUNTER` with gravity-projected vertical IMU, compass heading + auto-turn, and barometric floor detection.
 - **100% Offline &amp; Private:** Works inside basements, elevators, and airplane mode. Zero internet permission, zero trackers, no accounts required.
@@ -75,7 +76,7 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ### Option 2: Direct APK Download
 1. Go to the [Releases](https://github.com/ammarmohammed79/way-in-out/releases/latest) page.
-2. Download `WayInOut-v3.5.0.apk` and install it on Android 7.0+ (API 24+).
+2. Download `WayInOut-v3.6.0.apk` and install it on Android 7.0+ (API 24+).
 
 ---
 
@@ -85,10 +86,10 @@ Requires JDK 11+, Kotlin compiler (`kotlinc` or Gradle), and Android SDK (Platfo
 
 ```bash
 chmod +x scripts/build-apk.sh
-./scripts/build-apk.sh build/WayInOut-v3.5.0.apk
+./scripts/build-apk.sh build/WayInOut-v3.6.0.apk
 ```
 
-The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.5.0.apk`.
+The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.6.0.apk`.
 
 ---
 

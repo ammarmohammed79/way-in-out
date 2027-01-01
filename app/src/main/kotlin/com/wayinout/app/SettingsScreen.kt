@@ -101,16 +101,20 @@ object SettingsScreen {
                 val p = dp(4f)
                 setPadding(p, p, p, p)
             }
+            val labelSp = if (items.size >= 4) 11.5f else 13f
             for ((id, label) in items) {
                 val active = id == activeId
                 val btn = TextView(ctx).apply {
                     text = label
                     gravity = Gravity.CENTER
-                    textSize = 13f * tc.textScaleMul
+                    textSize = labelSp * tc.textScaleMul
                     setTypeface(typeface, Typeface.BOLD)
                     setTextColor(if (active) tc.primaryFg else tc.textMuted)
                     background = if (active) ThemeEngine.roundedBg(tc.primary, dpF(99f)) else null
-                    setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+                    maxLines = 1
+                    isSingleLine = true
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(dp(6f), dp(9f), dp(6f), dp(9f))
                     setOnClickListener { onPick(id) }
                 }
                 bar.addView(btn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -234,6 +238,57 @@ object SettingsScreen {
         }
 
         fieldLabel(c1, "set_palette_label")
+        // Material You Dynamic Color (Android 12+ wallpaper-synced solid tonal palette)
+        val dynAvail = ThemeEngine.supportsDynamicColor()
+        val dynActive = host.prefs.palette == "dynamic"
+        val dynCard = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = dynAvail
+            alpha = if (dynAvail) 1f else 0.56f
+            setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
+            background = ThemeEngine.roundedBg(
+                if (dynActive) tc.primarySoft else tc.surfaceTonal,
+                dpF(16f),
+                if (dynActive) tc.primary else tc.outline,
+                if (dynActive) dp(2f) else dp(1f).coerceAtLeast(1)
+            )
+            setOnClickListener {
+                if (dynAvail) {
+                    host.prefs.palette = "dynamic"
+                    ThemeEngine.animateSpringPop(this)
+                    host.onPrefsUpdated(rebuildAll = true)
+                }
+            }
+        }
+        val dynBadge = LinearLayout(ctx).apply {
+            gravity = Gravity.CENTER
+            background = ThemeEngine.makeExpressiveShapeBg(ctx, "scallop", if (dynActive) tc.primary else tc.primarySoft)
+            addView(ImageView(ctx).apply {
+                setImageDrawable(AppIcons.create(ctx, "sparkle", if (dynActive) tc.primaryFg else tc.primaryOnSoft, 18f))
+            })
+        }
+        dynCard.addView(dynBadge, LinearLayout.LayoutParams(dp(40f), dp(40f)).apply { marginEnd = dp(12f) })
+        val dynCol = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        dynCol.addView(TextView(ctx).apply {
+            text = Strings.t("dynamic_color_title", lang)
+            setTextColor(if (dynActive) tc.primaryOnSoft else tc.text)
+            textSize = 14f * tc.textScaleMul
+            setTypeface(typeface, Typeface.BOLD)
+            maxLines = 1
+        })
+        dynCol.addView(TextView(ctx).apply {
+            text = Strings.t(if (dynAvail) "dynamic_color_sub" else "dynamic_color_unavail", lang)
+            setTextColor(tc.textMuted)
+            textSize = 11.5f * tc.textScaleMul
+            maxLines = 2
+        })
+        dynCard.addView(dynCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8f) })
+        if (dynActive) {
+            dynCard.addView(ThemeEngine.makeChip(ctx, "✓", tc.primary, tc.primaryFg, tc))
+        }
+        c1.addView(dynCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10f) })
+
         val palRows = ThemeEngine.PALETTES.chunked(3)
         palRows.forEachIndexed { rIdx, rowSpecs ->
             val rLayout = LinearLayout(ctx).apply {
@@ -392,6 +447,7 @@ object SettingsScreen {
         segmentedRow(
             cDock,
             listOf(
+                "expressive" to Strings.t("dock_style_expressive", lang),
                 "liquid" to Strings.t("dock_style_liquid", lang),
                 "floating" to Strings.t("dock_style_floating", lang),
                 "classic" to Strings.t("dock_style_classic", lang)
@@ -529,6 +585,10 @@ object SettingsScreen {
         c3.addView(gap(8f))
         switchRow(c3, "set_default_onetap", "set_default_onetap_sub", host.prefs.defaultOneTap, topDivider = false) {
             host.prefs.defaultOneTap = !host.prefs.defaultOneTap
+            host.onPrefsUpdated()
+        }
+        switchRow(c3, "set_glanceable", "set_glanceable_sub", host.prefs.glanceableWalkMode) {
+            host.prefs.glanceableWalkMode = !host.prefs.glanceableWalkMode
             host.onPrefsUpdated()
         }
         switchRow(c3, "set_auto_advance", "set_auto_advance_sub", host.prefs.autoAdvanceGuide) {
@@ -731,7 +791,7 @@ object SettingsScreen {
         val (appVerName, appVerCode) = try {
             @Suppress("DEPRECATION")
             val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
-            val vName = pi.versionName ?: "3.5.0"
+            val vName = pi.versionName ?: "3.6.0"
             val vCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 pi.longVersionCode
             } else {
@@ -740,7 +800,7 @@ object SettingsScreen {
             }
             vName to vCode
         } catch (_: Exception) {
-            "3.5.0" to 15L
+            "3.6.0" to 16L
         }
 
         val aboutRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }

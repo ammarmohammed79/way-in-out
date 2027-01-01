@@ -208,7 +208,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     }
 
     private fun buildShell() {
-        tc = ThemeEngine.colors(prefs, ThemeEngine.isSystemNight(this))
+        tc = ThemeEngine.colors(prefs, ThemeEngine.isSystemNight(this), this)
         rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(tc.bg)
@@ -228,7 +228,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         rebuildChrome()
     }
 
-    private fun applyDockContentPadding(target: View, baseH: Float = 16f, baseTop: Float = 14f, baseBot: Float = 28f) {
+    private fun applyDockContentPadding(target: View, baseH: Float = 16f, baseTop: Float = 16f, baseBot: Float = 24f) {
         val dp = { v: Float -> ThemeEngine.dp(this, v) }
         val isFloating = prefs.dockStyle != "classic"
         val pos = prefs.dockPosition
@@ -237,8 +237,8 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             "small" -> -8f
             else -> 0f
         }
-        val labelBoost = if (prefs.dockShowLabels) 10f else 0f
-        val topPad = if (isFloating && pos == "top") baseTop + 68f + sizeBoost + labelBoost else baseTop
+        val labelBoost = if (prefs.dockShowLabels || prefs.dockStyle == "expressive") 8f else 0f
+        val topPad = if (isFloating && pos == "top") baseTop + 72f + sizeBoost + labelBoost else baseTop
         val botPad = if (isFloating && pos == "bottom") baseBot + 72f + sizeBoost + labelBoost else baseBot
         val leftPad = if (isFloating && pos == "left") baseH + 72f + sizeBoost else baseH
         val rightPad = if (isFloating && pos == "right") baseH + 72f + sizeBoost else baseH
@@ -246,7 +246,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     }
 
     private fun rebuildChrome() {
-        tc = ThemeEngine.colors(prefs, ThemeEngine.isSystemNight(this))
+        tc = ThemeEngine.colors(prefs, ThemeEngine.isSystemNight(this), this)
         ThemeEngine.applySystemBars(this, tc)
         rootLayout.setBackgroundColor(tc.bg)
         rootLayout.layoutDirection = if (Strings.isRtl(prefs.lang)) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
@@ -255,23 +255,24 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         val dp = { v: Float -> ThemeEngine.dp(this, v) }
         val dpF = { v: Float -> ThemeEngine.dpF(this, v) }
 
-        // Top App Bar (layout-aware)
+        // Top App Bar (8pt grid aligned, layout-aware)
         val isCompactLayout = tc.layout == "compact"
         val isBrutalist = tc.layout == "brutalist"
+        val isExpressiveDock = prefs.dockStyle == "expressive"
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(tc.bg)
-            setPadding(dp(16f), dp(if (isCompactLayout) 6f else 10f), dp(16f), dp(if (isCompactLayout) 6f else 10f))
+            setPadding(dp(16f), dp(if (isCompactLayout) 8f else 12f), dp(16f), dp(if (isCompactLayout) 8f else 12f))
         }
         topBar.addView(ImageView(this).apply {
             setImageResource(R.drawable.app_brand_icon)
             scaleType = ImageView.ScaleType.CENTER_CROP
-        }, LinearLayout.LayoutParams(dp(if (isCompactLayout) 30f else 34f), dp(if (isCompactLayout) 30f else 34f)).apply { marginEnd = dp(10f) })
+        }, LinearLayout.LayoutParams(dp(32f), dp(32f)).apply { marginEnd = dp(12f) })
         topBar.addView(TextView(this).apply {
             text = "Way In Out"
             setTextColor(tc.text)
-            textSize = (if (isCompactLayout) 16.5f else 18f) * tc.textScaleMul
+            textSize = (if (isCompactLayout) 17f else 19f) * tc.textScaleMul
             setTypeface(typeface, Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         val newBtnRadius = when (tc.layout) {
@@ -295,11 +296,12 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 setImageDrawable(AppIcons.create(this@MainActivity, "plus", tc.text, 20f))
             }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
             setOnClickListener {
+                ThemeEngine.animateSpringPop(this)
                 resetDraft()
                 switchTab("record")
             }
         }
-        topBar.addView(newBtn, LinearLayout.LayoutParams(dp(if (isCompactLayout) 36f else 40f), dp(if (isCompactLayout) 36f else 40f)))
+        topBar.addView(newBtn, LinearLayout.LayoutParams(dp(40f), dp(40f)))
         rootLayout.addView(topBar)
         rootLayout.addView(View(this).apply {
             setBackgroundColor(if (isBrutalist) tc.primary else tc.outline)
@@ -311,18 +313,21 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         val isFloating = prefs.dockStyle != "classic"
         val showLabels = prefs.dockShowLabels
 
-        val barThicknessDp = when (prefs.dockSize) {
-            "small" -> if (showLabels) 56f else 48f
-            "large" -> if (showLabels) 76f else 66f
-            else -> if (showLabels) 66f else 56f
+        val barThicknessDp = when {
+            isExpressiveDock -> 64f // Exact 8×8pt M3 Expressive Floating Toolbar
+            prefs.dockSize == "small" -> if (showLabels) 56f else 48f
+            prefs.dockSize == "large" -> if (showLabels) 76f else 64f
+            else -> if (showLabels) 64f else 56f
         }
-        val railWidthDp = when (prefs.dockSize) {
-            "small" -> if (showLabels) 62f else 52f
-            "large" -> if (showLabels) 82f else 68f
+        val railWidthDp = when {
+            isExpressiveDock -> 64f
+            prefs.dockSize == "small" -> if (showLabels) 62f else 52f
+            prefs.dockSize == "large" -> if (showLabels) 82f else 68f
             else -> if (showLabels) 72f else 60f
         }
         val radiusPx = when {
             !isFloating -> 0f
+            isExpressiveDock -> dpF(99f)
             prefs.dockShape == "rounded" -> dpF(20f)
             else -> dpF(99f)
         }
@@ -331,10 +336,14 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         bottomNavBar = LinearLayout(this).apply {
             orientation = if (isVerticalDock) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            val hPad = dp(if (prefs.dockShape == "compact" && isFloating) 10f else 8f)
-            val vPad = dp(if (isFloating) 6f else 6f)
+            val hPad = dp(if (isExpressiveDock) 8f else if (prefs.dockShape == "compact" && isFloating) 10f else 8f)
+            val vPad = dp(6f)
             setPadding(hPad, vPad, hPad, vPad)
             when (prefs.dockStyle) {
+                "expressive" -> {
+                    background = ThemeEngine.roundedBg(tc.surface, radiusPx, tc.outlineStrong, dp(1f).coerceAtLeast(1))
+                    elevation = dpF(12f)
+                }
                 "liquid" -> {
                     background = ThemeEngine.makeLiquidGlassBg(this@MainActivity, tc, radiusPx)
                     elevation = dpF(14f)
@@ -386,47 +395,102 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 }
             }
         } else {
-            // Floating / Liquid Glass Overlay Dock so content glides underneath!
+            // Floating / Liquid Glass / M3 Expressive (+ Detached Squircle FAB) Overlay Dock
             val bodyFrame = FrameLayout(this).apply {
                 clipChildren = false
                 clipToPadding = false
             }
             bodyFrame.addView(contentHost, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
-            val isCompact = prefs.dockShape == "compact"
-            val dockLp = when (prefs.dockPosition) {
-                "top" -> FrameLayout.LayoutParams(
-                    if (isCompact) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT,
-                    dp(barThicknessDp),
-                    Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                ).apply {
-                    val side = dp(if (isCompact) 24f else 14f)
-                    setMargins(side, dp(10f), side, 0)
+            if (isExpressiveDock) {
+                // Material 3 Expressive: Detached Floating Toolbar + Squircle '+' Quick-Action FAB (56x56dp)
+                val dockCluster = LinearLayout(this).apply {
+                    orientation = if (isVerticalDock) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                    clipChildren = false
+                    clipToPadding = false
                 }
-                "left" -> FrameLayout.LayoutParams(
-                    dp(railWidthDp),
-                    if (isCompact) ViewGroup.LayoutParams.WRAP_CONTENT else dp(320f),
-                    Gravity.LEFT or Gravity.CENTER_VERTICAL
-                ).apply {
-                    setMargins(dp(10f), dp(14f), 0, dp(14f))
+                val toolbarLp = if (isVerticalDock) {
+                    LinearLayout.LayoutParams(dp(railWidthDp), ViewGroup.LayoutParams.WRAP_CONTENT)
+                } else {
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(barThicknessDp))
                 }
-                "right" -> FrameLayout.LayoutParams(
-                    dp(railWidthDp),
-                    if (isCompact) ViewGroup.LayoutParams.WRAP_CONTENT else dp(320f),
-                    Gravity.RIGHT or Gravity.CENTER_VERTICAL
-                ).apply {
-                    setMargins(0, dp(14f), dp(10f), dp(14f))
+                dockCluster.addView(bottomNavBar, toolbarLp)
+
+                val fab = FrameLayout(this).apply {
+                    isClickable = true
+                    isFocusable = true
+                    background = ThemeEngine.makeExpressiveShapeBg(this@MainActivity, "squircle", tc.primary)
+                    elevation = dpF(12f)
+                    addView(ImageView(this@MainActivity).apply {
+                        setImageDrawable(AppIcons.create(this@MainActivity, "plus", tc.primaryFg, 24f))
+                    }, FrameLayout.LayoutParams(dp(24f), dp(24f), Gravity.CENTER))
+                    setOnClickListener {
+                        ThemeEngine.animateSpringPop(this)
+                        resetDraft()
+                        switchTab("record")
+                    }
                 }
-                else -> FrameLayout.LayoutParams(
-                    if (isCompact) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT,
-                    dp(barThicknessDp),
-                    Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                ).apply {
-                    val side = dp(if (isCompact) 24f else 14f)
-                    setMargins(side, 0, side, dp(12f))
+                val fabLp = LinearLayout.LayoutParams(dp(56f), dp(56f)).apply {
+                    if (isVerticalDock) topMargin = dp(12f) else marginStart = dp(12f)
                 }
+                dockCluster.addView(fab, fabLp)
+
+                val clusterGravity = when (prefs.dockPosition) {
+                    "top" -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                    "left" -> Gravity.LEFT or Gravity.CENTER_VERTICAL
+                    "right" -> Gravity.RIGHT or Gravity.CENTER_VERTICAL
+                    else -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                }
+                val clusterLp = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    clusterGravity
+                ).apply {
+                    when (prefs.dockPosition) {
+                        "top" -> setMargins(dp(12f), dp(12f), dp(12f), 0)
+                        "left" -> setMargins(dp(12f), dp(12f), 0, dp(12f))
+                        "right" -> setMargins(0, dp(12f), dp(12f), dp(12f))
+                        else -> setMargins(dp(12f), 0, dp(12f), dp(16f))
+                    }
+                }
+                bodyFrame.addView(dockCluster, clusterLp)
+            } else {
+                val isCompact = prefs.dockShape == "compact"
+                val dockLp = when (prefs.dockPosition) {
+                    "top" -> FrameLayout.LayoutParams(
+                        if (isCompact) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(barThicknessDp),
+                        Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                    ).apply {
+                        val side = dp(if (isCompact) 24f else 16f)
+                        setMargins(side, dp(12f), side, 0)
+                    }
+                    "left" -> FrameLayout.LayoutParams(
+                        dp(railWidthDp),
+                        if (isCompact) ViewGroup.LayoutParams.WRAP_CONTENT else dp(320f),
+                        Gravity.LEFT or Gravity.CENTER_VERTICAL
+                    ).apply {
+                        setMargins(dp(12f), dp(16f), 0, dp(16f))
+                    }
+                    "right" -> FrameLayout.LayoutParams(
+                        dp(railWidthDp),
+                        if (isCompact) ViewGroup.LayoutParams.WRAP_CONTENT else dp(320f),
+                        Gravity.RIGHT or Gravity.CENTER_VERTICAL
+                    ).apply {
+                        setMargins(0, dp(16f), dp(12f), dp(16f))
+                    }
+                    else -> FrameLayout.LayoutParams(
+                        if (isCompact) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(barThicknessDp),
+                        Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                    ).apply {
+                        val side = dp(if (isCompact) 24f else 16f)
+                        setMargins(side, 0, side, dp(16f))
+                    }
+                }
+                bodyFrame.addView(bottomNavBar, dockLp)
             }
-            bodyFrame.addView(bottomNavBar, dockLp)
             rootLayout.addView(bodyFrame, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         }
     }
@@ -438,9 +502,74 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         bottomNavBar.removeAllViews()
 
         val isVerticalDock = prefs.dockPosition == "left" || prefs.dockPosition == "right"
+        val isExpressive = prefs.dockStyle == "expressive"
         val isCompact = prefs.dockStyle != "classic" && prefs.dockShape == "compact"
         val isLiquid = prefs.dockStyle == "liquid"
         val showLabels = prefs.dockShowLabels
+
+        val tabs = listOf(
+            Triple("guide", "guide", "nav_guide"),
+            Triple("record", "record", "nav_record"),
+            Triple("library", "saved", "nav_saved"),
+            Triple("settings", "settings", "nav_settings")
+        )
+
+        if (isExpressive) {
+            // Material 3 Expressive Expanding Active Pill Toolbar
+            for ((id, icon, key) in tabs) {
+                val active = activeTab == id
+                val pillBtn = LinearLayout(this).apply {
+                    orientation = if (isVerticalDock) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                    isClickable = true
+                    isFocusable = true
+                    background = if (active) ThemeEngine.roundedBg(tc.primarySoft, dpF(99f)) else null
+                    val hP = dp(if (active && !isVerticalDock) 14f else 12f)
+                    val vP = dp(if (isVerticalDock) 10f else 0f)
+                    setPadding(hP, vP, hP, vP)
+                    setOnClickListener {
+                        ThemeEngine.animateSpringPop(this)
+                        switchTab(id)
+                    }
+                }
+                val icoBox = FrameLayout(this).apply {
+                    addView(ImageView(this@MainActivity).apply {
+                        setImageDrawable(AppIcons.create(this@MainActivity, icon, if (active) tc.primaryOnSoft else tc.textMuted, 20f))
+                    }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
+                    if (id == "library") {
+                        val badge = TextView(this@MainActivity).apply {
+                            text = routes.size.toString()
+                            setTextColor(tc.primaryFg); textSize = 9f; setTypeface(typeface, Typeface.BOLD)
+                            ThemeEngine.applyTabularNums(this)
+                            gravity = Gravity.CENTER
+                            background = ThemeEngine.roundedBg(tc.primary, dpF(99f))
+                            setPadding(dp(3.5f), 0, dp(3.5f), 0)
+                            minWidth = dp(15f)
+                        }
+                        addView(badge, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(15f), Gravity.TOP or Gravity.END))
+                    }
+                }
+                pillBtn.addView(icoBox, LinearLayout.LayoutParams(dp(28f), dp(28f)))
+                if (active && showLabels && !isVerticalDock) {
+                    pillBtn.addView(TextView(this).apply {
+                        text = Strings.t(key, lang)
+                        setTextColor(tc.primaryOnSoft)
+                        textSize = 12f * tc.textScaleMul
+                        setTypeface(typeface, Typeface.BOLD)
+                        maxLines = 1; isSingleLine = true
+                        setPadding(dp(6f), 0, 0, 0)
+                    })
+                }
+                val lp = if (isVerticalDock) {
+                    LinearLayout.LayoutParams(dp(48f), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2f); bottomMargin = dp(2f) }
+                } else {
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48f)).apply { marginEnd = dp(2f) }
+                }
+                bottomNavBar.addView(pillBtn, lp)
+                if (active) ThemeEngine.animateSpringPop(pillBtn)
+            }
+            return
+        }
 
         val iconDp = when (prefs.dockSize) {
             "small" -> 18f
@@ -463,12 +592,6 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             else -> 11.5f
         }
 
-        val tabs = listOf(
-            Triple("guide", "guide", "nav_guide"),
-            Triple("record", "record", "nav_record"),
-            Triple("library", "saved", "nav_saved"),
-            Triple("settings", "settings", "nav_settings")
-        )
         for ((id, icon, key) in tabs) {
             val active = activeTab == id
             val btn = LinearLayout(this).apply {
@@ -499,6 +622,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     setTextColor(tc.primaryFg)
                     textSize = 9.5f
                     setTypeface(typeface, Typeface.BOLD)
+                    ThemeEngine.applyTabularNums(this)
                     gravity = Gravity.CENTER
                     background = ThemeEngine.roundedBg(tc.primary, dpF(99f))
                     setPadding(dp(4f), 0, dp(4f), 0)
@@ -746,15 +870,34 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }
         titleBtn.addView(TextView(this).apply {
             text = "${route.building} · $span · ${Strings.formatEta(route, lang)}"
-            setTextColor(tc.textMuted); textSize = 11.5f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+            setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+            ThemeEngine.applyTabularNums(this)
             maxLines = 1
         })
         titleBtn.addView(TextView(this).apply {
             text = "${route.destination} ▾"
-            setTextColor(tc.text); textSize = 16f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+            setTextColor(tc.text); textSize = 16.5f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
             maxLines = 1
         })
         headerTop.addView(titleBtn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        // 1-Tap Glanceable Walk Mode toggle
+        headerTop.addView(FrameLayout(this).apply {
+            isClickable = true
+            background = ThemeEngine.rippleBg(
+                if (prefs.glanceableWalkMode) tc.primarySoft else tc.surfaceTonal,
+                dpF(99f),
+                if (tc.isDark) 0x22FFFFFF else 0x18000000
+            )
+            addView(ImageView(this@MainActivity).apply {
+                setImageDrawable(AppIcons.create(this@MainActivity, "eye", if (prefs.glanceableWalkMode) tc.primaryOnSoft else tc.textMuted, 19f))
+            }, FrameLayout.LayoutParams(dp(19f), dp(19f), Gravity.CENTER))
+            setOnClickListener {
+                ThemeEngine.animateSpringPop(this)
+                prefs.glanceableWalkMode = !prefs.glanceableWalkMode
+                db.savePrefs(prefs)
+                renderActiveTab()
+            }
+        }, LinearLayout.LayoutParams(dp(40f), dp(40f)).apply { marginEnd = dp(4f) })
         headerTop.addView(FrameLayout(this).apply {
             isClickable = true
             background = ThemeEngine.rippleBg(Color.TRANSPARENT, dpF(99f), if (tc.isDark) 0x22FFFFFF else 0x18000000)
@@ -916,37 +1059,47 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 return false
             }
         })
-        val heroCard = ThemeEngine.makeCard(this, tc, if (tc.layout == "map_first") 14f else 18f).apply {
+        val glance = prefs.glanceableWalkMode
+        val heroCardPad = when {
+            glance -> 24f
+            tc.layout == "map_first" -> 16f
+            tc.layout == "compact" -> 16f
+            else -> 24f // 3×8pt generous negative space
+        }
+        val heroCardRadius = if (tc.layout == "brutalist" || tc.layout == "compact") ThemeEngine.cardRadiusDp(tc) else 28f
+        val heroCard = ThemeEngine.makeCard(this, tc, heroCardPad, radiusOverrideDp = heroCardRadius).apply {
             if (tc.layout == "brutalist") {
-                background = ThemeEngine.makeCardBg(this@MainActivity, tc, accent)
+                background = ThemeEngine.makeCardBg(this@MainActivity, tc, accent, radiusOverrideDp = heroCardRadius)
             }
             setOnTouchListener { _, ev -> swipeDetector.onTouchEvent(ev) }
         }
         if (tc.layout == "brutalist") {
             heroCard.addView(View(this).apply {
                 background = ThemeEngine.roundedBg(accent, dpF(3f))
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(5f)).apply { bottomMargin = dp(10f) })
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(5f)).apply { bottomMargin = dp(12f) })
         }
         val topRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         topRow.addView(TextView(this).apply {
             text = Strings.tf("step_of", lang, guideStepIdx + 1, guided.size)
             setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+            ThemeEngine.applyTabularNums(this)
             maxLines = 1
         })
         topRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
 
-        // Compass Chip
+        // Compass Chip (Tabular Numerals)
         val compTv = ThemeEngine.makeChip(
             this,
             currentHeading?.let { "$it° ${Strings.headingCardinal(it, lang)}" } ?: "",
             tc.surfaceTonal, tc.text, tc
         ).apply {
+            ThemeEngine.applyTabularNums(this)
             visibility = if (prefs.compassEnabled && currentHeading != null) View.VISIBLE else View.GONE
         }
         guideCompassChipTv = compTv
-        topRow.addView(compTv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5f) })
+        topRow.addView(compTv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
 
-        // Live Steps Chip (clickable toggle)
+        // Live Steps Chip (Tabular Numerals, clickable toggle)
         val stepWalked = maxOf(0, pedGuideSteps - pedGuideStepStart)
         val liveStepsText = if (cur.stepsCount > 0) "$stepWalked/${cur.stepsCount} ${Strings.t("steps_word", lang)}" else "$pedGuideSteps ${Strings.t("steps_word", lang)}"
         val stChip = ThemeEngine.makeChip(
@@ -955,6 +1108,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             if (pedGuideRunning) tc.okOnSoft else tc.textMuted,
             tc
         ).apply {
+            ThemeEngine.applyTabularNums(this)
             setOnClickListener {
                 pedGuideRunning = !pedGuideRunning
                 syncSensors()
@@ -963,30 +1117,47 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             }
         }
         guideStepsChipTv = stChip
-        topRow.addView(stChip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5f) })
+        topRow.addView(stChip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
 
-        topRow.addView(ThemeEngine.makeChip(this, Strings.formatFloorShort(cur.floor, lang), tc.surfaceTonal, tc.text, tc))
+        topRow.addView(ThemeEngine.makeChip(this, Strings.formatFloorShort(cur.floor, lang), tc.surfaceTonal, tc.text, tc).apply {
+            ThemeEngine.applyTabularNums(this)
+        })
         heroCard.addView(topRow)
 
-        // Progress Bar
-        val progTrack = FrameLayout(this).apply { background = ThemeEngine.roundedBg(tc.surfaceTonal, dpF(99f)) }
-        val pct = if (guided.size > 1) guideStepIdx.toFloat() / (guided.size - 1) else 1f
-        val progFill = View(this).apply { background = ThemeEngine.roundedBg(accent, dpF(99f)) }
-        progTrack.addView(progFill, FrameLayout.LayoutParams(0, dp(4f)))
-        progTrack.post {
-            val w = (progTrack.width * pct).toInt().coerceAtLeast(dp(12f))
-            progFill.layoutParams = FrameLayout.LayoutParams(w, dp(4f))
+        // Material 3 Expressive Segmented Progress Track (6dp rounded segments)
+        if (guided.size in 2..16) {
+            val segRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (i in guided.indices) {
+                val seg = View(this).apply {
+                    background = ThemeEngine.roundedBg(if (i <= guideStepIdx) accent else tc.surfaceHigh, dpF(99f))
+                }
+                segRow.addView(seg, LinearLayout.LayoutParams(0, dp(6f), 1f).apply {
+                    if (i > 0) marginStart = dp(4f)
+                })
+            }
+            heroCard.addView(segRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(6f)).apply {
+                topMargin = dp(12f); bottomMargin = dp(16f)
+            })
+        } else {
+            val progTrack = FrameLayout(this).apply { background = ThemeEngine.roundedBg(tc.surfaceHigh, dpF(99f)) }
+            val pct = if (guided.size > 1) guideStepIdx.toFloat() / (guided.size - 1) else 1f
+            val progFill = View(this).apply { background = ThemeEngine.roundedBg(accent, dpF(99f)) }
+            progTrack.addView(progFill, FrameLayout.LayoutParams(0, dp(6f)))
+            progTrack.post {
+                val w = (progTrack.width * pct).toInt().coerceAtLeast(dp(16f))
+                progFill.layoutParams = FrameLayout.LayoutParams(w, dp(6f))
+            }
+            heroCard.addView(progTrack, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(6f)).apply {
+                topMargin = dp(12f); bottomMargin = dp(16f)
+            })
         }
-        heroCard.addView(progTrack, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(4f)).apply {
-            topMargin = dp(10f); bottomMargin = dp(14f)
-        })
 
         // Approaching Turn Alert Banner
         val turnThreshold = if (cur.stepsCount >= 4) maxOf(3, (cur.stepsCount * (prefs.turnAlertPct / 100f)).toInt()) else Int.MAX_VALUE
         val alertBanner = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = ThemeEngine.roundedBg(tc.warnSoft, dpF(12f))
+            background = ThemeEngine.roundedBg(tc.warnSoft, dpF(16f))
             setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
             visibility = if (stepWalked >= turnThreshold) View.VISIBLE else View.GONE
             addView(TextView(this@MainActivity).apply {
@@ -996,14 +1167,14 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }
         guideTurnAlertBox = alertBanner
         heroCard.addView(alertBanner, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            bottomMargin = dp(10f)
+            bottomMargin = dp(12f)
         })
 
         // Barometer Auto-Floor Confirmation Banner (for Elevator / Stairs / Escalator / Ramp steps)
         val gBaroBanner = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = ThemeEngine.roundedBg(tc.okSoft, dpF(12f))
+            background = ThemeEngine.roundedBg(tc.okSoft, dpF(16f))
             setPadding(dp(12f), dp(8f), dp(10f), dp(8f))
             visibility = if (guideBaroConfirmed) View.VISIBLE else View.GONE
             addView(TextView(this@MainActivity).apply {
@@ -1016,103 +1187,170 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }
         guideBaroBanner = gBaroBanner
         heroCard.addView(gBaroBanner, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            bottomMargin = dp(10f)
+            bottomMargin = dp(12f)
         })
 
-        // Hero Body (Icon + Title + Detail + Voice Audio + Landmark Photo)
-        val heroBody = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
+        // Hero Body (M3 Expressive Shape-Morphing Emblem + Display Typography + Voice Audio + Photo)
+        val isRtl = Strings.isRtl(lang)
         val (tileBg, tileFg) = toneColors(cur.tone)
+        val morphShape = ThemeEngine.shapeForStep(cur.type)
+        val emblemSize = if (glance) 80f else 64f
+        val emblemIconSize = if (glance) 38f else 30f
         val iconTile = FrameLayout(this).apply {
-            background = ThemeEngine.roundedBg(tileBg, dpF(18f))
+            background = ThemeEngine.makeExpressiveShapeBg(this@MainActivity, morphShape, tileBg)
             addView(ImageView(this@MainActivity).apply {
-                setImageDrawable(AppIcons.create(this@MainActivity, cur.type, tileFg, 28f))
-            }, FrameLayout.LayoutParams(dp(28f), dp(28f), Gravity.CENTER))
+                setImageDrawable(AppIcons.create(this@MainActivity, cur.type, tileFg, emblemIconSize))
+            }, FrameLayout.LayoutParams(dp(emblemIconSize), dp(emblemIconSize), Gravity.CENTER))
+            ThemeEngine.animateSpringPop(this)
         }
-        heroBody.addView(iconTile, LinearLayout.LayoutParams(dp(58f), dp(58f)).apply { marginEnd = dp(14f) })
 
-        val heroTextCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val badgesRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val badgesRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = if (glance) Gravity.CENTER_HORIZONTAL else Gravity.START
+        }
         badgesRow.addView(ThemeEngine.makeChip(this, cur.badge, tileBg, tileFg, tc))
         if (!cur.mirrorChip.isNullOrEmpty()) {
             badgesRow.addView(ThemeEngine.makeChip(this, cur.mirrorChip, tc.surfaceTonal, tc.textMuted, tc), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) })
         }
         if (cur.stepsCount > 0) {
-            badgesRow.addView(ThemeEngine.makeChip(this, "~${cur.stepsCount} ${Strings.t("steps_word", lang)}", tc.surfaceTonal, tc.text, tc), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) })
+            badgesRow.addView(ThemeEngine.makeChip(this, "~${cur.stepsCount} ${Strings.t("steps_word", lang)}", tc.surfaceTonal, tc.text, tc).apply {
+                ThemeEngine.applyTabularNums(this)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(6f) })
         }
-        heroTextCol.addView(badgesRow)
-        heroTextCol.addView(TextView(this).apply {
+
+        val heroTitleTv = TextView(this).apply {
             text = cur.title
-            setTextColor(tc.text); textSize = 20f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, dp(6f), 0, dp(4f))
-        })
-        if (cur.detail.isNotEmpty()) {
-            heroTextCol.addView(TextView(this).apply {
-                text = cur.detail
-                setTextColor(tc.textMuted); textSize = 14f * tc.textScaleMul
-            })
+            setTextColor(tc.text)
+            textSize = (if (glance) 30f else 24f) * tc.textScaleMul
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = if (glance) Gravity.CENTER_HORIZONTAL else Gravity.START
+            setPadding(0, dp(8f), 0, dp(4f))
         }
-        if (!cur.audioPath.isNullOrEmpty()) {
-            heroTextCol.addView(
-                ThemeEngine.makePillButton(this, Strings.t("play_voice_note", lang), tc.goSoft, tc.goOnSoft, tc, 36f, iconName = "play") {
-                    if (!media.playAudio(cur.audioPath)) toast(if (ar) "تعذر تشغيل الصوت" else "Could not play audio")
-                },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8f) }
-            )
-        }
-        heroBody.addView(heroTextCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val heroDetailTv = if (cur.detail.isNotEmpty()) TextView(this).apply {
+            text = cur.detail
+            setTextColor(tc.textMuted)
+            textSize = (if (glance) 15f else 14f) * tc.textScaleMul
+            gravity = if (glance) Gravity.CENTER_HORIZONTAL else Gravity.START
+        } else null
 
-        if (!cur.photoPath.isNullOrEmpty()) {
-            media.loadBitmap(cur.photoPath, 240)?.let { bmp ->
-                heroBody.addView(ImageView(this).apply {
-                    setImageBitmap(bmp)
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                    setOnClickListener { Dialogs.showPhotoLightbox(this@MainActivity, tc, lang, cur.photoPath, cur.title, media) }
-                }, LinearLayout.LayoutParams(dp(64f), dp(64f)).apply { marginStart = dp(10f) })
+        if (glance) {
+            val glanceCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, dp(8f), 0, dp(8f))
             }
-        }
-        heroCard.addView(heroBody)
+            glanceCol.addView(iconTile, LinearLayout.LayoutParams(dp(emblemSize), dp(emblemSize)).apply { bottomMargin = dp(16f) })
+            glanceCol.addView(badgesRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            glanceCol.addView(heroTitleTv, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            heroDetailTv?.let { glanceCol.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4f) }) }
+            if (!cur.audioPath.isNullOrEmpty()) {
+                glanceCol.addView(
+                    ThemeEngine.makePillButton(this, Strings.t("play_voice_note", lang), tc.goSoft, tc.goOnSoft, tc, 40f, iconName = "play") {
+                        if (!media.playAudio(cur.audioPath)) toast(if (ar) "تعذر تشغيل الصوت" else "Could not play audio")
+                    },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) }
+                )
+            }
+            if (!cur.photoPath.isNullOrEmpty()) {
+                media.loadBitmap(cur.photoPath, 420)?.let { bmp ->
+                    glanceCol.addView(ImageView(this).apply {
+                        setImageBitmap(bmp)
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setOnClickListener { Dialogs.showPhotoLightbox(this@MainActivity, tc, lang, cur.photoPath, cur.title, media) }
+                    }, LinearLayout.LayoutParams(dp(120f), dp(84f)).apply { topMargin = dp(12f) })
+                }
+            }
+            heroCard.addView(glanceCol)
+        } else {
+            val heroBody = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
+            heroBody.addView(iconTile, LinearLayout.LayoutParams(dp(emblemSize), dp(emblemSize)).apply { marginEnd = dp(16f) })
 
-        // Hero Controls (Prev, Voice Toggle, Next Step)
+            val heroTextCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            heroTextCol.addView(badgesRow)
+            heroTextCol.addView(heroTitleTv)
+            heroDetailTv?.let { heroTextCol.addView(it) }
+            if (!cur.audioPath.isNullOrEmpty()) {
+                heroTextCol.addView(
+                    ThemeEngine.makePillButton(this, Strings.t("play_voice_note", lang), tc.goSoft, tc.goOnSoft, tc, 36f, iconName = "play") {
+                        if (!media.playAudio(cur.audioPath)) toast(if (ar) "تعذر تشغيل الصوت" else "Could not play audio")
+                    },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8f) }
+                )
+            }
+            heroBody.addView(heroTextCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+            if (!cur.photoPath.isNullOrEmpty()) {
+                media.loadBitmap(cur.photoPath, 240)?.let { bmp ->
+                    heroBody.addView(ImageView(this).apply {
+                        setImageBitmap(bmp)
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setOnClickListener { Dialogs.showPhotoLightbox(this@MainActivity, tc, lang, cur.photoPath, cur.title, media) }
+                    }, LinearLayout.LayoutParams(dp(64f), dp(64f)).apply { marginStart = dp(12f) })
+                }
+            }
+            heroCard.addView(heroBody)
+        }
+
+        // One-Handed Thumb-Zone Controls (56dp Squircle Prev + 56dp M3E Split Button: Next Step | Speak)
         val ctrlRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val prevBtn = FrameLayout(this).apply {
-            background = ThemeEngine.rippleBg(tc.surfaceTonal, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x22000000)
+            background = ThemeEngine.makeExpressiveShapeBg(this@MainActivity, "squircle", tc.surfaceTonal)
             alpha = if (guideStepIdx == 0) 0.38f else 1f
             isEnabled = guideStepIdx > 0
             addView(ImageView(this@MainActivity).apply {
-                setImageDrawable(AppIcons.create(this@MainActivity, if (ar) "next" else "prev", tc.text, 20f))
-            }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
-            setOnClickListener { advanceGuideStep(-1) }
-        }
-        ctrlRow.addView(prevBtn, LinearLayout.LayoutParams(dp(48f), dp(48f)).apply { marginEnd = dp(8f) })
-
-        val voiceBtn = FrameLayout(this).apply {
-            background = ThemeEngine.rippleBg(if (prefs.voiceEnabled) tc.primarySoft else tc.surfaceTonal, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x22000000)
-            addView(ImageView(this@MainActivity).apply {
-                setImageDrawable(AppIcons.create(this@MainActivity, "speaker", if (prefs.voiceEnabled) tc.primaryOnSoft else tc.text, 20f))
-            }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
+                setImageDrawable(AppIcons.create(this@MainActivity, if (isRtl) "next" else "prev", tc.text, 22f))
+            }, FrameLayout.LayoutParams(dp(22f), dp(22f), Gravity.CENTER))
             setOnClickListener {
-                prefs.voiceEnabled = !prefs.voiceEnabled
-                db.savePrefs(prefs)
-                if (prefs.voiceEnabled) media.speak("${cur.title}. ${cur.detail}") else media.stopSpeaking()
-                renderActiveTab()
+                ThemeEngine.animateSpringPop(this)
+                advanceGuideStep(-1)
             }
         }
-        ctrlRow.addView(voiceBtn, LinearLayout.LayoutParams(dp(48f), dp(48f)).apply { marginEnd = dp(8f) })
+        ctrlRow.addView(prevBtn, LinearLayout.LayoutParams(dp(56f), dp(56f)).apply { marginEnd = dp(8f) })
 
         val isLast = guideStepIdx == guided.lastIndex
         val nextLbl = if (isLast) (if (guideMode == "go") Strings.t("arrived_exit", lang) else Strings.t("done", lang)) else Strings.t("next_step", lang)
-        ctrlRow.addView(
-            ThemeEngine.makePillButton(this, nextLbl, accent, accentFg, tc, 48f, iconName = if (isLast) "check" else (if (ar) "prev" else "next")) {
-                advanceGuideStep(1)
-            },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        val splitCta = ThemeEngine.makeSplitButton(
+            ctx = this,
+            label = nextLbl,
+            primaryIcon = if (isLast) "check" else (if (isRtl) "prev" else "next"),
+            secondaryIcon = "speaker",
+            bg = accent,
+            fg = accentFg,
+            tc = tc,
+            isRtl = isRtl,
+            heightDp = ThemeEngine.H_CTA,
+            onPrimaryClick = { advanceGuideStep(1) },
+            onSecondaryClick = {
+                prefs.voiceEnabled = !prefs.voiceEnabled
+                db.savePrefs(prefs)
+                if (prefs.voiceEnabled) media.speak("${cur.title}. ${cur.detail}") else media.stopSpeaking()
+                toast(if (prefs.voiceEnabled) Strings.t("set_voice", lang) + " ✓" else Strings.t("set_voice", lang) + " ✕")
+                renderActiveTab()
+            }
         )
-        heroCard.addView(ctrlRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16f) })
+        ctrlRow.addView(splitCta, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        heroCard.addView(ctrlRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(20f) })
 
-        // Quick Guide Tools Row: "Where Am I?" + "+ Quick Note"
+        if (glance) {
+            root.addView(heroCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16f) })
+            root.addView(
+                ThemeEngine.makePillButton(this, Strings.t("glanceable_short", lang) + " · " + Strings.t("where_am_i", lang), tc.surfaceTonal, tc.textMuted, tc, 40f, iconName = "eye") {
+                    prefs.glanceableWalkMode = false
+                    db.savePrefs(prefs)
+                    renderActiveTab()
+                },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    topMargin = dp(16f)
+                }
+            )
+            return scroll
+        }
+
+        // Quick Guide Tools Row: "Where Am I?" + "+ Quick Note" (40dp concentric pills)
         val utilRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         utilRow.addView(
-            ThemeEngine.makePillButton(this, Strings.t("where_am_i", lang), tc.surfaceTonal, tc.text, tc, 36f, iconName = "target") {
+            ThemeEngine.makePillButton(this, Strings.t("where_am_i", lang), tc.surfaceTonal, tc.text, tc, 40f, iconName = "target") {
                 Dialogs.showWhereAmI(this, tc, lang, guided, guideStepIdx) { jumpedIdx ->
                     guideStepIdx = jumpedIdx
                     selectedMapFloor = null
@@ -1127,14 +1365,14 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         )
         if (cur.sourceStepIndex in route.steps.indices) {
             utilRow.addView(
-                ThemeEngine.makePillButton(this, Strings.t("quick_note_now", lang), tc.primarySoft, tc.primaryOnSoft, tc, 36f) {
+                ThemeEngine.makePillButton(this, Strings.t("quick_note_now", lang), tc.primarySoft, tc.primaryOnSoft, tc, 40f) {
                     openQuickMidWalkNote(route, cur.sourceStepIndex)
                 },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) }
             )
         }
-        heroCard.addView(utilRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
-        root.addView(heroCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) })
+        heroCard.addView(utilRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) })
+        root.addView(heroCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16f) })
 
         // 2.5 Visual Photo Breadcrumb Strip (all photos along this route in Exit/Go order!)
         val photoItems = guided.mapIndexedNotNull { idx, st ->
@@ -1572,6 +1810,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         val segTv = TextView(this).apply {
             text = pedRecSegment.toString()
             setTextColor(tc.text); textSize = 19f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+            ThemeEngine.applyTabularNums(this)
         }
         recSegNumTv = segTv
         segLine.addView(segTv)
@@ -1585,6 +1824,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         val totTv = TextView(this).apply {
             text = "${Strings.t("total_word", lang)}: ${getRecTotalSteps()} · "
             setTextColor(tc.textMuted); textSize = 11.5f * tc.textScaleMul
+            ThemeEngine.applyTabularNums(this)
         }
         recTotalTv = totTv
         val srcTv = TextView(this).apply {
@@ -1675,13 +1915,14 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         })
         root.addView(baroBox, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
 
-        // Fast Capture Bar (v3.2.0): Uniform 44dp single-line Instant Snap + Hold-to-Talk + AR/EN STT
+        // Fast Capture Bar (v3.6.0 M3E): 48dp height (6×8pt) + Concentric Radii (R_in = R_out - 8dp)
         val fastCard = ThemeEngine.makeCard(this, tc, 8f)
+        val fastInnerR = dpF(ThemeEngine.concentricRadiusDp(ThemeEngine.cardRadiusDp(tc), 8f))
         val fastRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val barBtnH = dp(44f)
+        val barBtnH = dp(ThemeEngine.H_BTN)
         val fastRipple = if (tc.isDark) 0x33FFFFFF else 0x22000000
 
         fun makeFastPill(
@@ -1706,7 +1947,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 gravity = Gravity.CENTER
                 isClickable = true
                 isFocusable = true
-                background = ThemeEngine.rippleBg(bg, dpF(99f), fastRipple)
+                background = ThemeEngine.rippleBg(bg, fastInnerR, fastRipple)
                 setPadding(dp(10f), 0, dp(10f), 0)
                 if (iconName != null) {
                     val iv = ImageView(this@MainActivity).apply {
@@ -2203,6 +2444,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                         col.addView(TextView(this).apply {
                             text = "${Strings.formatFloorShort(r.startFloor, lang)} → ${Strings.formatFloorShort(r.endFloor(), lang)} · ${Strings.formatEta(r, lang)} · ${r.entrance}"
                             setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; setPadding(0, dp(3f), 0, 0)
+                            ThemeEngine.applyTabularNums(this)
                         })
                         val badges = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6f), 0, 0) }
                         if (r.category != "general") {
@@ -2241,44 +2483,45 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                         card.addView(top)
 
                         val acts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10f), 0, 0) }
-                        acts.addView(ThemeEngine.makePillButton(this, Strings.t("exit_path", lang), tc.primarySoft, tc.primaryOnSoft, tc, 38f) {
+                        acts.addView(ThemeEngine.makePillButton(this, Strings.t("exit_path", lang), tc.primarySoft, tc.primaryOnSoft, tc, 40f) {
                             launchRoute(r, "exit")
                         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                        acts.addView(ThemeEngine.makePillButton(this, Strings.t("go_path", lang), tc.goSoft, tc.goOnSoft, tc, 38f) {
+                        acts.addView(ThemeEngine.makePillButton(this, Strings.t("go_path", lang), tc.goSoft, tc.goOnSoft, tc, 40f) {
                             launchRoute(r, "go")
                         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) })
                         card.addView(acts)
-                        listContainer.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10f) })
+                        listContainer.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12f) })
                     }
                 }
             }
         }
 
-        // Toolbar (Search + QR Scan + Parking + Menu)
+        // Toolbar (M3E 56dp Borderless L2 Search Bar + 48dp Tonal Action Buttons)
         val tb = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val search = Dialogs.makeInput(this, tc, Strings.t("search_ph", lang), libraryQuery).apply {
-            background = ThemeEngine.roundedBg(tc.surface, dpF(99f), tc.outline, dp(1f))
-            setPadding(dp(16f), dp(10f), dp(16f), dp(10f))
+            background = ThemeEngine.roundedBg(tc.surfaceTonal, dpF(99f))
+            setPadding(dp(20f), dp(12f), dp(20f), dp(12f))
             addTextChangedListener(simpleWatcher { libraryQuery = it; populateList() })
         }
-        tb.addView(search, LinearLayout.LayoutParams(0, dp(46f), 1f))
+        tb.addView(search, LinearLayout.LayoutParams(0, dp(ThemeEngine.H_CTA), 1f))
         tb.addView(FrameLayout(this).apply {
             isClickable = true
             background = ThemeEngine.rippleBg(tc.surfaceTonal, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x22000000)
             addView(ImageView(this@MainActivity).apply { setImageDrawable(AppIcons.create(this@MainActivity, "qr", tc.text, 20f)) }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
-            setOnClickListener { onScanQrCamera() }
-        }, LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginStart = dp(6f) })
+            setOnClickListener { ThemeEngine.animateSpringPop(this); onScanQrCamera() }
+        }, LinearLayout.LayoutParams(dp(ThemeEngine.H_BTN), dp(ThemeEngine.H_BTN)).apply { marginStart = dp(8f) })
         tb.addView(FrameLayout(this).apply {
             isClickable = true
             background = ThemeEngine.rippleBg(tc.surfaceTonal, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x22000000)
             addView(ImageView(this@MainActivity).apply { setImageDrawable(AppIcons.create(this@MainActivity, "parking", tc.text, 20f)) }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
-            setOnClickListener { openParkingSheet() }
-        }, LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginStart = dp(6f) })
+            setOnClickListener { ThemeEngine.animateSpringPop(this); openParkingSheet() }
+        }, LinearLayout.LayoutParams(dp(ThemeEngine.H_BTN), dp(ThemeEngine.H_BTN)).apply { marginStart = dp(8f) })
         tb.addView(FrameLayout(this).apply {
             isClickable = true
             background = ThemeEngine.rippleBg(tc.surfaceTonal, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x22000000)
             addView(ImageView(this@MainActivity).apply { setImageDrawable(AppIcons.create(this@MainActivity, "menu", tc.text, 20f)) }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
             setOnClickListener {
+                ThemeEngine.animateSpringPop(this)
                 Dialogs.showActionSheet(this@MainActivity, tc, lang, Strings.t("nav_saved", lang), listOf(
                     Dialogs.ActionItem(if (ar) "مسار مبنى جديد" else "New Building Route") { resetDraft(); switchTab("record") },
                     Dialogs.ActionItem(Strings.t("park_sheet_title", lang)) { openParkingSheet() },
@@ -2289,11 +2532,11 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     Dialogs.ActionItem(Strings.t("nav_settings", lang)) { switchTab("settings") }
                 ))
             }
-        }, LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginStart = dp(6f) })
+        }, LinearLayout.LayoutParams(dp(ThemeEngine.H_BTN), dp(ThemeEngine.H_BTN)).apply { marginStart = dp(8f) })
         outer.addView(tb)
 
-        // Category, Favorites & Step-Free Accessibility Filter Strip
-        val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10f), 0, dp(4f)) }
+        // Category, Favorites & Step-Free Accessibility Filter Strip (32dp 4×8pt Chips)
+        val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(12f), 0, dp(4f)) }
         fun renderFilters() {
             filterRow.removeAllViews()
             val chips = listOf(
@@ -2305,16 +2548,17 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 val act = libraryFilter == id
                 filterRow.addView(TextView(this).apply {
                     text = lbl
+                    gravity = Gravity.CENTER
                     setTextColor(if (act) tc.primaryFg else tc.textMuted)
                     textSize = 12f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
                     background = ThemeEngine.roundedBg(if (act) tc.primary else tc.surfaceTonal, dpF(99f))
-                    setPadding(dp(12f), dp(6f), dp(12f), dp(6f))
+                    setPadding(dp(14f), 0, dp(14f), 0)
                     setOnClickListener {
                         libraryFilter = id
                         renderFilters()
                         populateList()
                     }
-                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ThemeEngine.H_CHIP)).apply { marginEnd = dp(8f) })
             }
         }
         renderFilters()

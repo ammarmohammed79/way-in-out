@@ -264,5 +264,12 @@
   "exit_short": "خروج",
   "go_short": "ذهاب",
   "step_of": "الخطوة {0} من {1}",
-  "storage_clean": "التخزين نظيف — لا توجد ملفات يتيمة"
+  "storage_clean": "التخزين نظيف — لا توجد ملفات يتيمة",
+  "dock_style_expressive": "M3 إكسبريسيف + FAB",
+  "dynamic_color_title": "ألوان خلفية الهاتف (Material You)",
+  "dynamic_color_sub": "اشتقاق نظام ألوان صلب وتدرّج أسطح تلقائياً من خلفية جهازك (أندرويد 12+)",
+  "dynamic_color_unavail": "يتطلب أندرويد 12 أو أحدث",
+  "set_glanceable": "وضع القراءة السريعة أثناء المشي",
+  "set_glanceable_sub": "تضخيم سهم الانعطاف والخطوة لـ 30sp في منطقة الإبهام لقراءة فورية بنصف ثانية",
+  "glanceable_short": "تركيز"
 }

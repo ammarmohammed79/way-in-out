@@ -236,7 +236,8 @@ data class AppPrefs(
     var dockShape: String = "pill", // "pill" | "rounded" | "compact"
     var dockPosition: String = "bottom", // "bottom" | "top" | "left" | "right"
     var dockSize: String = "medium", // "small" | "medium" | "large"
-    var appLayout: String = "classic" // "classic" | "bento" | "glass" | "map_first" | "compact" | "brutalist"
+    var appLayout: String = "classic", // "classic" | "bento" | "glass" | "map_first" | "compact" | "brutalist"
+    var glanceableWalkMode: Boolean = false
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("themeMode", themeMode)
@@ -263,6 +264,7 @@ data class AppPrefs(
         put("dockShape", dockShape)
         put("dockPosition", dockPosition)
         put("dockSize", dockSize)
+        put("glanceableWalkMode", glanceableWalkMode)
     }
 
     fun applyFromJson(o: JSONObject, langOverride: String? = null, sensOverride: String? = null) {
@@ -285,11 +287,12 @@ data class AppPrefs(
         if (o.has("autoPlayVoiceNotes")) autoPlayVoiceNotes = o.optBoolean("autoPlayVoiceNotes", false)
         if (o.has("volumeKeysMode")) volumeKeysMode = o.optBoolean("volumeKeysMode", false)
         if (o.has("autoAdvanceGuide")) autoAdvanceGuide = o.optBoolean("autoAdvanceGuide", false)
-        o.optString("dockStyle", "").takeIf { it in setOf("liquid", "floating", "classic") }?.let { dockStyle = it }
+        o.optString("dockStyle", "").takeIf { it in setOf("expressive", "liquid", "floating", "classic") }?.let { dockStyle = it }
         if (o.has("dockShowLabels")) dockShowLabels = o.optBoolean("dockShowLabels", true)
         o.optString("dockShape", "").takeIf { it in setOf("pill", "rounded", "compact") }?.let { dockShape = it }
         o.optString("dockPosition", "").takeIf { it in setOf("bottom", "top", "left", "right") }?.let { dockPosition = it }
         o.optString("dockSize", "").takeIf { it in setOf("small", "medium", "large") }?.let { dockSize = it }
+        if (o.has("glanceableWalkMode")) glanceableWalkMode = o.optBoolean("glanceableWalkMode", false)
         if (langOverride != null && langOverride in Strings.LANGUAGE_CODES) lang = langOverride
         if (sensOverride in setOf("low", "normal", "high") && sensOverride != null) sensitivity = sensOverride
     }
