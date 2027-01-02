@@ -795,7 +795,7 @@ object SettingsScreen {
         val (appVerName, appVerCode) = try {
             @Suppress("DEPRECATION")
             val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
-            val vName = pi.versionName ?: "3.6.1"
+            val vName = pi.versionName ?: "3.6.2"
             val vCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 pi.longVersionCode
             } else {
@@ -804,7 +804,7 @@ object SettingsScreen {
             }
             vName to vCode
         } catch (_: Exception) {
-            "3.6.1" to 17L
+            "3.6.2" to 18L
         }
 
         val aboutRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }

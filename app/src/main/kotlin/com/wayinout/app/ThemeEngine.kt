@@ -994,6 +994,59 @@ object ThemeEngine {
         maxLines = 1
     }
 
+    /**
+     * Crisp Material 3 Outlined monochrome icon + label pill chip (replaces all colored Unicode emojis).
+     */
+    fun makeIconChip(
+        ctx: Context,
+        iconName: String,
+        text: String,
+        bg: Int,
+        fg: Int,
+        tc: ThemeColors,
+        iconSizeDp: Float = 14f,
+        iconTint: Int = fg
+    ): LinearLayout = LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        background = roundedBg(bg, dpF(ctx, if (tc.layout == "brutalist" || tc.layout == "compact") 7f else 99f))
+        val hPad = if (text.isEmpty()) dp(ctx, 9f) else dp(ctx, 11f)
+        setPadding(hPad, dp(ctx, 4f), hPad, dp(ctx, 4f))
+        addView(android.widget.ImageView(ctx).apply {
+            setImageDrawable(AppIcons.create(ctx, iconName, iconTint, iconSizeDp))
+        }, LinearLayout.LayoutParams(dp(ctx, iconSizeDp), dp(ctx, iconSizeDp)).apply {
+            if (text.isNotEmpty()) marginEnd = dp(ctx, 5f)
+        })
+        if (text.isNotEmpty()) {
+            addView(TextView(ctx).apply {
+                this.text = text
+                setTextColor(fg)
+                textSize = 12f * tc.textScaleMul
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                maxLines = 1
+            })
+        }
+    }
+
+    /**
+     * Rounded-square ImageView for captured building & step photos (clean clipped corners, Center-Crop).
+     */
+    fun makeRoundedPhotoView(
+        ctx: Context,
+        bmp: android.graphics.Bitmap,
+        cornerDp: Float = 10f
+    ): android.widget.ImageView = android.widget.ImageView(ctx).apply {
+        setImageBitmap(bmp)
+        scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+        val rPx = dpF(ctx, cornerDp)
+        outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, rPx)
+            }
+        }
+        clipToOutline = true
+    }
+
     fun makePillButton(
         ctx: Context,
         label: String,
@@ -1256,10 +1309,42 @@ object AppIcons {
                         lineTo(6.1f, 20.6f); lineTo(7.4f, 14f); lineTo(2.5f, 9.4f)
                         lineTo(9.1f, 8.6f); close()
                     }
-                    "bolt" -> canvas.drawPath(Path().apply {
-                        moveTo(13f, 2f); lineTo(4.5f, 13.5f); lineTo(11.5f, 13.5f)
-                        lineTo(10.5f, 22f); lineTo(19.5f, 10.5f); lineTo(12.5f, 10.5f); close()
-                    }, fill)
+                    "bolt" -> path {
+                        moveTo(13f, 2.5f); lineTo(5f, 13.5f); lineTo(11.5f, 13.5f)
+                        lineTo(10.5f, 21.5f); lineTo(19f, 10.5f); lineTo(12.5f, 10.5f); close()
+                    }
+                    "accessible" -> {
+                        canvas.drawCircle(12f, 4.5f, 2f, paint)
+                        path {
+                            moveTo(12f, 8.5f); lineTo(12f, 13.5f); lineTo(16.8f, 13.5f); lineTo(18.5f, 19f)
+                            moveTo(12f, 10.5f); lineTo(16.5f, 10.5f)
+                            addArc(RectF(5f, 11.5f, 14.5f, 21f), 75f, 240f)
+                        }
+                    }
+                    "note" -> path {
+                        moveTo(5f, 3.5f); lineTo(15f, 3.5f); lineTo(19.5f, 8f); lineTo(19.5f, 20.5f); lineTo(5f, 20.5f); close()
+                        moveTo(14.5f, 3.5f); lineTo(14.5f, 8.5f); lineTo(19.5f, 8.5f)
+                        moveTo(8.5f, 12.5f); lineTo(15.5f, 12.5f)
+                        moveTo(8.5f, 16f); lineTo(13.5f, 16f)
+                    }
+                    "compass" -> {
+                        canvas.drawCircle(12f, 12f, 9f, paint)
+                        path { moveTo(15.8f, 8.2f); lineTo(13.5f, 13.5f); lineTo(8.2f, 15.8f); lineTo(10.5f, 10.5f); close() }
+                    }
+                    "warning" -> {
+                        path {
+                            moveTo(12f, 3.5f); lineTo(21f, 19.5f); lineTo(3f, 19.5f); close()
+                            moveTo(12f, 9.5f); lineTo(12f, 14f)
+                        }
+                        canvas.drawCircle(12f, 16.8f, 1f, fill)
+                    }
+                    "archive" -> {
+                        canvas.drawRoundRect(RectF(3f, 4f, 21f, 8.5f), 1.5f, 1.5f, paint)
+                        path {
+                            moveTo(5f, 8.5f); lineTo(5f, 19.5f); lineTo(19f, 19.5f); lineTo(19f, 8.5f)
+                            moveTo(9.5f, 13f); lineTo(14.5f, 13f)
+                        }
+                    }
                     "target" -> {
                         canvas.drawCircle(12f, 12f, 7.5f, paint)
                         canvas.drawCircle(12f, 12f, 2.5f, fill)
@@ -1298,14 +1383,14 @@ object AppIcons {
                             moveTo(2.5f, 12f); quadTo(12f, 4f, 21.5f, 12f)
                             quadTo(12f, 20f, 2.5f, 12f)
                         }
-                        canvas.drawCircle(12f, 12f, 3f, fill)
+                        canvas.drawCircle(12f, 12f, 3f, paint)
                     }
-                    "sparkle" -> canvas.drawPath(Path().apply {
-                        moveTo(12f, 2.5f); quadTo(12f, 12f, 21.5f, 12f)
-                        quadTo(12f, 12f, 12f, 21.5f)
-                        quadTo(12f, 12f, 2.5f, 12f)
-                        quadTo(12f, 12f, 12f, 2.5f); close()
-                    }, fill)
+                    "sparkle" -> path {
+                        moveTo(12f, 3f); quadTo(12f, 12f, 21f, 12f)
+                        quadTo(12f, 12f, 12f, 21f)
+                        quadTo(12f, 12f, 3f, 12f)
+                        quadTo(12f, 12f, 12f, 3f); close()
+                    }
                     else -> {
                         canvas.drawCircle(12f, 12f, 8.5f, paint)
                         canvas.drawPath(Path().apply { moveTo(10f, 8f); lineTo(16f, 12f); lineTo(10f, 16f); close() }, fill)

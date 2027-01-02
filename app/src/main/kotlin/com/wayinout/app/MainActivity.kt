@@ -862,9 +862,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         val headerTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         if (!route.buildingPhotoPath.isNullOrEmpty()) {
             media.loadBitmap(route.buildingPhotoPath, 200)?.let { bmp ->
-                headerTop.addView(ImageView(this).apply {
-                    setImageBitmap(bmp)
-                    scaleType = ImageView.ScaleType.CENTER_CROP
+                headerTop.addView(ThemeEngine.makeRoundedPhotoView(this, bmp, 12f).apply {
                     setOnClickListener { Dialogs.showPhotoLightbox(this@MainActivity, tc, lang, route.buildingPhotoPath, route.building, media) }
                 }, LinearLayout.LayoutParams(dp(42f), dp(42f)).apply { marginEnd = dp(10f) })
             }
@@ -1007,12 +1005,15 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val cockpitMap = FloorMapView(this)
             activeMapView = cockpitMap
-            cTop.addView(ThemeEngine.makeChip(
+            cTop.addView(ThemeEngine.makeIconChip(
                 this,
-                "🧭 ${Strings.t(if (mapHeadingUp) "map_heading_up" else "map_north_up", lang)}",
+                "compass",
+                Strings.t(if (mapHeadingUp) "map_heading_up" else "map_north_up", lang),
                 if (mapHeadingUp) tc.primarySoft else tc.surfaceTonal,
                 if (mapHeadingUp) tc.primaryOnSoft else tc.text,
-                tc
+                tc,
+                14f,
+                tc.text
             ).apply {
                 setOnClickListener {
                     mapHeadingUp = !mapHeadingUp
@@ -1179,8 +1180,11 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             background = ThemeEngine.roundedBg(tc.warnSoft, dpF(16f))
             setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
             visibility = if (stepWalked >= turnThreshold) View.VISIBLE else View.GONE
+            addView(ImageView(this@MainActivity).apply {
+                setImageDrawable(AppIcons.create(this@MainActivity, "warning", tc.warnOnSoft, 16f))
+            }, LinearLayout.LayoutParams(dp(16f), dp(16f)).apply { marginEnd = dp(8f) })
             addView(TextView(this@MainActivity).apply {
-                text = "⚠  ${Strings.t("approaching_turn", lang)}"
+                text = Strings.t("approaching_turn", lang)
                 setTextColor(tc.warnOnSoft); textSize = 13f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
             })
         }
@@ -1272,9 +1276,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             }
             if (!cur.photoPath.isNullOrEmpty()) {
                 media.loadBitmap(cur.photoPath, 420)?.let { bmp ->
-                    glanceCol.addView(ImageView(this).apply {
-                        setImageBitmap(bmp)
-                        scaleType = ImageView.ScaleType.CENTER_CROP
+                    glanceCol.addView(ThemeEngine.makeRoundedPhotoView(this, bmp, 14f).apply {
                         setOnClickListener { Dialogs.showPhotoLightbox(this@MainActivity, tc, lang, cur.photoPath, cur.title, media) }
                     }, LinearLayout.LayoutParams(dp(120f), dp(84f)).apply { topMargin = dp(12f) })
                 }
@@ -1300,9 +1302,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
 
             if (!cur.photoPath.isNullOrEmpty()) {
                 media.loadBitmap(cur.photoPath, 240)?.let { bmp ->
-                    heroBody.addView(ImageView(this).apply {
-                        setImageBitmap(bmp)
-                        scaleType = ImageView.ScaleType.CENTER_CROP
+                    heroBody.addView(ThemeEngine.makeRoundedPhotoView(this, bmp, 14f).apply {
                         setOnClickListener { Dialogs.showPhotoLightbox(this@MainActivity, tc, lang, cur.photoPath, cur.title, media) }
                     }, LinearLayout.LayoutParams(dp(64f), dp(64f)).apply { marginStart = dp(12f) })
                 }
@@ -1393,16 +1393,22 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         heroCard.addView(utilRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) })
         root.addView(heroCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16f) })
 
-        // Saved Route Note Banner OR End-of-Tour Add Note Prompt
+        // Saved Route Note Banner OR End-of-Tour Add Note Prompt (M3 Outlined note icon)
         if (route.routeNote.isNotBlank() || isLast) {
             val noteCard = ThemeEngine.makeCard(this, tc, 14f).apply {
                 isClickable = true
                 setOnClickListener { openRouteNoteEditor(route) }
             }
             val nRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            nRow.addView(FrameLayout(this).apply {
+                background = ThemeEngine.roundedBg(tc.surfaceTonal, dpF(12f))
+                addView(ImageView(this@MainActivity).apply {
+                    setImageDrawable(AppIcons.create(this@MainActivity, "note", tc.text, 18f))
+                }, FrameLayout.LayoutParams(dp(18f), dp(18f), Gravity.CENTER))
+            }, LinearLayout.LayoutParams(dp(36f), dp(36f)).apply { marginEnd = dp(10f) })
             val nCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             nCol.addView(TextView(this).apply {
-                text = if (route.routeNote.isNotBlank()) "📝 ${Strings.t("edit_route_note", lang)}" else "📝 ${Strings.t("add_note", lang)}"
+                text = if (route.routeNote.isNotBlank()) Strings.t("edit_route_note", lang) else Strings.t("add_note", lang)
                 setTextColor(tc.text); textSize = 13.5f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
             })
             nCol.addView(TextView(this).apply {
@@ -1455,10 +1461,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                         true
                     }
                 }
-                cell.addView(ImageView(this).apply {
-                    setImageBitmap(bmp)
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                }, FrameLayout.LayoutParams(dp(64f), dp(64f)))
+                cell.addView(ThemeEngine.makeRoundedPhotoView(this, bmp, 10f), FrameLayout.LayoutParams(dp(64f), dp(64f)))
                 cell.addView(TextView(this).apply {
                     text = "${idx + 1}"
                     setTextColor(Color.WHITE); textSize = 10f; setTypeface(typeface, Typeface.BOLD)
@@ -1526,7 +1529,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     row.addView(dot, LinearLayout.LayoutParams(dp(28f), dp(28f)).apply { marginEnd = dp(10f) })
                     val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                     col.addView(TextView(this).apply {
-                        text = st.title + (if (!st.audioPath.isNullOrEmpty()) " 🎙" else "") + (if (!st.photoPath.isNullOrEmpty()) " 📷" else "")
+                        text = st.title
                         setTextColor(if (isDone) tc.textMuted else tc.text)
                         textSize = 13.5f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
                         maxLines = 1
@@ -1536,6 +1539,16 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                         setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; maxLines = 1
                     })
                     row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    if (!st.audioPath.isNullOrEmpty()) {
+                        row.addView(ImageView(this).apply {
+                            setImageDrawable(AppIcons.create(this@MainActivity, "mic", tc.textMuted, 14f))
+                        }, LinearLayout.LayoutParams(dp(14f), dp(14f)).apply { marginStart = dp(6f) })
+                    }
+                    if (!st.photoPath.isNullOrEmpty()) {
+                        row.addView(ImageView(this).apply {
+                            setImageDrawable(AppIcons.create(this@MainActivity, "camera", tc.textMuted, 14f))
+                        }, LinearLayout.LayoutParams(dp(14f), dp(14f)).apply { marginStart = dp(6f) })
+                    }
                     row.addView(TextView(this).apply {
                         text = Strings.formatFloorShort(st.floor, lang)
                         setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
@@ -1568,12 +1581,15 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                     setPadding(0, dp(8f), 0, 0)
                 }
-                mapCtrl.addView(ThemeEngine.makeChip(
+                mapCtrl.addView(ThemeEngine.makeIconChip(
                     this,
-                    "🧭 ${Strings.t(if (mapHeadingUp) "map_heading_up" else "map_north_up", lang)}",
+                    "compass",
+                    Strings.t(if (mapHeadingUp) "map_heading_up" else "map_north_up", lang),
                     if (mapHeadingUp) tc.primarySoft else tc.surfaceTonal,
                     if (mapHeadingUp) tc.primaryOnSoft else tc.text,
-                    tc
+                    tc,
+                    14f,
+                    tc.text
                 ).apply {
                     setOnClickListener {
                         mapHeadingUp = !mapHeadingUp
@@ -1743,9 +1759,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 card.addView(bpRow)
             } else {
                 media.loadBitmap(draftBuildingPhoto, 640)?.let { bmp ->
-                    card.addView(ImageView(this).apply {
-                        setImageBitmap(bmp); scaleType = ImageView.ScaleType.CENTER_CROP
-                    }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(130f)).apply { bottomMargin = dp(8f) })
+                    card.addView(ThemeEngine.makeRoundedPhotoView(this, bmp, 14f), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(130f)).apply { bottomMargin = dp(8f) })
                 }
                 val bpBtns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 bpBtns.addView(ThemeEngine.makePillButton(this, Strings.t("retake_photo", lang), tc.surfaceTonal, tc.text, tc, 36f) {
@@ -2072,12 +2086,15 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         padHead.addView(TextView(this).apply {
             text = Strings.t("tap_as_you_walk", lang); setTextColor(tc.text); textSize = 14.5f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        padHead.addView(ThemeEngine.makeChip(
+        padHead.addView(ThemeEngine.makeIconChip(
             this,
-            "⚡ ${Strings.t(if (oneTapFast) "onetap_on" else "onetap_off", lang)}",
+            "bolt",
+            Strings.t(if (oneTapFast) "onetap_on" else "onetap_off", lang),
             if (oneTapFast) tc.primarySoft else tc.surfaceTonal,
             if (oneTapFast) tc.primaryOnSoft else tc.text,
-            tc
+            tc,
+            14f,
+            tc.text
         ).apply {
             setOnClickListener {
                 oneTapFast = !oneTapFast
@@ -2202,7 +2219,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     }, LinearLayout.LayoutParams(dp(26f), dp(26f)).apply { marginEnd = dp(10f) })
                     val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                     col.addView(TextView(this).apply {
-                        text = info.title + (if (!s.audioPath.isNullOrEmpty()) " 🎙" else "") + (if (!s.photoPath.isNullOrEmpty()) " 📷" else "")
+                        text = info.title
                         setTextColor(tc.text); textSize = 13f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD); maxLines = 1
                     })
                     col.addView(TextView(this).apply {
@@ -2210,6 +2227,16 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                         setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; maxLines = 1
                     })
                     row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    if (!s.audioPath.isNullOrEmpty()) {
+                        row.addView(ImageView(this).apply {
+                            setImageDrawable(AppIcons.create(this@MainActivity, "mic", tc.textMuted, 14f))
+                        }, LinearLayout.LayoutParams(dp(14f), dp(14f)).apply { marginEnd = dp(4f) })
+                    }
+                    if (!s.photoPath.isNullOrEmpty()) {
+                        row.addView(ImageView(this).apply {
+                            setImageDrawable(AppIcons.create(this@MainActivity, "camera", tc.textMuted, 14f))
+                        }, LinearLayout.LayoutParams(dp(14f), dp(14f)).apply { marginEnd = dp(4f) })
+                    }
                     // Move Up / Down reorder buttons
                     if (idx > 0) {
                         row.addView(TextView(this).apply {
@@ -2255,12 +2282,15 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            mapTools.addView(ThemeEngine.makeChip(
+            mapTools.addView(ThemeEngine.makeIconChip(
                 this,
-                "🧭 ${Strings.t(if (mapHeadingUp) "map_heading_up" else "map_north_up", lang)}",
+                "compass",
+                Strings.t(if (mapHeadingUp) "map_heading_up" else "map_north_up", lang),
                 if (mapHeadingUp) tc.primarySoft else tc.surfaceTonal,
                 if (mapHeadingUp) tc.primaryOnSoft else tc.text,
-                tc
+                tc,
+                14f,
+                tc.text
             ).apply {
                 setOnClickListener {
                     mapHeadingUp = !mapHeadingUp
@@ -2366,10 +2396,9 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 val bPhoto = list.firstNotNullOfOrNull { it.buildingPhotoPath }
                 if (bPhoto != null) {
                     media.loadBitmap(bPhoto, 160)?.let { bmp ->
-                        bHead.addView(ImageView(this).apply {
-                            setImageBitmap(bmp); scaleType = ImageView.ScaleType.CENTER_CROP
+                        bHead.addView(ThemeEngine.makeRoundedPhotoView(this, bmp, 10f).apply {
                             setOnClickListener { Dialogs.showPhotoLightbox(this@MainActivity, tc, lang, bPhoto, bName, media) }
-                        }, LinearLayout.LayoutParams(dp(28f), dp(28f)).apply { marginEnd = dp(8f) })
+                        }, LinearLayout.LayoutParams(dp(34f), dp(34f)).apply { marginEnd = dp(10f) })
                     }
                 } else {
                     bHead.addView(ImageView(this).apply {
@@ -2437,9 +2466,9 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                         ThemeEngine.applyTabularNums(this)
                     })
 
-                    val badges = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6f), 0, 0) }
+                    val badges = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(6f), 0, 0) }
                     if (r.isArchived) {
-                        badges.addView(ThemeEngine.makeChip(this, Strings.t("archived_badge", lang), tc.warnSoft, tc.warnOnSoft, tc),
+                        badges.addView(ThemeEngine.makeIconChip(this, "archive", Strings.t("archived_badge", lang), tc.warnSoft, tc.warnOnSoft, tc, 14f, tc.text),
                             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
                     }
                     if (r.category != "general") {
@@ -2447,40 +2476,50 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
                     }
                     if (r.isStepFree()) {
-                        badges.addView(ThemeEngine.makeChip(this, Strings.t("step_free_badge", lang), tc.goSoft, tc.goOnSoft, tc),
+                        badges.addView(ThemeEngine.makeIconChip(this, "accessible", Strings.t("step_free_badge", lang), tc.goSoft, tc.goOnSoft, tc, 14f, tc.text),
                             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
                     }
                     if (!r.buildingPhotoPath.isNullOrEmpty()) {
-                        badges.addView(ThemeEngine.makeChip(this, "📷", tc.primarySoft, tc.primaryOnSoft, tc).apply {
+                        badges.addView(ThemeEngine.makeIconChip(this, "camera", "", tc.primarySoft, tc.primaryOnSoft, tc, 15f, tc.text).apply {
+                            isClickable = true
                             setOnClickListener { Dialogs.showPhotoLightbox(this@MainActivity, tc, lang, r.buildingPhotoPath, r.building, media) }
                         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
                     }
                     Strings.formatElapsedParking(r.parkedAtMs, lang)?.let { pt ->
-                        badges.addView(ThemeEngine.makeChip(this, pt, tc.okSoft, tc.okOnSoft, tc))
+                        badges.addView(ThemeEngine.makeIconChip(this, "parking", pt, tc.okSoft, tc.okOnSoft, tc, 14f, tc.text))
                     }
                     if (badges.childCount > 0) col.addView(badges)
 
                     if (r.routeNote.isNotBlank()) {
-                        col.addView(TextView(this).apply {
-                            text = "📝 ${r.routeNote}"
+                        val notePill = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            isClickable = true
+                            background = ThemeEngine.roundedBg(if (tc.isDark) Color.argb(140, 0, 0, 0) else Color.argb(175, 255, 255, 255), dpF(10f))
+                            setPadding(dp(8f), dp(5f), dp(8f), dp(5f))
+                            setOnClickListener { openRouteNoteEditor(r) }
+                        }
+                        notePill.addView(ImageView(this).apply {
+                            setImageDrawable(AppIcons.create(this@MainActivity, "note", tc.text, 14f))
+                        }, LinearLayout.LayoutParams(dp(14f), dp(14f)).apply { marginEnd = dp(6f) })
+                        notePill.addView(TextView(this).apply {
+                            text = r.routeNote
                             setTextColor(tc.text)
                             textSize = 12f * tc.textScaleMul
                             maxLines = 2
                             ellipsize = android.text.TextUtils.TruncateAt.END
-                            background = ThemeEngine.roundedBg(if (tc.isDark) Color.argb(140, 0, 0, 0) else Color.argb(170, 255, 255, 255), dpF(10f))
-                            setPadding(dp(8f), dp(5f), dp(8f), dp(5f))
-                            setOnClickListener { openRouteNoteEditor(r) }
-                        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6f) })
+                        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                        col.addView(notePill, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6f) })
                     }
 
                     top.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(4f) })
 
-                    // Favorite Star Toggle (generous 40dp touch target)
+                    // Favorite Star Toggle (generous 40dp touch target, M3 Outlined ink)
                     top.addView(FrameLayout(this).apply {
                         isClickable = true
                         background = ThemeEngine.rippleBg(Color.TRANSPARENT, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x1A000000)
                         addView(ImageView(this@MainActivity).apply {
-                            setImageDrawable(AppIcons.create(this@MainActivity, if (r.isFavorite) "star" else "star_outline", if (r.isFavorite) tc.warn else tc.textMuted, 20f))
+                            setImageDrawable(AppIcons.create(this@MainActivity, if (r.isFavorite) "star" else "star_outline", if (r.isFavorite) tc.text else tc.textMuted, 20f))
                         }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
                         setOnClickListener {
                             r.isFavorite = !r.isFavorite
@@ -2500,7 +2539,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     }, LinearLayout.LayoutParams(dp(40f), dp(40f)))
                     card.addView(top)
 
-                    // Bottom Action Pills: Exit Path + Go Path + Quick Note Button
+                    // Bottom Action Pills: Exit Path + Go Path + Quick M3 Outlined Note Button
                     val acts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(10f), 0, 0) }
                     acts.addView(ThemeEngine.makePillButton(this, Strings.t(if (compactMode) "exit_short" else "exit_path", lang), tc.primarySoft, tc.primaryOnSoft, tc, if (compactMode) 36f else 40f) {
                         launchRoute(r, "exit")
@@ -2509,12 +2548,12 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                         launchRoute(r, "go")
                     }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) })
                     if (!compactMode) {
-                        acts.addView(TextView(this).apply {
-                            text = "📝"
-                            gravity = Gravity.CENTER
-                            textSize = 15f
+                        acts.addView(FrameLayout(this).apply {
                             isClickable = true
                             background = ThemeEngine.rippleBg(tc.surfaceTonal, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x22000000)
+                            addView(ImageView(this@MainActivity).apply {
+                                setImageDrawable(AppIcons.create(this@MainActivity, "note", tc.text, 19f))
+                            }, FrameLayout.LayoutParams(dp(19f), dp(19f), Gravity.CENTER))
                             setOnClickListener { openRouteNoteEditor(r) }
                         }, LinearLayout.LayoutParams(dp(40f), dp(40f)).apply { marginStart = dp(8f) })
                     }
@@ -2596,33 +2635,43 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }, LinearLayout.LayoutParams(dp(ThemeEngine.H_BTN), dp(ThemeEngine.H_BTN)).apply { marginStart = dp(8f) })
         outer.addView(tb)
 
-        // Category, Favorites, Step-Free & Archived Filter Strip (32dp 4×8pt Chips)
+        // Category, Favorites, Step-Free & Archived Filter Strip (32dp 4×8pt Chips with M3 Outlined icons)
         val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(12f), 0, dp(4f)) }
         renderFiltersFn = {
             filterRow.removeAllViews()
             val archivedCount = routes.count { it.isArchived }
             val archLbl = Strings.t("cat_archived", lang) + if (archivedCount > 0) " ($archivedCount)" else ""
             val chips = listOf(
-                "all" to Strings.t("cat_all", lang),
-                "fav" to Strings.t("cat_fav", lang),
-                "step_free" to Strings.t("cat_step_free", lang),
-                "archived" to archLbl
-            ) + BuildingRoute.CATEGORIES.map { it to Strings.categoryLabel(it, lang) }
-            chips.forEach { (id, lbl) ->
+                Triple("all", Strings.t("cat_all", lang), null),
+                Triple("fav", Strings.t("cat_fav", lang), "star_outline"),
+                Triple("step_free", Strings.t("cat_step_free", lang), "accessible"),
+                Triple("archived", archLbl, "archive")
+            ) + BuildingRoute.CATEGORIES.map { Triple(it, Strings.categoryLabel(it, lang), null) }
+            chips.forEach { (id, lbl, iconName) ->
                 val act = libraryFilter == id
-                filterRow.addView(TextView(this).apply {
-                    text = lbl
-                    gravity = Gravity.CENTER
-                    setTextColor(if (act) tc.primaryFg else tc.textMuted)
-                    textSize = 12f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
-                    background = ThemeEngine.roundedBg(if (act) tc.primary else tc.surfaceTonal, dpF(99f))
-                    setPadding(dp(14f), 0, dp(14f), 0)
-                    setOnClickListener {
-                        libraryFilter = id
-                        renderFiltersFn()
-                        populateList()
+                val chipFg = if (act) tc.primaryFg else tc.textMuted
+                val chipIconTint = if (act) tc.primaryFg else tc.text
+                val chipBg = if (act) tc.primary else tc.surfaceTonal
+                val chipView: View = if (iconName != null) {
+                    ThemeEngine.makeIconChip(this, iconName, lbl, chipBg, chipFg, tc, 14f, chipIconTint).apply {
+                        setPadding(dp(12f), 0, dp(14f), 0)
                     }
-                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ThemeEngine.H_CHIP)).apply { marginEnd = dp(8f) })
+                } else {
+                    TextView(this).apply {
+                        text = lbl
+                        gravity = Gravity.CENTER
+                        setTextColor(chipFg)
+                        textSize = 12f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+                        background = ThemeEngine.roundedBg(chipBg, dpF(99f))
+                        setPadding(dp(14f), 0, dp(14f), 0)
+                    }
+                }
+                chipView.setOnClickListener {
+                    libraryFilter = id
+                    renderFiltersFn()
+                    populateList()
+                }
+                filterRow.addView(chipView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ThemeEngine.H_CHIP)).apply { marginEnd = dp(8f) })
             }
         }
         renderFiltersFn()
@@ -2818,7 +2867,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             return
         }
         val isAr = media.resolveSttIsArabic(prefs.sttLang, prefs.lang)
-        toast(if (isAr) "🎙 تحدّث بالعربية الآن..." else "🎙 Listening... Speak now")
+        toast(if (isAr) "تحدّث بالعربية الآن..." else "Listening... Speak now")
         media.startInlineSpeechToText(
             sttLangPref = prefs.sttLang,
             uiLang = prefs.lang,
@@ -2848,9 +2897,9 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             val ar = prefs.lang == "ar"
             toast(
                 when {
-                    photoPath != null -> if (ar) "📷 تم إرفاق اللقطة بآخر خطوة" else "📷 Instant snap attached to last step"
-                    audioPath != null -> if (ar) "🎙 تم حفظ الصوت على آخر خطوة" else "🎙 Voice note attached to last step"
-                    else -> if (ar) "💬 تم حفظ الملاحظة: $noteText" else "💬 Note saved: $noteText"
+                    photoPath != null -> if (ar) "تم إرفاق اللقطة بآخر خطوة" else "Instant snap attached to last step"
+                    audioPath != null -> if (ar) "تم حفظ الصوت على آخر خطوة" else "Voice note attached to last step"
+                    else -> if (ar) "تم حفظ الملاحظة: $noteText" else "Note saved: $noteText"
                 }
             )
             renderActiveTab()
@@ -3408,7 +3457,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 requestPermissions(arrayOf(Manifest.permission.CAMERA), PERM_CAMERA)
                 return
             }
-            toast(if (prefs.lang == "ar") "📷 جارٍ التقاط لقطة فورية..." else "📷 Snapping instant photo...")
+            toast(if (prefs.lang == "ar") "جارٍ التقاط لقطة فورية..." else "Snapping instant photo...")
             instantCam.captureNow(
                 onSuccess = { savedPath ->
                     media.vibrate("tick")

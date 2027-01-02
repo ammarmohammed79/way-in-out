@@ -440,20 +440,28 @@ object Dialogs {
                 setPadding(dp(8f), dp(6f), dp(8f), 0)
             })
             if (route.routeNote.isNotBlank()) {
-                hero.addView(TextView(ctx).apply {
-                    text = "📝 ${route.routeNote}"
-                    setTextColor(tc.primaryOnSoft)
-                    textSize = 12.5f * tc.textScaleMul
+                val noteBox = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
                     background = ThemeEngine.roundedBg(tc.primarySoft, dpF(14f))
                     setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
-                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
+                }
+                noteBox.addView(ImageView(ctx).apply {
+                    setImageDrawable(AppIcons.create(ctx, "note", tc.primaryOnSoft, 16f))
+                }, LinearLayout.LayoutParams(dp(16f), dp(16f)).apply { marginEnd = dp(8f) })
+                noteBox.addView(TextView(ctx).apply {
+                    text = route.routeNote
+                    setTextColor(tc.primaryOnSoft)
+                    textSize = 12.5f * tc.textScaleMul
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                hero.addView(noteBox, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
             }
             body.addView(hero)
 
-            // Primary Post-Tour Action: Add / Edit Note
+            // Primary Post-Tour Action: Add / Edit Note (M3 Outlined note icon)
             val noteLabel = if (route.routeNote.isBlank()) Strings.t("add_note", lang) else Strings.t("edit_route_note", lang)
             body.addView(
-                ThemeEngine.makePillButton(ctx, "📝  $noteLabel", tc.primary, tc.primaryFg, tc, 52f) {
+                ThemeEngine.makePillButton(ctx, noteLabel, tc.primary, tc.primaryFg, tc, 52f, iconName = "note") {
                     dlg.dismiss()
                     onAddNote()
                 },
@@ -525,7 +533,7 @@ object Dialogs {
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(10f) })
                 val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
                 col.addView(TextView(ctx).apply {
-                    text = "${idx + 1}. ${st.title}" + (if (!st.photoPath.isNullOrEmpty()) " 📷" else "")
+                    text = "${idx + 1}. ${st.title}"
                     setTextColor(if (isCur) tc.primaryOnSoft else tc.text); textSize = 13.5f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD); maxLines = 1
                 })
                 if (st.detail.isNotEmpty()) {
@@ -534,6 +542,11 @@ object Dialogs {
                     })
                 }
                 row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                if (!st.photoPath.isNullOrEmpty()) {
+                    row.addView(ImageView(ctx).apply {
+                        setImageDrawable(AppIcons.create(ctx, "camera", if (isCur) tc.primaryOnSoft else tc.textMuted, 16f))
+                    }, LinearLayout.LayoutParams(dp(16f), dp(16f)).apply { marginStart = dp(8f) })
+                }
                 body.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) })
             }
         }
