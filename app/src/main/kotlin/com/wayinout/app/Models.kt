@@ -113,6 +113,8 @@ data class BuildingRoute(
     val startFloor: Int = 0,
     val updatedAt: String = "",
     var isFavorite: Boolean = false,
+    var isArchived: Boolean = false,
+    var routeNote: String = "",
     var category: String = "general",
     var parkedAtMs: Long? = null,
     val steps: MutableList<RouteStep> = mutableListOf()
@@ -149,6 +151,8 @@ data class BuildingRoute(
         o.put("startFloor", startFloor)
         o.put("updatedAt", updatedAt)
         o.put("isFavorite", isFavorite)
+        if (isArchived) o.put("isArchived", true)
+        if (routeNote.isNotEmpty()) o.put("routeNote", routeNote)
         o.put("category", category)
         if (parkedAtMs != null) o.put("parkedAtMs", parkedAtMs)
         val arr = JSONArray()
@@ -187,6 +191,8 @@ data class BuildingRoute(
                 startFloor = o.optInt("startFloor", 0),
                 updatedAt = o.optString("updatedAt", ""),
                 isFavorite = o.optBoolean("isFavorite", false),
+                isArchived = o.optBoolean("isArchived", false),
+                routeNote = o.optString("routeNote", ""),
                 category = validCat,
                 parkedAtMs = parkedAt,
                 steps = list
@@ -237,7 +243,8 @@ data class AppPrefs(
     var dockPosition: String = "bottom", // "bottom" | "top" | "left" | "right"
     var dockSize: String = "medium", // "small" | "medium" | "large"
     var appLayout: String = "classic", // "classic" | "bento" | "glass" | "map_first" | "compact" | "brutalist"
-    var glanceableWalkMode: Boolean = false
+    var glanceableWalkMode: Boolean = false,
+    var savedPhotoBackdrop: Boolean = true
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("themeMode", themeMode)
@@ -265,6 +272,7 @@ data class AppPrefs(
         put("dockPosition", dockPosition)
         put("dockSize", dockSize)
         put("glanceableWalkMode", glanceableWalkMode)
+        put("savedPhotoBackdrop", savedPhotoBackdrop)
     }
 
     fun applyFromJson(o: JSONObject, langOverride: String? = null, sensOverride: String? = null) {
@@ -293,6 +301,7 @@ data class AppPrefs(
         o.optString("dockPosition", "").takeIf { it in setOf("bottom", "top", "left", "right") }?.let { dockPosition = it }
         o.optString("dockSize", "").takeIf { it in setOf("small", "medium", "large") }?.let { dockSize = it }
         if (o.has("glanceableWalkMode")) glanceableWalkMode = o.optBoolean("glanceableWalkMode", false)
+        if (o.has("savedPhotoBackdrop")) savedPhotoBackdrop = o.optBoolean("savedPhotoBackdrop", true)
         if (langOverride != null && langOverride in Strings.LANGUAGE_CODES) lang = langOverride
         if (sensOverride in setOf("low", "normal", "high") && sensOverride != null) sensitivity = sensOverride
     }

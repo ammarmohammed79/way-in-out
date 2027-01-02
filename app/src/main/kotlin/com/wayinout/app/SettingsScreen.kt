@@ -347,6 +347,10 @@ object SettingsScreen {
             host.prefs.textScale = picked
             host.onPrefsUpdated(rebuildAll = true)
         }
+        switchRow(c1, "set_photo_backdrop", "set_photo_backdrop_sub", host.prefs.savedPhotoBackdrop) {
+            host.prefs.savedPhotoBackdrop = !host.prefs.savedPhotoBackdrop
+            host.onPrefsUpdated()
+        }
         root.addView(c1)
         root.addView(gap())
 
@@ -428,7 +432,7 @@ object SettingsScreen {
                     maxLines = 2
                     setPadding(0, dp(2f), 0, 0)
                 })
-                lRow.addView(tile, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                lRow.addView(tile, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     if (cIdx > 0) marginStart = dp(8f)
                 })
             }
@@ -791,7 +795,7 @@ object SettingsScreen {
         val (appVerName, appVerCode) = try {
             @Suppress("DEPRECATION")
             val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
-            val vName = pi.versionName ?: "3.6.0"
+            val vName = pi.versionName ?: "3.6.1"
             val vCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 pi.longVersionCode
             } else {
@@ -800,7 +804,7 @@ object SettingsScreen {
             }
             vName to vCode
         } catch (_: Exception) {
-            "3.6.0" to 16L
+            "3.6.1" to 17L
         }
 
         val aboutRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }

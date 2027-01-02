@@ -153,6 +153,7 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
         p.dockSize = prefsStore.getString("dockSize", "medium") ?: "medium"
         p.appLayout = prefsStore.getString("appLayout", "classic") ?: "classic"
         p.glanceableWalkMode = prefsStore.getBoolean("glanceableWalkMode", false)
+        p.savedPhotoBackdrop = prefsStore.getBoolean("savedPhotoBackdrop", true)
         return p
     }
 
@@ -185,6 +186,7 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
             .putString("dockSize", p.dockSize)
             .putString("appLayout", p.appLayout)
             .putBoolean("glanceableWalkMode", p.glanceableWalkMode)
+            .putBoolean("savedPhotoBackdrop", p.savedPhotoBackdrop)
             .apply()
     }
 
@@ -243,7 +245,7 @@ class RouteDatabase(private val ctx: Context) : SQLiteOpenHelper(ctx, "wayinout.
         }
         val root = JSONObject()
         root.put("app", "Way In Out")
-        root.put("version", "3.6.0")
+        root.put("version", "3.6.1")
         root.put("exportedAt", sdf.format(Date()))
         root.put("lang", prefs.lang)
         root.put("sensitivity", prefs.sensitivity)

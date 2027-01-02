@@ -81,6 +81,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
     private var draftBuildingPhoto: String? = null
     private var draftStartFloor = 0
     private var draftCategory = "general"
+    private var draftRouteNote = ""
     private var draftParkedAtMs: Long? = null
     private var draftSteps: MutableList<RouteStep> = mutableListOf()
 
@@ -788,14 +789,32 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             media.vibrate("tick")
             renderActiveTab()
             announceGuideStep(guided[guideStepIdx])
-        } else if (delta > 0 && guideMode == "go") {
-            guideMode = "exit"; guideStepIdx = 0; selectedMapFloor = null
-            pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
-            guideBaroConfirmed = false
-            toast(if (prefs.lang == "ar") "طريق الخروج جاهز" else "Exit path is ready")
-            renderActiveTab()
         } else if (delta > 0) {
-            toast(if (prefs.lang == "ar") "وصلت للمخرج بنجاح!" else "You made it out!")
+            media.vibrate("turn")
+            val finishedMode = guideMode
+            Dialogs.showTourCompleted(
+                ctx = this,
+                tc = tc,
+                lang = prefs.lang,
+                route = route,
+                mode = finishedMode,
+                stepsWalked = pedGuideSteps,
+                onAddNote = { openRouteNoteEditor(route) },
+                onSwitchToExit = {
+                    guideMode = "exit"; guideStepIdx = 0; selectedMapFloor = null
+                    pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
+                    guideBaroConfirmed = false
+                    toast(if (prefs.lang == "ar") "طريق الخروج جاهز" else "Exit path is ready")
+                    renderActiveTab()
+                },
+                onOpenSaved = { switchTab("saved") },
+                onRestart = {
+                    guideStepIdx = 0; selectedMapFloor = null
+                    pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1
+                    guideBaroConfirmed = false
+                    renderActiveTab()
+                }
+            )
         }
     }
 
@@ -1374,6 +1393,33 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         heroCard.addView(utilRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) })
         root.addView(heroCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16f) })
 
+        // Saved Route Note Banner OR End-of-Tour Add Note Prompt
+        if (route.routeNote.isNotBlank() || isLast) {
+            val noteCard = ThemeEngine.makeCard(this, tc, 14f).apply {
+                isClickable = true
+                setOnClickListener { openRouteNoteEditor(route) }
+            }
+            val nRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            val nCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            nCol.addView(TextView(this).apply {
+                text = if (route.routeNote.isNotBlank()) "📝 ${Strings.t("edit_route_note", lang)}" else "📝 ${Strings.t("add_note", lang)}"
+                setTextColor(tc.text); textSize = 13.5f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+            })
+            nCol.addView(TextView(this).apply {
+                text = if (route.routeNote.isNotBlank()) route.routeNote else Strings.t("tour_done_sub", lang)
+                setTextColor(tc.textMuted); textSize = 12.5f * tc.textScaleMul
+                setPadding(0, dp(2f), 0, 0)
+            })
+            nRow.addView(nCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8f) })
+            nRow.addView(ThemeEngine.makeChip(
+                this,
+                if (route.routeNote.isNotBlank()) (if (ar) "تعديل" else "Edit") else Strings.t("add_note", lang),
+                tc.primarySoft, tc.primaryOnSoft, tc
+            ))
+            noteCard.addView(nRow)
+            root.addView(noteCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) })
+        }
+
         // 2.5 Visual Photo Breadcrumb Strip (all photos along this route in Exit/Go order!)
         val photoItems = guided.mapIndexedNotNull { idx, st ->
             val p = st.photoPath
@@ -1602,6 +1648,8 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     guideStepIdx = 0; selectedMapFloor = null; pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1; guideBaroConfirmed = false
                     renderActiveTab()
                 },
+                Dialogs.ActionItem(Strings.t(if (route.routeNote.isBlank()) "add_note" else "edit_route_note", lang)) { openRouteNoteEditor(route) },
+                Dialogs.ActionItem(Strings.t(if (route.isArchived) "unarchive_route" else "archive_route", lang)) { toggleArchiveRoute(route) },
                 Dialogs.ActionItem(Strings.t("export_pdf", lang)) { shareRouteAsPdf(route, guideMode) },
                 Dialogs.ActionItem(Strings.t("share_qr", lang)) {
                     Dialogs.showQrShare(this, tc, lang, route) { code -> sharePlainText("Way In Out Route Code", code) }
@@ -2093,19 +2141,20 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }
         root.addView(padCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
 
-        // Finish Route CTA
+        // Finish Route CTA (56dp M3E Pill)
         root.addView(
             ThemeEngine.makePillButton(
                 this, Strings.t(if (editingRouteId != null) "save_changes" else "finish_save", lang),
-                tc.primary, tc.primaryFg, tc, 48f, iconName = "check"
+                tc.primary, tc.primaryFg, tc, ThemeEngine.H_CTA, iconName = "check"
             ) {
                 if (draftSteps.isEmpty()) {
                     toast(if (ar) "سجّل خطوة واحدة على الأقل" else "Log at least one action first")
                     return@makePillButton
                 }
-                Dialogs.showFinishRoute(this, tc, lang, draftDestination, draftCategory) { dest, cat ->
+                Dialogs.showFinishRoute(this, tc, lang, draftDestination, draftCategory, draftRouteNote) { dest, cat, note ->
                     draftCategory = cat
-                    saveFinishedRoute(dest, cat)
+                    draftRouteNote = note
+                    saveFinishedRoute(dest, cat, note)
                 }
             },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) }
@@ -2263,27 +2312,42 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             setPadding(0, dp(10f), 0, dp(botPad))
         }
 
+        val isRtl = Strings.isRtl(lang)
+        lateinit var renderFiltersFn: () -> Unit
+
+        fun applyCardBackdrop(card: LinearLayout, r: BuildingRoute) {
+            if (!prefs.savedPhotoBackdrop) return
+            val p = r.buildingPhotoPath?.takeIf { it.isNotEmpty() } ?: return
+            val bmp = media.loadBitmap(p, 640) ?: return
+            card.background = ThemeEngine.makePhotoCardBg(this, tc, bmp, isRtl)
+        }
+
         fun populateList() {
             listContainer.removeAllViews()
             val q = libraryQuery.trim().lowercase(Locale.getDefault())
             val filtered = routes.filter { r ->
+                val matchArchive = if (libraryFilter == "archived") r.isArchived else !r.isArchived
                 val matchCat = when (libraryFilter) {
-                    "all" -> true
+                    "all", "archived" -> true
                     "fav" -> r.isFavorite
                     "step_free" -> r.isStepFree()
                     else -> r.category == libraryFilter
                 }
                 val matchQ = if (q.isEmpty()) true else {
-                    (listOf(r.building, r.destination, r.entrance, Strings.categoryLabel(r.category, lang)) + r.steps.map { it.note })
+                    (listOf(r.building, r.destination, r.entrance, r.routeNote, Strings.categoryLabel(r.category, lang)) + r.steps.map { it.note })
                         .joinToString(" ").lowercase(Locale.getDefault()).contains(q)
                 }
-                matchCat && matchQ
+                matchArchive && matchCat && matchQ
             }.sortedByDescending { it.isFavorite }
 
             if (filtered.isEmpty()) {
                 val empty = ThemeEngine.makeCard(this, tc, 24f).apply { gravity = Gravity.CENTER }
                 empty.addView(TextView(this).apply {
-                    text = if (ar) "لا توجد نتائج مطابقة" else "No matching routes"
+                    text = if (libraryFilter == "archived") {
+                        if (ar) "لا توجد مسارات مؤرشفة" else "No archived routes"
+                    } else {
+                        if (ar) "لا توجد نتائج مطابقة" else "No matching routes"
+                    }
                     setTextColor(tc.textMuted); textSize = 15f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
                 })
                 listContainer.addView(empty)
@@ -2297,7 +2361,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             for ((bName, list) in grouped) {
                 val bHead = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(4f), dp(6f), dp(4f), dp(8f))
+                    setPadding(dp(4f), dp(8f), dp(4f), dp(8f))
                 }
                 val bPhoto = list.firstNotNullOfOrNull { it.buildingPhotoPath }
                 if (bPhoto != null) {
@@ -2315,11 +2379,23 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 bHead.addView(TextView(this).apply {
                     text = bName; setTextColor(tc.textMuted); textSize = 14f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                bHead.addView(ThemeEngine.makeChip(this, list.size.toString(), tc.surfaceTonal, tc.textMuted, tc))
+                bHead.addView(ThemeEngine.makeChip(this, list.size.toString(), tc.surfaceTonal, tc.textMuted, tc).apply {
+                    ThemeEngine.applyTabularNums(this)
+                })
                 listContainer.addView(bHead)
+
+                fun launchRoute(r: BuildingRoute, mode: String) {
+                    selectedRouteId = r.id; guideMode = mode; guideStepIdx = 0; selectedMapFloor = null
+                    pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1; guideBaroConfirmed = false
+                    switchTab("guide")
+                }
 
                 fun openRouteMenu(r: BuildingRoute) {
                     Dialogs.showActionSheet(this@MainActivity, tc, lang, r.destination, listOf(
+                        Dialogs.ActionItem(Strings.t("exit_path", lang)) { launchRoute(r, "exit") },
+                        Dialogs.ActionItem(Strings.t("go_path", lang)) { launchRoute(r, "go") },
+                        Dialogs.ActionItem(Strings.t(if (r.routeNote.isBlank()) "add_note" else "edit_route_note", lang)) { openRouteNoteEditor(r) },
+                        Dialogs.ActionItem(Strings.t(if (r.isArchived) "unarchive_route" else "archive_route", lang)) { toggleArchiveRoute(r) },
                         Dialogs.ActionItem(Strings.t("export_pdf", lang)) { shareRouteAsPdf(r, "exit") },
                         Dialogs.ActionItem(Strings.t("share_qr", lang)) { Dialogs.showQrShare(this@MainActivity, tc, lang, r) { code -> sharePlainText("Way In Out Route Code", code) } },
                         Dialogs.ActionItem(Strings.t("duplicate_branch", lang)) { duplicateAndBranchRoute(r) },
@@ -2330,167 +2406,145 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     ))
                 }
 
-                fun launchRoute(r: BuildingRoute, mode: String) {
-                    selectedRouteId = r.id; guideMode = mode; guideStepIdx = 0; selectedMapFloor = null
-                    pedGuideSteps = 0; pedGuideStepStart = 0; alertedForStepIdx = -1; autoAdvancedForStepIdx = -1; guideBaroConfirmed = false
-                    switchTab("guide")
+                fun buildDetailedCard(r: BuildingRoute, compactMode: Boolean = false): LinearLayout {
+                    val card = ThemeEngine.makeCard(this, tc, if (compactMode) 12f else 16f).apply {
+                        isClickable = true
+                        setOnClickListener { launchRoute(r, "exit") }
+                    }
+                    applyCardBackdrop(card, r)
+
+                    if (tc.layout == "brutalist") {
+                        card.addView(View(this).apply {
+                            background = ThemeEngine.roundedBg(if (r.isFavorite) tc.warn else tc.primary, dpF(2f))
+                        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(4f)).apply { bottomMargin = dp(8f) })
+                    }
+
+                    val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
+                    val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                    col.addView(TextView(this).apply {
+                        text = r.destination
+                        setTextColor(tc.text)
+                        textSize = (if (compactMode) 14.5f else 16f) * tc.textScaleMul
+                        setTypeface(typeface, Typeface.BOLD)
+                        maxLines = 2
+                    })
+                    val stepsMeta = r.totalStepsCount().let { sc -> if (sc > 0) " · $sc ${Strings.t("steps_word", lang)}" else "" }
+                    col.addView(TextView(this).apply {
+                        text = "${Strings.formatFloorShort(r.startFloor, lang)} → ${Strings.formatFloorShort(r.endFloor(), lang)} · ${Strings.formatEta(r, lang)}$stepsMeta · ${r.entrance}"
+                        setTextColor(tc.textMuted)
+                        textSize = (if (compactMode) 11.5f else 12.5f) * tc.textScaleMul
+                        setPadding(0, dp(4f), 0, 0)
+                        ThemeEngine.applyTabularNums(this)
+                    })
+
+                    val badges = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6f), 0, 0) }
+                    if (r.isArchived) {
+                        badges.addView(ThemeEngine.makeChip(this, Strings.t("archived_badge", lang), tc.warnSoft, tc.warnOnSoft, tc),
+                            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+                    }
+                    if (r.category != "general") {
+                        badges.addView(ThemeEngine.makeChip(this, Strings.categoryLabel(r.category, lang), tc.surfaceTonal, tc.textMuted, tc),
+                            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+                    }
+                    if (r.isStepFree()) {
+                        badges.addView(ThemeEngine.makeChip(this, Strings.t("step_free_badge", lang), tc.goSoft, tc.goOnSoft, tc),
+                            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+                    }
+                    if (!r.buildingPhotoPath.isNullOrEmpty()) {
+                        badges.addView(ThemeEngine.makeChip(this, "📷", tc.primarySoft, tc.primaryOnSoft, tc).apply {
+                            setOnClickListener { Dialogs.showPhotoLightbox(this@MainActivity, tc, lang, r.buildingPhotoPath, r.building, media) }
+                        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
+                    }
+                    Strings.formatElapsedParking(r.parkedAtMs, lang)?.let { pt ->
+                        badges.addView(ThemeEngine.makeChip(this, pt, tc.okSoft, tc.okOnSoft, tc))
+                    }
+                    if (badges.childCount > 0) col.addView(badges)
+
+                    if (r.routeNote.isNotBlank()) {
+                        col.addView(TextView(this).apply {
+                            text = "📝 ${r.routeNote}"
+                            setTextColor(tc.text)
+                            textSize = 12f * tc.textScaleMul
+                            maxLines = 2
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                            background = ThemeEngine.roundedBg(if (tc.isDark) Color.argb(140, 0, 0, 0) else Color.argb(170, 255, 255, 255), dpF(10f))
+                            setPadding(dp(8f), dp(5f), dp(8f), dp(5f))
+                            setOnClickListener { openRouteNoteEditor(r) }
+                        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6f) })
+                    }
+
+                    top.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(4f) })
+
+                    // Favorite Star Toggle (generous 40dp touch target)
+                    top.addView(FrameLayout(this).apply {
+                        isClickable = true
+                        background = ThemeEngine.rippleBg(Color.TRANSPARENT, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x1A000000)
+                        addView(ImageView(this@MainActivity).apply {
+                            setImageDrawable(AppIcons.create(this@MainActivity, if (r.isFavorite) "star" else "star_outline", if (r.isFavorite) tc.warn else tc.textMuted, 20f))
+                        }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
+                        setOnClickListener {
+                            r.isFavorite = !r.isFavorite
+                            db.saveAllRoutes(routes)
+                            populateList()
+                        }
+                    }, LinearLayout.LayoutParams(dp(40f), dp(40f)))
+
+                    // Full Route Actions Menu (Open / Note / Archive / PDF / QR / Share / Edit / Delete)
+                    top.addView(FrameLayout(this).apply {
+                        isClickable = true
+                        background = ThemeEngine.rippleBg(Color.TRANSPARENT, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x1A000000)
+                        addView(ImageView(this@MainActivity).apply {
+                            setImageDrawable(AppIcons.create(this@MainActivity, "menu", tc.text, 20f))
+                        }, FrameLayout.LayoutParams(dp(20f), dp(20f), Gravity.CENTER))
+                        setOnClickListener { openRouteMenu(r) }
+                    }, LinearLayout.LayoutParams(dp(40f), dp(40f)))
+                    card.addView(top)
+
+                    // Bottom Action Pills: Exit Path + Go Path + Quick Note Button
+                    val acts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(10f), 0, 0) }
+                    acts.addView(ThemeEngine.makePillButton(this, Strings.t(if (compactMode) "exit_short" else "exit_path", lang), tc.primarySoft, tc.primaryOnSoft, tc, if (compactMode) 36f else 40f) {
+                        launchRoute(r, "exit")
+                    }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    acts.addView(ThemeEngine.makePillButton(this, Strings.t(if (compactMode) "go_short" else "go_path", lang), tc.goSoft, tc.goOnSoft, tc, if (compactMode) 36f else 40f) {
+                        launchRoute(r, "go")
+                    }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) })
+                    if (!compactMode) {
+                        acts.addView(TextView(this).apply {
+                            text = "📝"
+                            gravity = Gravity.CENTER
+                            textSize = 15f
+                            isClickable = true
+                            background = ThemeEngine.rippleBg(tc.surfaceTonal, dpF(99f), if (tc.isDark) 0x33FFFFFF else 0x22000000)
+                            setOnClickListener { openRouteNoteEditor(r) }
+                        }, LinearLayout.LayoutParams(dp(40f), dp(40f)).apply { marginStart = dp(8f) })
+                    }
+                    card.addView(acts)
+                    return card
                 }
 
                 if (tc.layout == "bento") {
-                    // Figma Bento 2-Column Modular Grid
+                    // Figma Bento Modular Grid (WRAP_CONTENT height prevents 0px collapse!)
                     list.chunked(2).forEach { pair ->
-                        val gridRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                        pair.forEachIndexed { idx, r ->
-                            val tile = ThemeEngine.makeCard(this, tc, 12f)
-                            val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                            head.addView(ThemeEngine.makeChip(
-                                this,
-                                "${Strings.formatFloorShort(r.startFloor, lang)}→${Strings.formatFloorShort(r.endFloor(), lang)}",
-                                tc.primarySoft, tc.primaryOnSoft, tc
-                            ))
-                            head.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-                            head.addView(FrameLayout(this).apply {
-                                isClickable = true
-                                addView(ImageView(this@MainActivity).apply {
-                                    setImageDrawable(AppIcons.create(this@MainActivity, if (r.isFavorite) "star" else "star_outline", if (r.isFavorite) tc.warn else tc.textMuted, 16f))
-                                }, FrameLayout.LayoutParams(dp(16f), dp(16f), Gravity.CENTER))
-                                setOnClickListener { r.isFavorite = !r.isFavorite; db.saveAllRoutes(routes); populateList() }
-                            }, LinearLayout.LayoutParams(dp(26f), dp(26f)))
-                            head.addView(FrameLayout(this).apply {
-                                isClickable = true
-                                addView(ImageView(this@MainActivity).apply {
-                                    setImageDrawable(AppIcons.create(this@MainActivity, "menu", tc.textMuted, 16f))
-                                }, FrameLayout.LayoutParams(dp(16f), dp(16f), Gravity.CENTER))
-                                setOnClickListener { openRouteMenu(r) }
-                            }, LinearLayout.LayoutParams(dp(26f), dp(26f)))
-                            tile.addView(head)
-
-                            tile.addView(TextView(this).apply {
-                                text = r.destination; setTextColor(tc.text); textSize = 14f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
-                                maxLines = 2; setPadding(0, dp(6f), 0, dp(2f))
-                            })
-                            tile.addView(TextView(this).apply {
-                                text = Strings.formatEta(r, lang) + if (r.isStepFree()) " · ♿" else ""
-                                setTextColor(tc.textMuted); textSize = 11f * tc.textScaleMul; maxLines = 1
-                            })
-                            tile.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
-
-                            val bActs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8f), 0, 0) }
-                            bActs.addView(ThemeEngine.makePillButton(this, Strings.t("exit_short", lang), tc.primarySoft, tc.primaryOnSoft, tc, 34f) {
-                                launchRoute(r, "exit")
-                            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                            bActs.addView(ThemeEngine.makePillButton(this, Strings.t("go_short", lang), tc.goSoft, tc.goOnSoft, tc, 34f) {
-                                launchRoute(r, "go")
-                            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(5f) })
-                            tile.addView(bActs)
-
-                            gridRow.addView(tile, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-                                if (idx > 0) marginStart = dp(8f)
-                            })
-                        }
                         if (pair.size == 1) {
-                            gridRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(8f) })
+                            val singleCard = buildDetailedCard(pair[0], compactMode = false)
+                            listContainer.addView(singleCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12f) })
+                        } else {
+                            val gridRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                            pair.forEachIndexed { idx, r ->
+                                val tile = buildDetailedCard(r, compactMode = true)
+                                gridRow.addView(tile, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                    if (idx > 0) marginStart = dp(8f)
+                                })
+                            }
+                            listContainer.addView(gridRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10f) })
                         }
-                        listContainer.addView(gridRow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8f) })
-                    }
-                } else if (tc.layout == "compact") {
-                    // Figma Swiss Minimal Dense Single-Row List
-                    for (r in list) {
-                        val rowCard = ThemeEngine.makeCard(this, tc, 10f).apply {
-                            orientation = LinearLayout.HORIZONTAL
-                            gravity = Gravity.CENTER_VERTICAL
-                        }
-                        val col = LinearLayout(this).apply {
-                            orientation = LinearLayout.VERTICAL
-                            isClickable = true
-                            setOnClickListener { launchRoute(r, "exit") }
-                        }
-                        col.addView(TextView(this).apply {
-                            text = (if (r.isFavorite) "★ " else "") + r.destination
-                            setTextColor(tc.text); textSize = 14f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD); maxLines = 1
-                        })
-                        col.addView(TextView(this).apply {
-                            text = "${Strings.formatFloorShort(r.startFloor, lang)}→${Strings.formatFloorShort(r.endFloor(), lang)} · ${Strings.formatEta(r, lang)}" +
-                                (if (r.isStepFree()) " · ♿" else "")
-                            setTextColor(tc.textMuted); textSize = 11.5f * tc.textScaleMul; maxLines = 1
-                        })
-                        rowCard.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6f) })
-                        rowCard.addView(ThemeEngine.makeChip(this, Strings.t("exit_short", lang), tc.primarySoft, tc.primaryOnSoft, tc).apply {
-                            setOnClickListener { launchRoute(r, "exit") }
-                        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5f) })
-                        rowCard.addView(ThemeEngine.makeChip(this, Strings.t("go_short", lang), tc.goSoft, tc.goOnSoft, tc).apply {
-                            setOnClickListener { launchRoute(r, "go") }
-                        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(4f) })
-                        rowCard.addView(FrameLayout(this).apply {
-                            isClickable = true
-                            addView(ImageView(this@MainActivity).apply { setImageDrawable(AppIcons.create(this@MainActivity, "menu", tc.textMuted, 17f)) }, FrameLayout.LayoutParams(dp(17f), dp(17f), Gravity.CENTER))
-                            setOnClickListener { openRouteMenu(r) }
-                        }, LinearLayout.LayoutParams(dp(28f), dp(30f)))
-                        listContainer.addView(rowCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6f) })
                     }
                 } else {
                     for (r in list) {
-                        val card = ThemeEngine.makeCard(this, tc, 14f)
-                        if (tc.layout == "brutalist") {
-                            card.addView(View(this).apply {
-                                background = ThemeEngine.roundedBg(if (r.isFavorite) tc.warn else tc.primary, dpF(2f))
-                            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(4f)).apply { bottomMargin = dp(8f) })
-                        }
-                        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
-                        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                        col.addView(TextView(this).apply {
-                            text = r.destination; setTextColor(tc.text); textSize = 15f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+                        val card = buildDetailedCard(r, compactMode = (tc.layout == "compact"))
+                        listContainer.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                            bottomMargin = dp(if (tc.layout == "compact") 8f else 12f)
                         })
-                        col.addView(TextView(this).apply {
-                            text = "${Strings.formatFloorShort(r.startFloor, lang)} → ${Strings.formatFloorShort(r.endFloor(), lang)} · ${Strings.formatEta(r, lang)} · ${r.entrance}"
-                            setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; setPadding(0, dp(3f), 0, 0)
-                            ThemeEngine.applyTabularNums(this)
-                        })
-                        val badges = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6f), 0, 0) }
-                        if (r.category != "general") {
-                            badges.addView(ThemeEngine.makeChip(this, Strings.categoryLabel(r.category, lang), tc.surfaceTonal, tc.textMuted, tc),
-                                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
-                        }
-                        if (r.isStepFree()) {
-                            badges.addView(ThemeEngine.makeChip(this, Strings.t("step_free_badge", lang), tc.goSoft, tc.goOnSoft, tc),
-                                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6f) })
-                        }
-                        Strings.formatElapsedParking(r.parkedAtMs, lang)?.let { pt ->
-                            badges.addView(ThemeEngine.makeChip(this, pt, tc.okSoft, tc.okOnSoft, tc))
-                        }
-                        if (badges.childCount > 0) col.addView(badges)
-
-                        top.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-
-                        // Favorite Star Toggle
-                        top.addView(FrameLayout(this).apply {
-                            isClickable = true
-                            addView(ImageView(this@MainActivity).apply {
-                                setImageDrawable(AppIcons.create(this@MainActivity, if (r.isFavorite) "star" else "star_outline", if (r.isFavorite) tc.warn else tc.textMuted, 19f))
-                            }, FrameLayout.LayoutParams(dp(19f), dp(19f), Gravity.CENTER))
-                            setOnClickListener {
-                                r.isFavorite = !r.isFavorite
-                                db.saveAllRoutes(routes)
-                                populateList()
-                            }
-                        }, LinearLayout.LayoutParams(dp(34f), dp(36f)))
-
-                        top.addView(FrameLayout(this).apply {
-                            isClickable = true
-                            addView(ImageView(this@MainActivity).apply { setImageDrawable(AppIcons.create(this@MainActivity, "menu", tc.textMuted, 18f)) }, FrameLayout.LayoutParams(dp(18f), dp(18f), Gravity.CENTER))
-                            setOnClickListener { openRouteMenu(r) }
-                        }, LinearLayout.LayoutParams(dp(34f), dp(36f)))
-                        card.addView(top)
-
-                        val acts = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10f), 0, 0) }
-                        acts.addView(ThemeEngine.makePillButton(this, Strings.t("exit_path", lang), tc.primarySoft, tc.primaryOnSoft, tc, 40f) {
-                            launchRoute(r, "exit")
-                        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                        acts.addView(ThemeEngine.makePillButton(this, Strings.t("go_path", lang), tc.goSoft, tc.goOnSoft, tc, 40f) {
-                            launchRoute(r, "go")
-                        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) })
-                        card.addView(acts)
-                        listContainer.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12f) })
                     }
                 }
             }
@@ -2524,6 +2578,13 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                 ThemeEngine.animateSpringPop(this)
                 Dialogs.showActionSheet(this@MainActivity, tc, lang, Strings.t("nav_saved", lang), listOf(
                     Dialogs.ActionItem(if (ar) "مسار مبنى جديد" else "New Building Route") { resetDraft(); switchTab("record") },
+                    Dialogs.ActionItem(
+                        Strings.t("toggle_photo_backdrop", lang) + if (prefs.savedPhotoBackdrop) " ✓" else ""
+                    ) {
+                        prefs.savedPhotoBackdrop = !prefs.savedPhotoBackdrop
+                        db.savePrefs(prefs)
+                        populateList()
+                    },
                     Dialogs.ActionItem(Strings.t("park_sheet_title", lang)) { openParkingSheet() },
                     Dialogs.ActionItem(Strings.t("scan_qr_camera", lang)) { onScanQrCamera() },
                     Dialogs.ActionItem(Strings.t("import_code_title", lang)) { onImportQrCode() },
@@ -2535,14 +2596,17 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         }, LinearLayout.LayoutParams(dp(ThemeEngine.H_BTN), dp(ThemeEngine.H_BTN)).apply { marginStart = dp(8f) })
         outer.addView(tb)
 
-        // Category, Favorites & Step-Free Accessibility Filter Strip (32dp 4×8pt Chips)
+        // Category, Favorites, Step-Free & Archived Filter Strip (32dp 4×8pt Chips)
         val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(12f), 0, dp(4f)) }
-        fun renderFilters() {
+        renderFiltersFn = {
             filterRow.removeAllViews()
+            val archivedCount = routes.count { it.isArchived }
+            val archLbl = Strings.t("cat_archived", lang) + if (archivedCount > 0) " ($archivedCount)" else ""
             val chips = listOf(
                 "all" to Strings.t("cat_all", lang),
                 "fav" to Strings.t("cat_fav", lang),
-                "step_free" to Strings.t("cat_step_free", lang)
+                "step_free" to Strings.t("cat_step_free", lang),
+                "archived" to archLbl
             ) + BuildingRoute.CATEGORIES.map { it to Strings.categoryLabel(it, lang) }
             chips.forEach { (id, lbl) ->
                 val act = libraryFilter == id
@@ -2555,13 +2619,13 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
                     setPadding(dp(14f), 0, dp(14f), 0)
                     setOnClickListener {
                         libraryFilter = id
-                        renderFilters()
+                        renderFiltersFn()
                         populateList()
                     }
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ThemeEngine.H_CHIP)).apply { marginEnd = dp(8f) })
             }
         }
-        renderFilters()
+        renderFiltersFn()
         outer.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(filterRow) })
 
         populateList()
@@ -2857,9 +2921,9 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         ctrl.show()
     }
 
-    private fun saveFinishedRoute(dest: String, category: String = draftCategory) {
+    private fun saveFinishedRoute(dest: String, category: String = draftCategory, routeNote: String = draftRouteNote) {
         val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
-        val existingFav = editingRouteId?.let { id -> routes.firstOrNull { it.id == id }?.isFavorite } ?: false
+        val existing = editingRouteId?.let { id -> routes.firstOrNull { it.id == id } }
         val routeObj = BuildingRoute(
             id = editingRouteId ?: "rt-${System.currentTimeMillis()}",
             isDemo = false,
@@ -2869,7 +2933,9 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
             buildingPhotoPath = draftBuildingPhoto,
             startFloor = draftStartFloor,
             updatedAt = sdf.format(Date()),
-            isFavorite = existingFav,
+            isFavorite = existing?.isFavorite ?: false,
+            isArchived = existing?.isArchived ?: false,
+            routeNote = routeNote,
             category = category,
             parkedAtMs = draftParkedAtMs,
             steps = draftSteps.toMutableList()
@@ -2890,6 +2956,26 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         toast(if (prefs.lang == "ar") "تم الحفظ! طريق الخروج جاهز" else "Saved! Reversed exit path ready")
     }
 
+    private fun openRouteNoteEditor(r: BuildingRoute) {
+        Dialogs.showRouteNoteDialog(this, tc, prefs.lang, r) { newNote ->
+            r.routeNote = newNote
+            db.saveAllRoutes(routes)
+            renderActiveTab()
+            toast(Strings.t("route_note_saved", prefs.lang))
+        }
+    }
+
+    private fun toggleArchiveRoute(r: BuildingRoute) {
+        r.isArchived = !r.isArchived
+        db.saveAllRoutes(routes)
+        if (r.isArchived && selectedRouteId == r.id) {
+            selectedRouteId = routes.firstOrNull { !it.isArchived }?.id ?: routes.firstOrNull()?.id
+            guideStepIdx = 0
+        }
+        renderActiveTab()
+        toast(Strings.t(if (r.isArchived) "route_archived_toast" else "route_unarchived_toast", prefs.lang))
+    }
+
     private fun editRoute(r: BuildingRoute) {
         editingRouteId = r.id
         draftBuilding = r.building
@@ -2898,6 +2984,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         draftBuildingPhoto = r.buildingPhotoPath
         draftStartFloor = r.startFloor
         draftCategory = r.category
+        draftRouteNote = r.routeNote
         draftParkedAtMs = r.parkedAtMs
         draftSteps = r.steps.map { it.copy() }.toMutableList()
         draftActive = true
@@ -2916,6 +3003,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         draftBuildingPhoto = r.buildingPhotoPath
         draftStartFloor = r.startFloor
         draftCategory = r.category
+        draftRouteNote = r.routeNote
         draftParkedAtMs = null
         draftSteps = r.steps.map { it.copy(id = "st-${System.nanoTime()}-${(10..99).random()}") }.toMutableList()
         draftActive = true
@@ -2954,7 +3042,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         Dialogs.showConfirm(this, tc, prefs.lang, if (ar) "حذف المسار" else "Delete Route", if (ar) "حذف \"${r.destination}\" نهائياً؟" else "Permanently delete \"${r.destination}\"?") {
             routes.removeAll { it.id == r.id }
             db.saveAllRoutes(routes)
-            if (selectedRouteId == r.id) { selectedRouteId = routes.firstOrNull()?.id; guideStepIdx = 0 }
+            if (selectedRouteId == r.id) { selectedRouteId = routes.firstOrNull { !it.isArchived }?.id ?: routes.firstOrNull()?.id; guideStepIdx = 0 }
             renderActiveTab()
             toast(if (ar) "تم حذف المسار" else "Route deleted")
         }
@@ -2975,6 +3063,7 @@ class MainActivity : Activity(), SensorEngine.Listener, SettingsScreen.Host {
         draftBuildingPhoto = null
         draftStartFloor = prefs.defaultStartFloor
         draftCategory = "general"
+        draftRouteNote = ""
         draftParkedAtMs = null
         draftSteps = mutableListOf()
         syncSensors(); syncWakeLock(); syncLiveNotification()

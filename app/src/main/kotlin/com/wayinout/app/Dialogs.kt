@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -270,7 +271,8 @@ object Dialogs {
         lang: String,
         initialDest: String,
         initialCategory: String = "general",
-        onSave: (dest: String, category: String) -> Unit
+        initialNote: String = "",
+        onSave: (dest: String, category: String, routeNote: String) -> Unit
     ) {
         var selectedCat = if (initialCategory in BuildingRoute.CATEGORIES) initialCategory else "general"
         createBottomSheet(ctx, tc, lang, Strings.t("save_dest_title", lang)) { body, dlg ->
@@ -310,16 +312,188 @@ object Dialogs {
             renderCats()
             body.addView(
                 HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false; addView(catRow) },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(16f) }
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12f) }
             )
 
-            body.addView(ThemeEngine.makePillButton(ctx, Strings.t("save_open_exit", lang), tc.primary, tc.primaryFg, tc, 48f, iconName = "check") {
+            // Post-route Add Note field
+            body.addView(TextView(ctx).apply {
+                text = Strings.t("route_note_label", lang)
+                setTextColor(tc.textMuted); textSize = 12f * tc.textScaleMul; setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(2f), dp(2f), dp(2f), dp(6f))
+            })
+            val noteInp = makeInput(
+                ctx, tc, Strings.t("route_note_ph", lang), initialNote,
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            ).apply {
+                minLines = 2
+                maxLines = 4
+                gravity = Gravity.TOP
+            }
+            body.addView(noteInp, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(16f)
+            })
+
+            body.addView(ThemeEngine.makePillButton(ctx, Strings.t("save_open_exit", lang), tc.primary, tc.primaryFg, tc, 52f, iconName = "check") {
                 val dest = inp.text.toString().trim()
                 if (dest.isNotEmpty()) {
                     dlg.dismiss()
-                    onSave(dest, selectedCat)
+                    onSave(dest, selectedCat, noteInp.text.toString().trim())
                 }
             })
+        }
+    }
+
+    fun showRouteNoteDialog(
+        ctx: Context,
+        tc: ThemeColors,
+        lang: String,
+        route: BuildingRoute,
+        onSave: (String) -> Unit
+    ) {
+        val title = if (route.routeNote.isBlank()) Strings.t("add_note", lang) else Strings.t("edit_route_note", lang)
+        createBottomSheet(ctx, tc, lang, title) { body, dlg ->
+            val dp = { v: Float -> ThemeEngine.dp(ctx, v) }
+            body.addView(TextView(ctx).apply {
+                text = "${route.building} · ${route.destination}"
+                setTextColor(tc.textMuted)
+                textSize = 13f * tc.textScaleMul
+                setPadding(0, 0, 0, dp(10f))
+            })
+            val inp = makeInput(
+                ctx, tc, Strings.t("route_note_ph", lang), route.routeNote,
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            ).apply {
+                minLines = 3
+                maxLines = 6
+                gravity = Gravity.TOP
+            }
+            body.addView(inp, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(14f)
+            })
+            val btnRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+            if (route.routeNote.isNotBlank()) {
+                btnRow.addView(
+                    ThemeEngine.makePillButton(ctx, Strings.t("clear_short", lang), Color.TRANSPARENT, tc.danger, tc, 48f, strokeColor = tc.danger) {
+                        dlg.dismiss()
+                        onSave("")
+                    },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8f) }
+                )
+            }
+            btnRow.addView(
+                ThemeEngine.makePillButton(ctx, Strings.t("save", lang), tc.primary, tc.primaryFg, tc, 48f, iconName = "check") {
+                    dlg.dismiss()
+                    onSave(inp.text.toString().trim())
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
+            body.addView(btnRow)
+        }
+    }
+
+    fun showTourCompleted(
+        ctx: Context,
+        tc: ThemeColors,
+        lang: String,
+        route: BuildingRoute,
+        mode: String,
+        stepsWalked: Int,
+        onAddNote: () -> Unit,
+        onSwitchToExit: () -> Unit,
+        onOpenSaved: () -> Unit,
+        onRestart: () -> Unit
+    ) {
+        val title = Strings.t(if (mode == "go") "tour_done_go_title" else "tour_done_exit_title", lang)
+        createBottomSheet(ctx, tc, lang, title) { body, dlg ->
+            val dp = { v: Float -> ThemeEngine.dp(ctx, v) }
+            val dpF = { v: Float -> ThemeEngine.dpF(ctx, v) }
+
+            val hero = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, dp(4f), 0, dp(12f))
+            }
+            val badge = FrameLayout(ctx).apply {
+                background = ThemeEngine.makeExpressiveShapeBg(ctx, "scallop", tc.okSoft)
+                addView(ImageView(ctx).apply {
+                    setImageDrawable(AppIcons.create(ctx, "check", tc.okOnSoft, 34f))
+                }, FrameLayout.LayoutParams(dp(34f), dp(34f), Gravity.CENTER))
+                ThemeEngine.animateSpringPop(this)
+            }
+            hero.addView(badge, LinearLayout.LayoutParams(dp(68f), dp(68f)).apply { bottomMargin = dp(12f) })
+            hero.addView(TextView(ctx).apply {
+                text = "${route.building} — ${route.destination}"
+                setTextColor(tc.text)
+                textSize = 16f * tc.textScaleMul
+                setTypeface(typeface, Typeface.BOLD)
+                gravity = Gravity.CENTER
+            })
+            val stats = buildString {
+                if (stepsWalked > 0) append("$stepsWalked ${Strings.t("steps_word", lang)} · ")
+                append(Strings.t("tour_done_sub", lang))
+            }
+            hero.addView(TextView(ctx).apply {
+                text = stats
+                setTextColor(tc.textMuted)
+                textSize = 13f * tc.textScaleMul
+                gravity = Gravity.CENTER
+                setPadding(dp(8f), dp(6f), dp(8f), 0)
+            })
+            if (route.routeNote.isNotBlank()) {
+                hero.addView(TextView(ctx).apply {
+                    text = "📝 ${route.routeNote}"
+                    setTextColor(tc.primaryOnSoft)
+                    textSize = 12.5f * tc.textScaleMul
+                    background = ThemeEngine.roundedBg(tc.primarySoft, dpF(14f))
+                    setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10f) })
+            }
+            body.addView(hero)
+
+            // Primary Post-Tour Action: Add / Edit Note
+            val noteLabel = if (route.routeNote.isBlank()) Strings.t("add_note", lang) else Strings.t("edit_route_note", lang)
+            body.addView(
+                ThemeEngine.makePillButton(ctx, "📝  $noteLabel", tc.primary, tc.primaryFg, tc, 52f) {
+                    dlg.dismiss()
+                    onAddNote()
+                },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10f) }
+            )
+
+            // Secondary Row: Switch to Exit (if Go mode) or Saved Library + Restart
+            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+            if (mode == "go") {
+                row.addView(
+                    ThemeEngine.makePillButton(ctx, Strings.t("switch_to_exit_btn", lang), tc.goSoft, tc.goOnSoft, tc, 44f) {
+                        dlg.dismiss()
+                        onSwitchToExit()
+                    },
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                )
+                row.addView(
+                    ThemeEngine.makePillButton(ctx, Strings.t("back_to_saved_btn", lang), tc.surfaceTonal, tc.text, tc, 44f) {
+                        dlg.dismiss()
+                        onOpenSaved()
+                    },
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) }
+                )
+            } else {
+                row.addView(
+                    ThemeEngine.makePillButton(ctx, Strings.t("back_to_saved_btn", lang), tc.surfaceTonal, tc.text, tc, 44f) {
+                        dlg.dismiss()
+                        onOpenSaved()
+                    },
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                )
+                row.addView(
+                    ThemeEngine.makePillButton(ctx, Strings.t("restart_tour_btn", lang), tc.surfaceTonal, tc.textMuted, tc, 44f) {
+                        dlg.dismiss()
+                        onRestart()
+                    },
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8f) }
+                )
+            }
+            body.addView(row)
         }
     }
 

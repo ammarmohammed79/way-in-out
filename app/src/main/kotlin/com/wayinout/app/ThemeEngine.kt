@@ -689,6 +689,114 @@ object ThemeEngine {
         }
     }
 
+    /**
+     * Renders a captured Building Photo as a soft translucent full-bleed background filling a rounded Card,
+     * with center-crop scaling and a directional tonal scrim so text and controls stay crisp in Light & Dark modes.
+     */
+    fun makePhotoCardBg(
+        ctx: Context,
+        tc: ThemeColors,
+        bitmap: android.graphics.Bitmap,
+        isRtl: Boolean = false,
+        accentBorderColor: Int = 0,
+        radiusOverrideDp: Float? = null
+    ): Drawable {
+        val r = dpF(ctx, radiusOverrideDp ?: cardRadiusDp(tc))
+        val strokeW = dpF(
+            ctx,
+            when (tc.layout) {
+                "brutalist" -> 2.2f
+                "bento" -> 1.3f
+                else -> 1f
+            }
+        )
+        val borderColor = if (accentBorderColor != 0) accentBorderColor
+        else if (tc.layout == "brutalist" || tc.layout == "bento" || tc.layout == "compact") tc.outlineStrong
+        else tc.outline
+
+        return object : Drawable() {
+            private val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                color = tc.surface
+            }
+            private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                alpha = if (tc.isDark) 96 else 86 // Translucent photo filling the card (~35%)
+            }
+            private val scrimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+            }
+            private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = strokeW
+                color = borderColor
+            }
+            private val clipPath = Path()
+            private val srcRect = android.graphics.Rect()
+
+            override fun draw(canvas: Canvas) {
+                val b = bounds
+                if (b.width() <= 0 || b.height() <= 0) return
+                val halfS = strokeW / 2f
+                val rf = RectF(b.left + halfS, b.top + halfS, b.right - halfS, b.bottom - halfS)
+                val cr = minOf(r, minOf(rf.width(), rf.height()) / 2f)
+
+                clipPath.reset()
+                clipPath.addRoundRect(rf, cr, cr, Path.Direction.CW)
+
+                canvas.save()
+                canvas.clipPath(clipPath)
+
+                // 1. Solid theme surface base
+                canvas.drawRect(rf, basePaint)
+
+                // 2. Center-cropped translucent Building Photo filling the entire card
+                val bw = bitmap.width
+                val bh = bitmap.height
+                if (bw > 0 && bh > 0 && !bitmap.isRecycled) {
+                    val viewRatio = rf.width() / rf.height()
+                    val bmpRatio = bw.toFloat() / bh.toFloat()
+                    if (bmpRatio > viewRatio) {
+                        val cropW = (bh * viewRatio).toInt().coerceIn(1, bw)
+                        val left = (bw - cropW) / 2
+                        srcRect.set(left, 0, left + cropW, bh)
+                    } else {
+                        val cropH = (bw / viewRatio).toInt().coerceIn(1, bh)
+                        val top = (bh - cropH) / 2
+                        srcRect.set(0, top, bw, top + cropH)
+                    }
+                    canvas.drawBitmap(bitmap, srcRect, rf, bmpPaint)
+                }
+
+                // 3. Directional tonal scrim so text on start side is ultra-legible while photo shines through
+                val sr = Color.red(tc.surface)
+                val sg = Color.green(tc.surface)
+                val sb = Color.blue(tc.surface)
+                val cStart = Color.argb(if (tc.isDark) 215 else 210, sr, sg, sb)
+                val cMid = Color.argb(if (tc.isDark) 168 else 156, sr, sg, sb)
+                val cEnd = Color.argb(if (tc.isDark) 105 else 92, sr, sg, sb)
+                scrimPaint.shader = android.graphics.LinearGradient(
+                    if (isRtl) rf.right else rf.left,
+                    rf.top,
+                    if (isRtl) rf.left else rf.right,
+                    rf.bottom,
+                    intArrayOf(cStart, cMid, cEnd),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    android.graphics.Shader.TileMode.CLAMP
+                )
+                canvas.drawRect(rf, scrimPaint)
+                canvas.restore()
+
+                // 4. Crisp rounded outline border
+                canvas.drawRoundRect(rf, cr, cr, borderPaint)
+            }
+
+            override fun setAlpha(alpha: Int) { bmpPaint.alpha = alpha }
+            override fun setColorFilter(cf: ColorFilter?) { bmpPaint.colorFilter = cf }
+            @Deprecated("Deprecated in Java")
+            override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+        }
+    }
+
     fun makeCard(ctx: Context, tc: ThemeColors, padDp: Float = SP_2, radiusOverrideDp: Float? = null): LinearLayout = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
         background = makeCardBg(ctx, tc, 0, radiusOverrideDp)

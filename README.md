@@ -58,7 +58,7 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 - **Bilingual Arabic &amp; English Speech-to-Text (STT):** Selectable STT language (`Auto / العربية / English`) works reliably in Arabic even when the app or phone UI is in English — saving **both** playable audio and transcribed text.
 - **Volume Buttons Hands-Free Mode &amp; Auto-Advance Guide:** Use Volume Up/Down to snap photos or record voice notes while walking (or Next/Prev step in Guide), and optionally auto-advance steps when live Steps reach 100%.
 - **Edit &amp; Reorder Steps + Visual Photo Trail + "Where Am I?" Recalibration:** Tap any logged step to edit or reorder (`▲/▼`), browse a horizontal photo breadcrumb strip in Guide mode, recalibrate instantly with **Where Am I?**, or attach a **+ Quick Note** mid-exit.
-- **Favorites (★), Building Categories, Walk ETA, Parking Timer &amp; App Shortcuts:** Organize routes by category (`Hospital`, `Parking`, `Government`, `Mall`, `Work`), track elapsed parking time, view estimated walk minutes, and launch **Park Car / New Route / Last Exit** directly from the launcher icon.
+- **Rich Saved Route Cards with Translucent Building Photo Backdrop, Archive &amp; Post-Tour Notes:** Every saved building route renders as a detailed interactive Card (floors, steps, ETA, entrance, category, Step-Free badge, and route notes) with an optional **translucent Building Photo card backdrop** that fills the entire card cleanly — plus **Archive / Unarchive**, **Favorites (★)**, **Post-Tour Add Note** right after finishing a route or guided walk, **Parking Timer**, and launcher **App Shortcuts**.
 - **Built-in 100% Offline QR Camera Scanner:** Scan and share `WIO1:` route QR codes directly with the built-in Camera2 pure-Kotlin Reed-Solomon QR decoder.
 - **Material You Dynamic Color (Android 12+), 6 Figma-Inspired App Layouts &amp; 15 Designer Color Themes:** Sync the entire solid tonal palette automatically with your Android 12+ wallpaper via **Material You Dynamic Color**, or choose from **15 Light/Dark solid themes** (`Coral`, `Ocean`, `Emerald`, `Violet`, `Rose`, `Gold`, `AMOLED`, `Nordic`, `Cyber`, `Matcha`, `Sunset`, `Mocha`, `Blueprint`, `Aurora`, `Swiss Mono`) paired with **6 live-previewed layouts** (**M3 Expressive**, **Figma Bento Grid**, **Figma Liquid Glass**, **Figma Map Cockpit**, **Figma Swiss Minimal**, and **Figma High-Contrast**).
 - **60 Interface Languages (with Full 7-Script RTL Support):** Switch the app interface offline across **60 world languages** (English, Arabic, Kurdish Sorani &amp; Kurmanji, Turkish, Persian, Urdu, Hebrew, Pashto, Sindhi, French, Spanish, German, Italian, Portuguese, Russian, Chinese, Japanese, Korean, Hindi, Indonesian, Swahili, and 38+ more) via a searchable instant picker — plus `Auto / Light / Night` mode, Normal/Large text scale, full `.json` Backup &amp; Restore, and 1-tap cleanup of unused media files.
@@ -76,7 +76,7 @@ Large hospitals, government complexes, malls, and multi-story office buildings o
 
 ### Option 2: Direct APK Download
 1. Go to the [Releases](https://github.com/ammarmohammed79/way-in-out/releases/latest) page.
-2. Download `WayInOut-v3.6.0.apk` and install it on Android 7.0+ (API 24+).
+2. Download `WayInOut-v3.6.1.apk` and install it on Android 7.0+ (API 24+).
 
 ---
 
@@ -86,10 +86,10 @@ Requires JDK 11+, Kotlin compiler (`kotlinc` or Gradle), and Android SDK (Platfo
 
 ```bash
 chmod +x scripts/build-apk.sh
-./scripts/build-apk.sh build/WayInOut-v3.6.0.apk
+./scripts/build-apk.sh build/WayInOut-v3.6.1.apk
 ```
 
-The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.6.0.apk`.
+The signed, zipaligned Native Kotlin APK is produced at `build/WayInOut-v3.6.1.apk`.
 
 ---
 
